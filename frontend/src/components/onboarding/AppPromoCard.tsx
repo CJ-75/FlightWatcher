@@ -179,8 +179,8 @@ export function AppPromoCard({
 
         <div className="fw-app-promo-copy">
           <p className="fw-app-promo-kicker">{storeName}</p>
-          <strong>L’app WayPop, c’est mieux</strong>
-          <span>Notifications, parcours et voyages — plus fluide sur mobile.</span>
+          <strong>L’app WayPop</strong>
+          <span>C’est mieux.</span>
         </div>
 
         <button

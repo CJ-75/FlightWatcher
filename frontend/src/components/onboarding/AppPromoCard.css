@@ -1,4 +1,4 @@
-/* Invite (dark) — inchangé dans l’esprit */
+/* Invite (dark) */
 .fw-app-promo {
   display: flex;
   align-items: center;
@@ -66,37 +66,35 @@
 }
 
 /*
- * Onboarding — smart-banner style (light, standard layout):
- * [×] [icon] [copy] ………… [Obtenir]
+ * Onboarding — dark smart banner, court
+ * [icon] [copy] [Obtenir]   ×
  */
 .fw-app-promo--onboarding {
   position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px 14px;
+  gap: 12px;
   margin: 0 0 14px;
-  padding: 12px 14px 12px 12px;
+  padding: 11px 44px 11px 11px;
   border-radius: 18px;
-  border: 1px solid rgba(255, 107, 53, 0.16);
-  background:
-    linear-gradient(180deg, #ffffff 0%, #fff7f2 100%);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.9) inset,
-    0 10px 28px rgba(40, 24, 14, 0.07);
-  color: #281f18;
+  border: 1px solid rgba(255, 249, 245, 0.08);
+  background: linear-gradient(135deg, #1a1511 0%, #2c221b 55%, #3a2a20 100%);
+  box-shadow: 0 12px 28px rgba(20, 12, 8, 0.28);
+  color: #fff9f5;
 }
 
 .fw-app-promo--onboarding.fw-app-promo--compact {
   margin-top: 0;
-  padding: 10px 12px;
+  padding: 10px 40px 10px 10px;
   border-radius: 16px;
 }
 
 .fw-app-promo--onboarding .fw-app-promo-x {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
   z-index: 2;
   display: inline-flex;
   align-items: center;
@@ -105,69 +103,65 @@
   height: 28px;
   padding: 0;
   border-radius: 999px;
-  color: #9a8b7f;
-  background: rgba(40, 31, 24, 0.04);
-  transition: background 140ms ease, color 140ms ease;
+  color: rgba(255, 249, 245, 0.45);
+  background: transparent;
+  transition: color 140ms ease, background 140ms ease;
 }
 
 .fw-app-promo--onboarding .fw-app-promo-x:hover {
-  color: #281f18;
-  background: rgba(40, 31, 24, 0.08);
+  color: #fff9f5;
+  background: rgba(255, 249, 245, 0.08);
 }
 
 .fw-app-promo-icon {
   position: relative;
   flex-shrink: 0;
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
   display: grid;
   place-items: center;
-  background: linear-gradient(145deg, #ff8a55 0%, #ff6b35 48%, #e85a28 100%);
-  box-shadow:
-    0 8px 18px rgba(255, 107, 53, 0.28),
-    0 1px 0 rgba(255, 255, 255, 0.35) inset;
+  background: linear-gradient(145deg, #ff8a55 0%, #ff6b35 50%, #e85a28 100%);
+  box-shadow: 0 6px 16px rgba(255, 107, 53, 0.35);
   color: #fff;
 }
 
 .fw-app-promo-icon-mark {
-  font-size: 1.35rem;
+  font-size: 1.25rem;
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.08);
 }
 
 .fw-app-promo-icon-store {
   position: absolute;
-  right: -4px;
-  bottom: -4px;
-  width: 20px;
-  height: 20px;
+  right: -3px;
+  bottom: -3px;
+  width: 18px;
+  height: 18px;
   border-radius: 999px;
   display: grid;
   place-items: center;
-  background: #281f18;
-  color: #fff9f5;
-  box-shadow: 0 2px 6px rgba(40, 31, 24, 0.25);
-  border: 2px solid #fff7f2;
+  background: #fff9f5;
+  color: #1a1511;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  border: 1.5px solid #2c221b;
 }
 
 .fw-app-promo--onboarding .fw-app-promo-copy {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
-  padding-right: 18px;
 }
 
 .fw-app-promo-kicker {
   margin: 0;
-  font-size: 0.65rem;
+  font-size: 0.62rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #e85a28;
+  color: rgba(255, 180, 140, 0.9);
   line-height: 1.2;
 }
 
@@ -175,83 +169,72 @@
   font-size: 0.95rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: #281f18;
-  line-height: 1.25;
+  color: #fff9f5;
+  line-height: 1.2;
 }
 
 .fw-app-promo--onboarding .fw-app-promo-copy span {
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   font-weight: 500;
-  color: #7a6a5e;
+  color: rgba(255, 249, 245, 0.58);
   opacity: 1;
-  line-height: 1.35;
+  line-height: 1.25;
 }
 
 .fw-app-promo--onboarding .fw-app-promo-cta {
   flex-shrink: 0;
   align-self: center;
-  min-height: 36px;
-  padding: 8px 16px;
+  min-height: 34px;
+  padding: 7px 14px;
   border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 800;
-  letter-spacing: 0.01em;
-  background: #281f18;
-  color: #fff9f5;
-  box-shadow: 0 6px 14px rgba(40, 31, 24, 0.18);
+  background: #ff6b35;
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(255, 107, 53, 0.35);
   transition: transform 140ms ease, background 140ms ease;
 }
 
 .fw-app-promo--onboarding .fw-app-promo-cta:hover {
-  background: #3a2e24;
+  background: #ff7d4d;
 }
 
 .fw-app-promo--onboarding .fw-app-promo-cta:active {
   transform: scale(0.97);
 }
 
-/* Très étroit : CTA sous le texte, icône + copy en haut */
-@media (max-width: 379px) {
+@media (max-width: 359px) {
   .fw-app-promo--onboarding {
     grid-template-columns: auto minmax(0, 1fr);
-    padding: 12px;
+    padding: 11px 40px 11px 11px;
   }
 
   .fw-app-promo--onboarding .fw-app-promo-cta {
     grid-column: 1 / -1;
     width: 100%;
-    justify-self: stretch;
-    min-height: 42px;
-  }
-
-  .fw-app-promo--onboarding .fw-app-promo-copy {
-    padding-right: 22px;
+    min-height: 40px;
   }
 }
 
 @media (min-width: 480px) {
   .fw-app-promo--onboarding {
-    gap: 14px 16px;
-    padding: 14px 16px 14px 14px;
+    gap: 14px;
+    padding: 12px 48px 12px 12px;
   }
 
   .fw-app-promo-icon {
-    width: 56px;
-    height: 56px;
-    border-radius: 15px;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
   }
 
   .fw-app-promo--onboarding .fw-app-promo-copy strong {
     font-size: 1rem;
   }
 
-  .fw-app-promo--onboarding .fw-app-promo-copy span {
-    font-size: 0.8rem;
-  }
-
   .fw-app-promo--onboarding .fw-app-promo-cta {
-    min-height: 40px;
-    padding: 9px 18px;
-    font-size: 0.84rem;
+    min-height: 36px;
+    padding: 8px 16px;
+    font-size: 0.82rem;
   }
 }
