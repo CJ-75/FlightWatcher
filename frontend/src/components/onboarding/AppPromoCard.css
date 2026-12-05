@@ -66,8 +66,8 @@
 }
 
 /*
- * Onboarding — dark smart banner, court
- * [icon] [copy] [Obtenir]   ×
+ * Onboarding — dark smart banner + badge store officiel
+ * [icon] [WayPop / Sur l’App Store] [badge]  ×
  */
 .fw-app-promo--onboarding {
   position: relative;
@@ -76,17 +76,17 @@
   align-items: center;
   gap: 12px;
   margin: 0 0 14px;
-  padding: 11px 44px 11px 11px;
+  padding: 12px 40px 12px 12px;
   border-radius: 18px;
   border: 1px solid rgba(255, 249, 245, 0.08);
-  background: linear-gradient(135deg, #1a1511 0%, #2c221b 55%, #3a2a20 100%);
-  box-shadow: 0 12px 28px rgba(20, 12, 8, 0.28);
+  background: linear-gradient(135deg, #161210 0%, #241c16 55%, #2e241c 100%);
+  box-shadow: 0 12px 28px rgba(16, 10, 6, 0.32);
   color: #fff9f5;
 }
 
 .fw-app-promo--onboarding.fw-app-promo--compact {
   margin-top: 0;
-  padding: 10px 40px 10px 10px;
+  padding: 10px 38px 10px 10px;
   border-radius: 16px;
 }
 
@@ -103,8 +103,7 @@
   height: 28px;
   padding: 0;
   border-radius: 999px;
-  color: rgba(255, 249, 245, 0.45);
-  background: transparent;
+  color: rgba(255, 249, 245, 0.4);
   transition: color 140ms ease, background 140ms ease;
 }
 
@@ -114,15 +113,14 @@
 }
 
 .fw-app-promo-icon {
-  position: relative;
   flex-shrink: 0;
   width: 48px;
   height: 48px;
-  border-radius: 13px;
+  border-radius: 12px;
   display: grid;
   place-items: center;
-  background: linear-gradient(145deg, #ff8a55 0%, #ff6b35 50%, #e85a28 100%);
-  box-shadow: 0 6px 16px rgba(255, 107, 53, 0.35);
+  background: linear-gradient(145deg, #ff8a55 0%, #ff6b35 52%, #e85a28 100%);
+  box-shadow: 0 6px 14px rgba(255, 107, 53, 0.32);
   color: #fff;
 }
 
@@ -133,108 +131,98 @@
   line-height: 1;
 }
 
-.fw-app-promo-icon-store {
-  position: absolute;
-  right: -3px;
-  bottom: -3px;
-  width: 18px;
-  height: 18px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  background: #fff9f5;
-  color: #1a1511;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-  border: 1.5px solid #2c221b;
-}
-
 .fw-app-promo--onboarding .fw-app-promo-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.fw-app-promo-kicker {
-  margin: 0;
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: rgba(255, 180, 140, 0.9);
-  line-height: 1.2;
+  gap: 2px;
 }
 
 .fw-app-promo--onboarding .fw-app-promo-copy strong {
-  font-size: 0.95rem;
+  font-size: 0.98rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: #fff9f5;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 .fw-app-promo--onboarding .fw-app-promo-copy span {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 500;
-  color: rgba(255, 249, 245, 0.58);
+  color: rgba(255, 249, 245, 0.55);
   opacity: 1;
   line-height: 1.25;
 }
 
-.fw-app-promo--onboarding .fw-app-promo-cta {
+.fw-app-promo-badge-link {
+  display: flex;
+  align-items: center;
   flex-shrink: 0;
-  align-self: center;
-  min-height: 34px;
-  padding: 7px 14px;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 800;
-  background: #ff6b35;
-  color: #fff;
-  box-shadow: 0 6px 14px rgba(255, 107, 53, 0.35);
-  transition: transform 140ms ease, background 140ms ease;
+  line-height: 0;
+  border-radius: 6px;
+  transition: opacity 140ms ease, transform 140ms ease;
 }
 
-.fw-app-promo--onboarding .fw-app-promo-cta:hover {
-  background: #ff7d4d;
+.fw-app-promo-badge-link:hover {
+  opacity: 0.92;
 }
 
-.fw-app-promo--onboarding .fw-app-promo-cta:active {
-  transform: scale(0.97);
+.fw-app-promo-badge-link:active {
+  transform: scale(0.98);
 }
 
-@media (max-width: 359px) {
+.fw-app-promo-store-badge {
+  display: block;
+  height: 36px;
+  width: auto;
+  max-width: 128px;
+  object-fit: contain;
+}
+
+.fw-app-promo--onboarding[data-store='android'] .fw-app-promo-store-badge {
+  height: 44px;
+  max-width: 148px;
+  /* Play badge PNG has extra padding — crop optically */
+  margin: -6px 0;
+}
+
+@media (max-width: 379px) {
   .fw-app-promo--onboarding {
     grid-template-columns: auto minmax(0, 1fr);
-    padding: 11px 40px 11px 11px;
+    padding: 12px 38px 12px 12px;
   }
 
-  .fw-app-promo--onboarding .fw-app-promo-cta {
+  .fw-app-promo-badge-link {
     grid-column: 1 / -1;
-    width: 100%;
-    min-height: 40px;
+    justify-self: start;
+  }
+
+  .fw-app-promo-store-badge {
+    height: 40px;
+    max-width: 140px;
   }
 }
 
 @media (min-width: 480px) {
   .fw-app-promo--onboarding {
     gap: 14px;
-    padding: 12px 48px 12px 12px;
+    padding: 13px 44px 13px 13px;
   }
 
   .fw-app-promo-icon {
     width: 52px;
     height: 52px;
-    border-radius: 14px;
+    border-radius: 13px;
   }
 
   .fw-app-promo--onboarding .fw-app-promo-copy strong {
-    font-size: 1rem;
+    font-size: 1.05rem;
   }
 
-  .fw-app-promo--onboarding .fw-app-promo-cta {
-    min-height: 36px;
-    padding: 8px 16px;
-    font-size: 0.82rem;
+  .fw-app-promo-store-badge {
+    height: 40px;
+    max-width: 136px;
+  }
+
+  .fw-app-promo--onboarding[data-store='android'] .fw-app-promo-store-badge {
+    height: 48px;
+    max-width: 156px;
   }
 }
