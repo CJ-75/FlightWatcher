@@ -306,8 +306,21 @@
       bottom: 0;
       z-index: 40;
       padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
-      /* Opaque — ne laisse plus voir le SiteFooter / contenu derrière */
-      background: #fff9f5;
+      /* Plein opaque — coupe net le SiteFooter / scroll derrière */
+      background: #ffffff;
+      pointer-events: none;
+      isolation: isolate;
+    }
+
+    .app-tabnav::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      top: 0;
+      background: #ffffff;
+      z-index: -1;
       pointer-events: none;
     }
 
