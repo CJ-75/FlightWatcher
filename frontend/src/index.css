@@ -325,6 +325,11 @@
       box-shadow: 0 12px 32px rgba(26, 18, 14, 0.12);
     }
 
+    /* Footer au-dessus du dock — uniquement si la pastille est présente */
+    body:has(.app-tabnav) .wp-site-footer {
+      padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+    }
+
     .app-tab {
       @apply text-[10px] px-0.5 py-1.5 gap-0.5;
       min-height: 3.25rem;
