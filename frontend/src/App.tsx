@@ -65,6 +65,7 @@ import {
 } from './utils/favoritesCache'
 import { useAirports } from './hooks/useAirports'
 import { useDestinations } from './hooks/useDestinations'
+import { useTabnavAboveFooter } from './hooks/useTabnavAboveFooter'
 import {
   clearFlightReturnAsk,
   clearPendingHotelUpsell,
@@ -1342,6 +1343,8 @@ function Dashboard() {
   useEffect(() => {
     revealPostBookFromPending()
   }, [revealPostBookFromPending])
+
+  useTabnavAboveFooter()
 
   const handleAddToPlanner = async (trip: EnrichedTripResponse) => {
     clearPendingHotelUpsell()
