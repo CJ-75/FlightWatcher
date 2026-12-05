@@ -33,6 +33,29 @@ type Props = {
   surface?: string
 }
 
+function AppMark({ store }: { store: MobileStoreKind }) {
+  return (
+    <div
+      className="fw-app-promo-icon"
+      data-store={store || undefined}
+      aria-hidden
+    >
+      <span className="fw-app-promo-icon-mark">W</span>
+      <span className="fw-app-promo-icon-store">
+        {store === 'ios' ? (
+          <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor">
+            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.22-2 1.09-3.15-1.05.04-2.31.7-3.06 1.58-.67.78-1.25 2.03-1.09 3.22 1.15.09 2.33-.66 3.06-1.65" />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor">
+            <path d="M8 5.14v13.72L19 12 8 5.14z" />
+          </svg>
+        )}
+      </span>
+    </div>
+  )
+}
+
 export function AppPromoCard({
   deepLinkPath = '',
   compact,
@@ -129,37 +152,46 @@ export function AppPromoCard({
   }
 
   if (variant === 'onboarding') {
+    const storeName = storeShortLabel(store)
     return (
-      <div
+      <aside
         className={`fw-app-promo fw-app-promo--onboarding${
           compact ? ' fw-app-promo--compact' : ''
         }`}
         data-store={store || undefined}
+        aria-label="Télécharger l’app WayPop"
       >
-        <div className="fw-app-promo-badge" aria-hidden>
-          {store === 'ios' ? 'iOS' : 'GP'}
-        </div>
+        <button
+          type="button"
+          className="fw-app-promo-x"
+          onClick={dismiss}
+          aria-label="Masquer"
+        >
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden>
+            <path
+              fill="currentColor"
+              d="M18.3 5.71a1 1 0 0 0-1.41 0L12 10.59 7.11 5.7A1 1 0 0 0 5.7 7.11L10.59 12 5.7 16.89a1 1 0 1 0 1.41 1.41L12 13.41l4.89 4.89a1 1 0 0 0 1.41-1.41L13.41 12l4.89-4.89a1 1 0 0 0 0-1.4z"
+            />
+          </svg>
+        </button>
+
+        <AppMark store={store} />
+
         <div className="fw-app-promo-copy">
+          <p className="fw-app-promo-kicker">{storeName}</p>
           <strong>L’app WayPop, c’est mieux</strong>
-          <span>
-            Sur mobile, télécharge l’app sur {storeShortLabel(store)} pour
-            notifications, parcours et voyages.
-          </span>
+          <span>Notifications, parcours et voyages — plus fluide sur mobile.</span>
         </div>
-        <div className="fw-app-promo-actions">
-          <button type="button" className="fw-app-promo-cta" onClick={openStore}>
-            {storeCtaLabel(store)}
-          </button>
-          <button
-            type="button"
-            className="fw-app-promo-x"
-            onClick={dismiss}
-            aria-label="Masquer"
-          >
-            ×
-          </button>
-        </div>
-      </div>
+
+        <button
+          type="button"
+          className="fw-app-promo-cta"
+          onClick={openStore}
+          aria-label={storeCtaLabel(store)}
+        >
+          Obtenir
+        </button>
+      </aside>
     )
   }
 
