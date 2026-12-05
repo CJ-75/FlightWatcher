@@ -219,6 +219,8 @@
     @apply grid items-stretch gap-1 p-1.5 rounded-[26px]
       bg-white border border-line shadow-lift;
     grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    /* Intérieur plein — pas de verre / blur */
+    background-color: #ffffff;
   }
 
   .app-tab {
@@ -306,27 +308,19 @@
       bottom: 0;
       z-index: 40;
       padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
-      /* Plein opaque — coupe net le SiteFooter / scroll derrière */
-      background: #ffffff;
-      pointer-events: none;
-      isolation: isolate;
-    }
-
-    .app-tabnav::before {
-      content: '';
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      top: 0;
-      background: #ffffff;
-      z-index: -1;
+      /* Extérieur d’origine — pas de barre pleine */
+      background: linear-gradient(
+        180deg,
+        transparent 0%,
+        rgba(255, 249, 245, 0.9) 45%
+      );
       pointer-events: none;
     }
 
     .app-tabnav .app-tabbar {
       pointer-events: auto;
       max-width: none;
+      /* Pastille intérieure opaque uniquement */
       background: #ffffff;
       box-shadow: 0 12px 32px rgba(26, 18, 14, 0.12);
     }
