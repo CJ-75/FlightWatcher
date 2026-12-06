@@ -180,6 +180,8 @@ function App() {
         <Route path="/" element={<Navigate to="/pop" replace />} />
         <Route path="/vols" element={<Dashboard />} />
         <Route path="/pop" element={<Dashboard />} />
+        {/* Catalogue Pops par ville — /pop/paris (avant le catch-all 404) */}
+        <Route path="/pop/:city" element={<Dashboard />} />
         <Route path="/sejours" element={<Dashboard />} />
         <Route path="/planner" element={<Dashboard />} />
         <Route path="/planner/:tripId" element={<Dashboard />} />

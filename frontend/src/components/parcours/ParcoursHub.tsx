@@ -5,7 +5,7 @@ import { ParcoursCatalog } from './ParcoursCatalog'
 
 type Segment = 'pop' | 'sejours'
 
-/** /pop → Pops ; /sejours → Séjours */
+/** /pop | /pop/:city → Pops ; /sejours → Séjours */
 function segmentFromPath(pathname: string): Segment {
   const p = pathname.replace(/\/+$/, '') || '/'
   return p === '/sejours' || p === '/deals' ? 'sejours' : 'pop'

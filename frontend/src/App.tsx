@@ -120,7 +120,15 @@ const TAB_PATH: Record<Tab, string> = {
 function tabFromPath(pathname: string): Tab | null {
   const p = pathname.replace(/\/+$/, '') || '/'
   if (p === '/vols' || p === '/recherche' || p === '/search') return 'search'
-  if (p === '/pop' || p === '/sejours' || p === '/deals') return 'deals'
+  // /pop, /pop/:city (catalogue) — pas /pop/:city/:slug (page détail hors Dashboard)
+  if (
+    p === '/pop' ||
+    p === '/sejours' ||
+    p === '/deals' ||
+    /^\/pop\/[^/]+$/.test(p)
+  ) {
+    return 'deals'
+  }
   if (
     p === '/planner' ||
     (p.startsWith('/planner/') && !p.startsWith('/planner/invite'))

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
   buildParcoursFeed,
   citySlugDisplayNameFr,
@@ -33,9 +33,17 @@ type Props = {
   embedded?: boolean
 }
 
+function cityFromPopPath(pathname: string): string | null {
+  const m = pathname.replace(/\/+$/, '').match(/^\/pop\/([^/]+)$/)
+  return m?.[1]?.toLowerCase() || null
+}
+
 export function ParcoursCatalog({ active, embedded = false }: Props) {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const urlCity = cityFromPopPath(pathname)
   const [city, setCity] = useState(() => {
+    if (urlCity) return urlCity
     try {
       const raw = localStorage.getItem(CITY_LS) || 'paris'
       return CITY_CHOICES.some((c) => c.slug === raw) ? raw : 'paris'
@@ -58,6 +66,17 @@ export function ParcoursCatalog({ active, embedded = false }: Props) {
   const [occasion, setOccasion] = useState<ItineraryExplorerTag | null>(null)
 
   useEffect(() => {
+    if (!urlCity || urlCity === city) return
+    setCity(urlCity)
+    try {
+      localStorage.setItem(CITY_LS, urlCity)
+    } catch {
+      /* ignore */
+    }
+  }, [urlCity, city])
+
+  useEffect(() => {
+    if (urlCity) return
     void loadOnboardingPrefs().then((p) => {
       const slug = p.departureCitySlug
       if (!slug || !CITY_CHOICES.some((c) => c.slug === slug)) return
@@ -68,7 +87,7 @@ export function ParcoursCatalog({ active, embedded = false }: Props) {
         /* ignore */
       }
     })
-  }, [])
+  }, [urlCity])
 
   const load = useCallback(async () => {
     setError(null)
@@ -144,6 +163,11 @@ export function ParcoursCatalog({ active, embedded = false }: Props) {
       localStorage.setItem(CITY_LS, c.slug)
     } catch {
       /* ignore */
+    }
+    const onPopCatalog =
+      pathname.replace(/\/+$/, '') === '/pop' || Boolean(urlCity)
+    if (onPopCatalog) {
+      navigate(`/pop/${encodeURIComponent(c.slug)}`, { replace: true })
     }
   }
 
