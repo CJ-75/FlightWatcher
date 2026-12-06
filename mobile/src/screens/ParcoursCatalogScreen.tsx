@@ -251,7 +251,7 @@ export function ParcoursCatalogScreen({
             <FwKicker>PARCOURS</FwKicker>
             <Text style={styles.title}>Où aller, quoi faire</Text>
             <Text style={styles.subtitle}>
-              Des balades et des week-ends choisis pour toi.
+              Balades et idées de trip à explorer.
             </Text>
           </>
         ) : null}

@@ -4,7 +4,7 @@ export const translations: Record<Language, Record<string, string>> = {
   fr: {
     // App général
     'app.title': 'WayPop',
-    'app.subtitle': 'Trouve ton weekend pas cher',
+    'app.subtitle': 'Où tu pars',
     'app.loading': 'Chargement...',
     'app.error': 'Une erreur est survenue',
     
@@ -16,8 +16,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'nav.saved': 'Favoris',
     'nav.favorites': 'Favoris',
 
-    'alerts.title': 'Alertes',
-    'alerts.subtitle': 'Surveille tes recherches et découvre les nouveaux prix.',
+    'alerts.title': 'On veille pour toi',
+    'alerts.subtitle': 'Un ping dès qu’un prix baisse.',
     'alerts.empty': 'Aucune alerte pour l’instant',
     'alerts.emptyHint': 'Sauvegarde une recherche, puis active l’auto-vérif pour être notifié.',
     'alerts.count': '{count} alerte{s}',
@@ -38,7 +38,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'alerts.guest.mock.interval': 'Toutes les 6 h',
     'alerts.guest.mock.status': 'En surveillance',
 
-    'deals.subtitle': 'Vol + hôtel, prêts à réserver',
+    'deals.subtitle': 'Vol + hôtel, prêts à booker',
     'deals.loading': 'Chargement des deals…',
     'deals.errorTitle': 'Oups',
     'deals.retry': 'Réessayer',
@@ -80,11 +80,11 @@ export const translations: Record<Language, Record<string, string>> = {
     'deals.clearDestination': 'Effacer',
     'deals.clearOrigin': 'Effacer',
     'deals.filterSearch': 'Rechercher',
-    'deals.subtitleSell': 'Vol + hôtel, prix réels vérifiés. Inspire-toi, filtre, réserve.',
-    'deals.titleSell': 'Séjours pas chers',
+    'deals.subtitleSell': 'Vol + hôtel, prix réels.',
+    'deals.titleSell': 'Prêts à partir',
     'deals.guest.title': 'Trouve le séjour qui te fait partir',
     'deals.guest.lead':
-      'Vol + hôtel au meilleur prix, likés et prêts à réserver. Connecte-toi pour explorer et garder tes coups de cœur.',
+      'Vol + hôtel, likés et prêts à réserver. Connecte-toi pour explorer et garder tes coups de cœur.',
     'deals.guest.step1': 'Choisis ton départ',
     'deals.guest.step1.detail': 'Week-end, court séjour ou semaine',
     'deals.guest.step2': 'Compare les deals',
@@ -591,7 +591,7 @@ export const translations: Record<Language, Record<string, string>> = {
   en: {
     // General App
     'app.title': 'WayPop',
-    'app.subtitle': 'Find your cheap weekend',
+    'app.subtitle': 'Where you’re going',
     'app.loading': 'Loading...',
     'app.error': 'An error occurred',
     
@@ -603,8 +603,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'nav.saved': 'Favorites',
     'nav.favorites': 'Favorites',
 
-    'alerts.title': 'Alerts',
-    'alerts.subtitle': 'Watch your searches and catch new prices as they appear.',
+    'alerts.title': 'We’ve got your prices',
+    'alerts.subtitle': 'A ping the moment a fare drops.',
     'alerts.empty': 'No alerts yet',
     'alerts.emptyHint': 'Save a search, then turn on auto-check to get notified.',
     'alerts.count': '{count} alert{s}',
@@ -625,7 +625,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'alerts.guest.mock.interval': 'Every 6 hours',
     'alerts.guest.mock.status': 'Watching',
 
-    'deals.subtitle': 'Flight + hotel stays, ready to book',
+    'deals.subtitle': 'Flight + hotel, ready to book',
     'deals.loading': 'Loading deals…',
     'deals.errorTitle': 'Oops',
     'deals.retry': 'Retry',
@@ -667,11 +667,11 @@ export const translations: Record<Language, Record<string, string>> = {
     'deals.clearDestination': 'Clear',
     'deals.clearOrigin': 'Clear',
     'deals.filterSearch': 'Search',
-    'deals.subtitleSell': 'Flight + hotel, verified live prices. Browse, filter, book.',
-    'deals.titleSell': 'Cheap stays',
+    'deals.subtitleSell': 'Flight + hotel, live prices.',
+    'deals.titleSell': 'Ready to go',
     'deals.guest.title': 'Find the stay that makes you go',
     'deals.guest.lead':
-      'Flight + hotel at the best price, liked and ready to book — sign in to browse and keep your picks.',
+      'Flight + hotel, liked and ready to book — sign in to browse and keep your picks.',
     'deals.guest.step1': 'Pick your departure',
     'deals.guest.step1.detail': 'Weekend, short stay or full week',
     'deals.guest.step2': 'Compare deals',

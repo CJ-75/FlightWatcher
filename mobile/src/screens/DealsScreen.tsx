@@ -110,6 +110,7 @@ export function DealsScreen({
   const insets = useSafeAreaInsets()
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
   const { viewUser, signInWithGoogle } = useAuth()
+  const t = (key: string) => translate('fr', key as never)
   const [loginLoading, setLoginLoading] = useState(false)
   const { isLiked, toggleLike, refresh: refreshLikes } = useLikedDeals()
   const [deals, setDeals] = useState<TravelDeal[]>(() => dealsMemoryCache ?? [])
@@ -525,7 +526,6 @@ export function DealsScreen({
         : gridDeals.map((d) => ({ kind: 'deal' as const, deal: d }))
 
   if (!viewUser) {
-    const t = (key: string) => translate('fr', key as never)
     return (
       <GuestAuthLanding
         insetsTop={insets.top}
@@ -584,10 +584,8 @@ export function DealsScreen({
               {!embedded ? (
                 <>
                   <FwKicker>SÉJOURS</FwKicker>
-                  <Text style={styles.title}>Séjours pas chers</Text>
-                  <Text style={styles.subtitle}>
-                    Vol + hôtel, prix réels vérifiés. Inspire-toi, filtre, réserve.
-                  </Text>
+                  <Text style={styles.title}>{t('deals.titleSell')}</Text>
+                  <Text style={styles.subtitle}>{t('deals.subtitleSell')}</Text>
                 </>
               ) : null}
               {!uiEnabled ? (

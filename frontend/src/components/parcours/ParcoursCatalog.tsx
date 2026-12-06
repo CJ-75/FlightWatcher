@@ -200,10 +200,10 @@ export function ParcoursCatalog({ active, embedded = false }: Props) {
         <div className="mb-5 sm:mb-6 lg:mb-8">
           <FwKicker>Parcours</FwKicker>
           <h2 className="mt-1.5 text-2xl sm:text-3xl lg:text-4xl font-extrabold text-ink tracking-tight">
-            Où aller, quoi faire
+            Déjà pensé pour toi
           </h2>
           <p className="app-subtitle mt-1 max-w-xl lg:max-w-2xl">
-            Des balades et des week-ends choisis pour toi.
+            Balades et idées de trip à explorer.
           </p>
         </div>
       ) : null}

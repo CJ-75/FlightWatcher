@@ -121,8 +121,8 @@ export function ParcoursHubScreen() {
     <View style={{ paddingTop: insets.top + 12 }}>
       <TabScreenHeader
         kicker="PARCOURS"
-        title="Où aller, quoi faire"
-        subtitle="Des balades et des week-ends choisis pour toi."
+        title="Déjà pensé pour toi"
+        subtitle="Balades et idées de trip à explorer."
       >
         <ScrollView
           horizontal

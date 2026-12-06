@@ -62,8 +62,8 @@ export const ACTIVITY_BROWSE_CATALOG_FR = 'Parcourir le catalogue'
 export const ACTIVITY_OPEN_PLANNER_FR = 'Ouvrir le planner'
 /** Titre page Activités (miroir Séjours). */
 export const ACTIVITY_PAGE_KICKER_FR = 'Activités'
-export const ACTIVITY_PAGE_TITLE_FR = 'Sur place'
-export const ACTIVITY_PAGE_SUBTITLE_FR = 'Visites, sorties et expériences.'
+export const ACTIVITY_PAGE_TITLE_FR = 'Que faire sur place'
+export const ACTIVITY_PAGE_SUBTITLE_FR = 'Visites, sorties — ajoute-les à ton séjour.'
 
 /** Empty catalog / filtered grid — Activités. */
 export const ACTIVITY_EMPTY_KICKER_FR = 'Sur place'

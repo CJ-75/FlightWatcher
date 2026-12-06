@@ -26,10 +26,10 @@ export function ParcoursHub() {
             <FwKicker>Parcours</FwKicker>
           </div>
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-ink tracking-tight">
-            Où aller, quoi faire
+            Déjà pensé pour toi
           </h2>
           <p className="app-subtitle mt-1.5 max-w-xl lg:max-w-2xl lg:text-[15px]">
-            Des balades et des week-ends choisis pour toi.
+            Balades et idées de trip à explorer.
           </p>
         </div>
       </header>

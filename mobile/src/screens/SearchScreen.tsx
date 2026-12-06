@@ -527,14 +527,16 @@ export function SearchScreen() {
             >
               <View style={styles.brandCopy}>
                 <BrandWordmark size={compact ? 'sm' : 'md'} />
-                {!compact ? <Text style={styles.brandTag}>Vols bas prix</Text> : null}
               </View>
             </Pressable>
             <AccountAvatarButton />
           </View>
           <Text style={[styles.hero, compact && styles.heroCompact]} numberOfLines={1}>
-            Weekend <Text style={styles.heroAccent}>pas cher</Text>
+            Où tu <Text style={styles.heroAccent}>pars</Text>
           </Text>
+          {!compact ? (
+            <Text style={styles.heroSub}>Budget, dates, destinations.</Text>
+          ) : null}
         </View>
 
         <ScrollView
@@ -740,16 +742,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     paddingRight: 4,
   },
-  brandCopy: { flex: 1, minWidth: 0, gap: 1 },
-  brandTag: {
-    fontFamily: fonts.medium,
-    fontSize: 11,
-    lineHeight: 14,
-    color: colors.muted,
-    marginTop: 2,
-    marginLeft: 29,
-    includeFontPadding: false,
-  },
+  brandCopy: { flex: 1, minWidth: 0 },
   headerCompact: {
     marginBottom: 4,
   },
@@ -767,6 +760,14 @@ const styles = StyleSheet.create({
   },
   heroAccent: {
     color: colors.primary,
+  },
+  heroSub: {
+    marginTop: 4,
+    fontFamily: fonts.medium,
+    fontSize: 15,
+    lineHeight: 20,
+    color: colors.muted,
+    includeFontPadding: false,
   },
   cardArea: {
     flex: 1,
