@@ -1,6 +1,9 @@
 backend
 mobile
-apps
+# Keep apps/web-public for /landing preview build; ignore other apps/*
+apps/*
+!apps/web-public/
+!apps/web-public/**
 docs
 scripts
 *.md

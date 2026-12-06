@@ -2,9 +2,9 @@ import React, { useEffect, useState } from 'react'
 import ReactDOM from 'react-dom/client'
 import './index.css'
 import './landing.css'
-import { LandingHome } from '../../apps/web-public/src/components/landing/LandingHome'
-import { filterLandingPops } from '../../apps/web-public/src/lib/landingHelpers'
-import type { PublicItinerary } from '../../apps/web-public/src/lib/parcoursApi'
+import { LandingHome } from '@/components/landing/LandingHome'
+import { filterLandingPops } from '@/lib/landingHelpers'
+import type { PublicItinerary } from '@/lib/parcoursApi'
 
 const API = (
   (import.meta as { env?: Record<string, string> }).env?.VITE_API_URL ||
