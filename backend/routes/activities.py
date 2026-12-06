@@ -1003,6 +1003,43 @@ async def admin_list_parcours(
     )
 
 
+@router.get("/api/admin/parcours/export.csv")
+@require_admin
+async def admin_export_parcours_csv(
+    request: Request,
+    city: Optional[str] = Query(None),
+    status: Optional[str] = Query(None),
+    occasion: Optional[str] = Query(None),
+    limit: int = Query(500, ge=1, le=1000),
+    template: bool = Query(False, description="Header-only CSV template"),
+):
+    """Export all admin parcours (+ steps) as CSV — also serves as import template."""
+    from fastapi.responses import Response
+
+    from activities.itineraries_csv import export_admin_parcours_csv
+
+    out = export_admin_parcours_csv(
+        _svc(),
+        city=city,
+        status=status,
+        occasion=occasion,
+        limit=limit,
+        template_only=template,
+    )
+    if not out.get("ok"):
+        raise HTTPException(status_code=400, detail=out.get("error") or "export_failed")
+    filename = str(out.get("filename") or "waypop-parcours.csv")
+    return Response(
+        content=out["csv"],
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Waypop-Row-Count": str(out.get("row_count") or 0),
+            "X-Waypop-Parcours-Count": str(out.get("parcours_count") or 0),
+        },
+    )
+
+
 @router.post("/api/admin/parcours")
 @require_admin
 async def admin_create_parcours(body: AdminParcoursCreateBody, request: Request):

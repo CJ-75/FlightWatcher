@@ -1,5 +1,13 @@
 import type { Itinerary, ItineraryOccasion } from './types'
-import { ITINERARY_OCCASION_LABELS, ITINERARY_OCCASIONS } from './labels'
+import {
+  ITINERARY_EXPLORER_LABELS,
+  ITINERARY_EXPLORER_TAGS,
+  ITINERARY_OCCASION_LABELS,
+  ITINERARY_OCCASIONS,
+  type ItineraryExplorerTag,
+} from './labels'
+
+export type { ItineraryExplorerTag }
 
 export type ParcoursFeedRow =
   | {
@@ -18,7 +26,7 @@ export type ParcoursFeedRow =
       id: 'envies'
       kind: 'envies'
       title: string
-      chips: { occasion: ItineraryOccasion; label: string; count: number }[]
+      chips: { occasion: ItineraryExplorerTag; label: string; count: number }[]
     }
   | {
       id: 'weekend'
@@ -29,7 +37,7 @@ export type ParcoursFeedRow =
   | {
       id: `occasion_${string}`
       kind: 'occasion'
-      occasion: ItineraryOccasion
+      occasion: ItineraryExplorerTag
       title: string
       items: Itinerary[]
     }
@@ -49,11 +57,27 @@ export function primaryOccasion(
     : null
 }
 
-function matchesPrimaryOccasion(
-  it: Itinerary,
-  occasion: ItineraryOccasion,
+function hasPremiereFois(
+  it: Pick<Itinerary, 'occasions' | 'ideal_for'> | null | undefined,
 ): boolean {
-  return primaryOccasion(it) === occasion
+  const occasions = (it?.occasions || []).map(String)
+  const ideals = (it?.ideal_for || []).map(String)
+  return (
+    occasions.includes('premiere_fois') ||
+    occasions.includes('first_time') ||
+    ideals.includes('premiere_fois') ||
+    ideals.includes('first_time')
+  )
+}
+
+function matchesExplorerTag(
+  it: Itinerary,
+  tag: ItineraryExplorerTag,
+): boolean {
+  if (tag === 'premiere_fois') return hasPremiereFois(it)
+  // Férié never surfaces as Explorer Envies section
+  if (primaryOccasion(it) === 'ferie') return false
+  return primaryOccasion(it) === tag
 }
 
 export function isFeaturedToday(it: Itinerary, today = todayIso()): boolean {
@@ -145,16 +169,16 @@ export function buildParcoursFeed(
   itineraries: Itinerary[],
   opts: {
     citySlug: string
-    occasionFilter?: ItineraryOccasion | null
+    occasionFilter?: ItineraryExplorerTag | null
     today?: string
   },
 ): ParcoursFeedRow[] {
   const city = (opts.citySlug || 'paris').trim().toLowerCase()
   const filter = opts.occasionFilter || null
   const today = opts.today || todayIso()
-  // Filtre chip = tag principal uniquement (évite « Amis » dans « De saison »)
+  // Filtre chip = tag Explorer (Férié exclu ; Première fois via ideal_for)
   const pool = filter
-    ? itineraries.filter((it) => matchesPrimaryOccasion(it, filter))
+    ? itineraries.filter((it) => matchesExplorerTag(it, filter))
     : itineraries
 
   if (filter) {
@@ -163,7 +187,7 @@ export function buildParcoursFeed(
         id: `occasion_${filter}`,
         kind: 'occasion',
         occasion: filter,
-        title: ITINERARY_OCCASION_LABELS[filter] || filter,
+        title: ITINERARY_EXPLORER_LABELS[filter] || filter,
         items: sortNearFirst(pool, city),
       },
     ]
@@ -193,13 +217,13 @@ export function buildParcoursFeed(
     })
   }
 
-  const chips = ITINERARY_OCCASIONS.map((occasion) => {
+  const chips = ITINERARY_EXPLORER_TAGS.map((occasion) => {
     const count = itineraries.filter((it) =>
-      matchesPrimaryOccasion(it, occasion),
+      matchesExplorerTag(it, occasion),
     ).length
     return {
       occasion,
-      label: ITINERARY_OCCASION_LABELS[occasion],
+      label: ITINERARY_EXPLORER_LABELS[occasion],
       count,
     }
   }).filter((c) => c.count > 0)
@@ -225,9 +249,9 @@ export function buildParcoursFeed(
     })
   }
 
-  for (const occasion of ITINERARY_OCCASIONS) {
+  for (const occasion of ITINERARY_EXPLORER_TAGS) {
     const items = sortNearFirst(
-      rest.filter((it) => matchesPrimaryOccasion(it, occasion)),
+      rest.filter((it) => matchesExplorerTag(it, occasion)),
       city,
     )
     if (!items.length) continue
@@ -235,7 +259,7 @@ export function buildParcoursFeed(
       id: `occasion_${occasion}`,
       kind: 'occasion',
       occasion,
-      title: ITINERARY_OCCASION_LABELS[occasion],
+      title: ITINERARY_EXPLORER_LABELS[occasion],
       items,
     })
   }

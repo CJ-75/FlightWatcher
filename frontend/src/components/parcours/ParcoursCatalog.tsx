@@ -8,7 +8,7 @@ import {
   loadOnboardingPrefs,
   PARCOURS_CITY_OPTIONS_FR,
   type Itinerary,
-  type ItineraryOccasion,
+  type ItineraryExplorerTag,
   type ParcoursFeedRow,
 } from '@waypop/shared'
 import { getApiClient } from '../../utils/apiClient'
@@ -55,7 +55,7 @@ export function ParcoursCatalog({ active, embedded = false }: Props) {
     return !(Array.isArray(hit) && hit.length > 0)
   })
   const [error, setError] = useState<string | null>(null)
-  const [occasion, setOccasion] = useState<ItineraryOccasion | null>(null)
+  const [occasion, setOccasion] = useState<ItineraryExplorerTag | null>(null)
 
   useEffect(() => {
     void loadOnboardingPrefs().then((p) => {
@@ -174,7 +174,7 @@ export function ParcoursCatalog({ active, embedded = false }: Props) {
     })
   }
 
-  const pickOccasion = (o: ItineraryOccasion | null) => {
+  const pickOccasion = (o: ItineraryExplorerTag | null) => {
     setOccasion(o)
     if (o) {
       void getApiClient()
@@ -316,7 +316,7 @@ function FeedRow({
 }: {
   row: ParcoursFeedRow
   onOpen: (it: Itinerary) => void
-  onOccasion: (o: ItineraryOccasion | null) => void
+  onOccasion: (o: ItineraryExplorerTag | null) => void
 }) {
   if (row.kind === 'envies') {
     return (
@@ -407,7 +407,6 @@ function FeedRow({
 }
 
 function cardBadge(it: Itinerary): string | null {
-  if ((it.occasions || []).includes('ferie')) return 'Férié'
   if (isFeaturedToday(it)) return 'Nouveau'
   return null
 }

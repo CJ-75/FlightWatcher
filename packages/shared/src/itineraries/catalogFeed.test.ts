@@ -103,4 +103,39 @@ describe('buildParcoursFeed', () => {
       expect(filtered[0].items.map((x) => x.id)).toEqual(['s1'])
     }
   })
+
+  it('hides Férié from Envies and shows Première fois', () => {
+    const ferie = sample({
+      id: 'f1',
+      title: 'Férié',
+      city_slug: 'paris',
+      occasions: ['ferie'],
+      sort_weight: 5,
+    })
+    const first = sample({
+      id: 'p1',
+      title: 'Première',
+      city_slug: 'paris',
+      occasions: ['saison'],
+      ideal_for: ['premiere_fois'],
+      sort_weight: 5,
+    })
+    const rows = buildParcoursFeed([ferie, first], { citySlug: 'paris' })
+    const envies = rows.find((r) => r.kind === 'envies')
+    expect(envies?.kind).toBe('envies')
+    if (envies?.kind === 'envies') {
+      expect(envies.chips.map((c) => c.occasion)).not.toContain('ferie')
+      expect(envies.chips.map((c) => c.occasion)).toContain('premiere_fois')
+      expect(
+        envies.chips.find((c) => c.occasion === 'premiere_fois')?.label,
+      ).toBe('Première fois')
+    }
+    const premiereRow = rows.find(
+      (r) => r.kind === 'occasion' && r.occasion === 'premiere_fois',
+    )
+    expect(premiereRow?.items.map((x) => x.id)).toEqual(['p1'])
+    expect(rows.some((r) => r.kind === 'occasion' && r.occasion === 'ferie')).toBe(
+      false,
+    )
+  })
 })

@@ -10,6 +10,8 @@ import {
   type ItineraryDurationKind,
   type ItineraryOccasion,
 } from '@waypop/shared'
+import { getAccessToken } from '../../lib/supabase'
+import { apiUrl } from '../../utils/apiBase'
 import { getApiClient } from '../../utils/apiClient'
 import { ParcoursCoverImg } from '../../components/parcours/ParcoursCoverImg'
 import { ErrorBlock, LoadingBlock } from '../components/PageState'
@@ -30,7 +32,53 @@ export function ParcoursAdminPage() {
   const [status, setStatus] = useState('')
   const [occasion, setOccasion] = useState('')
   const [creating, setCreating] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
+
+  const downloadCsv = async (templateOnly = false) => {
+    setExporting(true)
+    setError(null)
+    try {
+      const token = await getAccessToken()
+      const q = new URLSearchParams()
+      if (!templateOnly) {
+        if (city) q.set('city', city)
+        if (status) q.set('status', status)
+        if (occasion) q.set('occasion', occasion)
+        q.set('limit', '500')
+      } else {
+        q.set('template', 'true')
+      }
+      const res = await fetch(
+        apiUrl(`/api/admin/parcours/export.csv?${q.toString()}`),
+        {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        },
+      )
+      if (!res.ok) {
+        const detail = await res.text().catch(() => '')
+        throw new Error(detail || `Export impossible (${res.status})`)
+      }
+      const blob = await res.blob()
+      const cd = res.headers.get('Content-Disposition') || ''
+      const match = /filename="([^"]+)"/i.exec(cd)
+      const filename =
+        match?.[1] ||
+        (templateOnly ? 'waypop-parcours-template.csv' : 'waypop-parcours.csv')
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = filename
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Erreur export CSV')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   const load = useCallback(async (force = false) => {
     const key = adminCacheKey(['parcours-list', city, status, occasion])
@@ -117,14 +165,34 @@ export function ParcoursAdminPage() {
           <h1 className="fw-display">Parcours</h1>
           <p>Catalogue éditorial — publier un parcours rapidement.</p>
         </div>
-        <button
-          type="button"
-          className="fw-btn fw-btn-primary"
-          onClick={() => void onCreate()}
-          disabled={creating}
-        >
-          {creating ? 'Création…' : 'Nouveau parcours'}
-        </button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="fw-btn"
+            onClick={() => void downloadCsv(true)}
+            disabled={exporting}
+            title="En-têtes seuls — schéma d’import"
+          >
+            Template CSV
+          </button>
+          <button
+            type="button"
+            className="fw-btn"
+            onClick={() => void downloadCsv(false)}
+            disabled={exporting}
+            title="Tous les parcours (+ étapes), filtres appliqués"
+          >
+            {exporting ? 'Export…' : 'Exporter CSV'}
+          </button>
+          <button
+            type="button"
+            className="fw-btn fw-btn-primary"
+            onClick={() => void onCreate()}
+            disabled={creating}
+          >
+            {creating ? 'Création…' : 'Nouveau parcours'}
+          </button>
+        </div>
       </div>
 
       <div className="fw-toolbar">

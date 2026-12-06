@@ -18,7 +18,7 @@ import {
   itineraryOccasionEmoji,
   PARCOURS_CITY_OPTIONS_FR,
   type Itinerary,
-  type ItineraryOccasion,
+  type ItineraryExplorerTag,
 } from '@waypop/shared'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { getApi } from '../lib/client'
@@ -78,7 +78,7 @@ export function ParcoursCatalogScreen({
   )
   const [loading, setLoading] = useState(() => !getParcoursCatalogMemory())
   const [refreshing, setRefreshing] = useState(false)
-  const [occasion, setOccasion] = useState<ItineraryOccasion | null>(null)
+  const [occasion, setOccasion] = useState<ItineraryExplorerTag | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const kickActivitiesWarm = useCallback(() => {

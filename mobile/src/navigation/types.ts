@@ -124,6 +124,7 @@ export type RootStackParamList = {
       budget_estimate_eur?: number | null
       budget_basis?: string | null
       itinerary_items?: import('@waypop/shared').ItineraryItem[] | null
+      status?: string | null
     }
   }
   /** Admin create / edit parcours infos + hero (gated). */

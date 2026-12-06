@@ -184,7 +184,8 @@ export function MesParcoursScreen({
   }, [allItems, filter])
 
   const openDetail = (it: AdminItinerary) => {
-    const id = it.slug || it.id
+    // Prefer UUID so draft/private can load via adminGetParcours (slug = public only).
+    const id = it.id || it.slug
     rememberParcoursPreview(it as Itinerary)
     navigation.navigate('ItineraryDetail', {
       itineraryId: id,
@@ -197,6 +198,7 @@ export function MesParcoursScreen({
         budget_estimate_eur: it.budget_estimate_eur,
         budget_basis: it.budget_basis,
         itinerary_items: it.itinerary_items,
+        status: it.status,
       },
     })
   }

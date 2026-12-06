@@ -35,6 +35,7 @@ import {
   getParcoursDetailMemory,
   peekLikedParcoursId,
   setLikedParcoursIdLocal,
+  setParcoursDetailMemory,
 } from '../lib/parcoursCache'
 import { coverUri } from '../lib/coverUri'
 import { useAuth } from '../context/AuthContext'
@@ -168,8 +169,26 @@ export function ItineraryDetailScreen({ route, navigation }: Props) {
     const needFetch = !hasSteps(boot)
     if (needFetch) setLoadingSteps(true)
 
-    // Shares in-flight HTTP with catalog prefetch (singleflight).
-    void getParcoursCached(itineraryId)
+    // Public catalogue first; draft/private fall back to admin detail (Mes pops).
+    const loadDetail = async (): Promise<Itinerary> => {
+      try {
+        return await getParcoursCached(itineraryId)
+      } catch {
+        const adminId = String(preview?.id || itineraryId || '').trim()
+        const looksLikeUuid =
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+            adminId,
+          )
+        if (!looksLikeUuid) throw new Error('not_found')
+        const res = await getApi().adminGetParcours(adminId)
+        if (!res.ok || !res.itinerary) throw new Error('not_found')
+        const row = res.itinerary as unknown as Itinerary
+        if (hasSteps(row)) setParcoursDetailMemory(row)
+        return row
+      }
+    }
+
+    void loadDetail()
       .then((row) => {
         if (cancelled) return
         setItin(row)
