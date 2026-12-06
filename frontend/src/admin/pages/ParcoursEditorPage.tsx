@@ -1270,6 +1270,7 @@ export function ParcoursEditorPage() {
                   display: 'grid',
                   gap: 8,
                   background: previewDark ? '#1F1A17' : '#fff',
+                  color: previewDark ? '#F5EFEA' : '#1D1B19',
                 }}
               >
                 <h2
@@ -1280,31 +1281,73 @@ export function ParcoursEditorPage() {
                     fontWeight: 400,
                     lineHeight: 1.2,
                     fontFamily: 'Georgia, serif',
+                    color: 'inherit',
                   }}
                 >
                   {deferredItin?.title || itin.title}
                 </h2>
-                <p style={{ margin: 0, fontSize: 13, opacity: 0.7 }}>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: 13,
+                    color: previewDark
+                      ? 'rgba(245,239,234,0.72)'
+                      : 'rgba(29,27,25,0.65)',
+                  }}
+                >
                   {citySlugDisplayNameFr(deferredItin?.city_slug || itin.city_slug)}
                   {(deferredItin?.duration_kind || itin.duration_kind)
                     ? ` · ${ITINERARY_DURATION_LABELS[(deferredItin?.duration_kind || itin.duration_kind) as ItineraryDurationKind] || deferredItin?.duration_kind || itin.duration_kind}`
                     : ''}
                 </p>
                 {(deferredItin?.intro || itin.intro) ? (
-                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, opacity: 0.9 }}>
+                  <p
+                    style={{
+                      margin: 0,
+                      fontSize: 14,
+                      lineHeight: 1.5,
+                      color: previewDark ? '#F5EFEA' : '#1D1B19',
+                    }}
+                  >
                     {deferredItin?.intro || itin.intro}
                   </p>
                 ) : (
-                  <p style={{ margin: 0, fontSize: 13, opacity: 0.4 }}>
+                  <p
+                    style={{
+                      margin: 0,
+                      fontSize: 13,
+                      color: previewDark
+                        ? 'rgba(245,239,234,0.4)'
+                        : 'rgba(29,27,25,0.4)',
+                    }}
+                  >
                     Introduction…
                   </p>
                 )}
-                <ol style={{ margin: 0, paddingLeft: 16, display: 'grid', gap: 8, fontSize: 13 }}>
+                <ol
+                  style={{
+                    margin: 0,
+                    paddingLeft: 16,
+                    display: 'grid',
+                    gap: 8,
+                    fontSize: 13,
+                    color: 'inherit',
+                  }}
+                >
                   {deferredItems.map((it, i) => (
                     <li key={it.localId}>
                       <strong>{it.title || `Étape ${i + 1}`}</strong>
                       {it.note ? (
-                        <span style={{ opacity: 0.7 }}> — {it.note}</span>
+                        <span
+                          style={{
+                            color: previewDark
+                              ? 'rgba(245,239,234,0.72)'
+                              : 'rgba(29,27,25,0.65)',
+                          }}
+                        >
+                          {' '}
+                          — {it.note}
+                        </span>
                       ) : null}
                     </li>
                   ))}

@@ -176,8 +176,8 @@ export function PopPageView({
         <div className="wp-mesh absolute inset-0" />
 
         <div className="relative z-10 mx-auto flex max-w-pop flex-col justify-end px-5 pb-5 pt-14 sm:pb-12 sm:pt-24">
-          {/* Hors H1 : sable chaud + ombre — lisible sur photos claires */}
-          <div className="mb-4 space-y-2.5 text-[#D4B8A3] [text-shadow:0_1px_3px_rgba(0,0,0,.7),0_2px_14px_rgba(0,0,0,.35)] sm:mb-5">
+          {/* Crème sur scrim sombre — jamais d’encre noire sur la photo */}
+          <div className="mb-4 space-y-2.5 text-[#FFF9F5] [text-shadow:0_1px_2px_rgba(0,0,0,.55),0_2px_16px_rgba(0,0,0,.4)] sm:mb-5">
             <PopBackButton href={`/pop/${city}`} />
             <nav
               className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium sm:text-[12px]"
@@ -185,48 +185,48 @@ export function PopPageView({
             >
               <Link
                 href={`/pop/${city}`}
-                className="text-[#D4B8A3] no-underline hover:text-[#E8D0BE] hover:underline"
+                className="text-[#FFF9F5]/90 no-underline hover:text-white hover:underline"
               >
                 Pops
               </Link>
-              <span className="text-[#D4B8A3]/50" aria-hidden>
+              <span className="text-[#FFF9F5]/45" aria-hidden>
                 /
               </span>
               <Link
                 href={`/pop/${city}`}
-                className="text-[#D4B8A3] no-underline hover:text-[#E8D0BE] hover:underline"
+                className="text-[#FFF9F5]/90 no-underline hover:text-white hover:underline"
               >
                 {cityLabel}
               </Link>
-              <span className="text-[#D4B8A3]/50" aria-hidden>
+              <span className="text-[#FFF9F5]/45" aria-hidden>
                 /
               </span>
-              <span className="line-clamp-1 max-w-[min(100%,28rem)] text-[#D4B8A3]">
+              <span className="line-clamp-1 max-w-[min(100%,28rem)] text-[#FFF9F5]/90">
                 {h1}
               </span>
             </nav>
           </div>
 
-          <div className="text-[#D4B8A3] [text-shadow:0_1px_3px_rgba(0,0,0,.7),0_2px_14px_rgba(0,0,0,.35)]">
+          <div className="text-[#FFF9F5] [text-shadow:0_1px_2px_rgba(0,0,0,.55),0_2px_16px_rgba(0,0,0,.4)]">
             <PopAuthor
               authorKind={itin.author_kind as string | undefined}
-              textClassName="text-[11px] font-bold uppercase tracking-brand text-[#D4B8A3]"
+              textClassName="text-[11px] font-bold uppercase tracking-brand text-[#FFF9F5]/90"
             />
-            <h1 className="mt-1 max-w-3xl text-[1.35rem] font-extrabold leading-[1.18] tracking-tight text-[#D4B8A3] sm:mt-3 sm:text-4xl lg:text-[2.75rem]">
+            <h1 className="mt-1 max-w-3xl text-[1.35rem] font-extrabold leading-[1.18] tracking-tight text-[#FFF9F5] sm:mt-3 sm:text-4xl lg:text-[2.75rem]">
               {h1}
             </h1>
             {promise ? (
-              <p className="mt-1.5 line-clamp-2 max-w-2xl text-sm font-semibold text-[#D4B8A3] sm:mt-2 sm:line-clamp-none">
+              <p className="mt-1.5 line-clamp-2 max-w-2xl text-sm font-semibold text-[#FFF9F5]/95 sm:mt-2 sm:line-clamp-none">
                 {promise}
               </p>
             ) : null}
 
             {metaBits.length > 0 ? (
-              <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[12px] font-bold text-[#D4B8A3] sm:mt-4 sm:text-[13px]">
+              <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[12px] font-bold text-[#FFF9F5]/90 sm:mt-4 sm:text-[13px]">
                 {metaBits.map((b, i) => (
                   <span key={`${b}-${i}`} className="inline-flex items-center gap-3">
                     {i > 0 ? (
-                      <span className="text-[#D4B8A3]/55" aria-hidden>
+                      <span className="text-[#FFF9F5]/50" aria-hidden>
                         ·
                       </span>
                     ) : null}
@@ -294,7 +294,7 @@ export function PopPageView({
             {intro ? (
               <section>
                 <h2 className="sr-only">Introduction</h2>
-                <p className="text-[1.05rem] leading-[1.7] text-ink-soft whitespace-pre-line">
+                <p className="text-[1.05rem] leading-[1.7] text-ink whitespace-pre-line">
                   {intro}
                 </p>
               </section>

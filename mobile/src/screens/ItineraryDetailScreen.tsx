@@ -489,7 +489,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.regular,
     fontSize: 15,
     lineHeight: 22,
-    color: '#3D342C',
+    color: colors.ink,
   },
   markers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   marker: {

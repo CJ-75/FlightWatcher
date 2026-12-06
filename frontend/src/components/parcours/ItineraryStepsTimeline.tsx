@@ -241,7 +241,7 @@ export function ItineraryStepsTimeline({ items, onBookActivity }: Props) {
                       {title}
                     </p>
                     {note ? (
-                      <p className="mt-1 text-sm leading-relaxed text-[#6B5C50]">
+                      <p className="mt-1 text-sm leading-relaxed text-[color:var(--fw-ink,#1D1B19)]/80">
                         {note}
                       </p>
                     ) : null}

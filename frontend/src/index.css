@@ -73,8 +73,8 @@
   body {
     margin: 0;
     font-family: Sora, system-ui, -apple-system, 'Segoe UI', sans-serif;
-    color: #1a120e;
-    background-color: #fff9f5;
+    color: var(--fw-ink, #1d1b19);
+    background-color: var(--fw-bg-from, #fff9f5);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;

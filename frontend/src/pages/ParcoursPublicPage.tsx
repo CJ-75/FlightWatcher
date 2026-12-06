@@ -414,7 +414,7 @@ export default function ParcoursPublicPage() {
       >
         <div className="space-y-8">
           {itin.intro ? (
-            <p className="text-[15px] leading-relaxed text-[#3D342C] whitespace-pre-line">
+            <p className="text-[15px] leading-relaxed text-[color:var(--fw-ink,#1D1B19)] whitespace-pre-line">
               {itin.intro}
             </p>
           ) : null}

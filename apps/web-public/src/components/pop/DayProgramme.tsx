@@ -307,7 +307,7 @@ export function DayProgramme({
                               {stopTitle}
                             </h4>
                             {step.note ? (
-                              <p className="mt-2 text-[15px] leading-relaxed text-ink-soft whitespace-pre-line">
+                              <p className="mt-2 text-[15px] leading-relaxed text-ink/80 whitespace-pre-line">
                                 {sanitizeUserFacingText(step.note, {
                                   multiline: true,
                                 })}

@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontFamily: fonts.regular,
     fontSize: 14,
-    color: '#6B5C50',
+    color: colors.inkSoft,
     lineHeight: 20,
   },
   gallery: { marginTop: 12 },
