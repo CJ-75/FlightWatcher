@@ -54,14 +54,19 @@ async function loadLandingProps() {
   const pool = featured.length ? featured : all
   const pops = pool.slice(0, 6)
 
-  const popCountByCity: Record<string, number> = {}
-  for (const [slug, list] of Object.entries(cityMap)) {
-    popCountByCity[slug] = list?.length || 0
-  }
+  const fetchedByCity: Record<string, number> = {}
   for (const p of all) {
     const c = String(p.city_slug || '').toLowerCase()
     if (!c) continue
-    popCountByCity[c] = Math.max(popCountByCity[c] || 0, 1)
+    fetchedByCity[c] = (fetchedByCity[c] || 0) + 1
+  }
+  const popCountByCity: Record<string, number> = {}
+  for (const [slug, list] of Object.entries(cityMap)) {
+    const key = slug.toLowerCase()
+    popCountByCity[key] = Math.max(list?.length || 0, fetchedByCity[key] || 0)
+  }
+  for (const [slug, n] of Object.entries(fetchedByCity)) {
+    popCountByCity[slug] = Math.max(popCountByCity[slug] || 0, n)
   }
 
   const displayCities = (
@@ -74,7 +79,9 @@ async function loadLandingProps() {
               .filter(Boolean),
           ),
         ]
-  ).slice(0, 8)
+  )
+    .filter((c) => (popCountByCity[c.toLowerCase()] || 0) > 0)
+    .slice(0, 8)
 
   return { pops, openCities: displayCities, popCountByCity }
 }

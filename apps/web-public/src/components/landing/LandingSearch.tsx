@@ -1,91 +1,61 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-import { seedPopularAirports } from '@waypop/shared'
+import { useMemo, useState } from 'react'
 
-const ORIGIN_LS = 'fw_pop_origin'
-const DEFAULT = 'LYS'
+type CityOpt = { slug: string; label: string }
 
-type CityOpt = { label: string; codes: string }
-
-function departureCities(): CityOpt[] {
-  const byCity = new Map<string, string[]>()
-  for (const a of seedPopularAirports()) {
-    const city = String(a.city || a.name || a.code).trim()
-    if (!city) continue
-    const list = byCity.get(city) || []
-    if (!list.includes(a.code)) list.push(a.code)
-    byCity.set(city, list)
-  }
-  return [...byCity.entries()]
-    .map(([label, codes]) => ({ label, codes: codes.join(',') }))
-    .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
+type Props = {
+  cities: CityOpt[]
 }
 
-/** Hero primary CTA: ville de départ + Voir les week-ends */
-export function LandingSearch() {
-  const cities = useMemo(() => departureCities(), [])
-  const [origin, setOrigin] = useState(DEFAULT)
+/** Hero primary CTA: ville (Pops) + Voir les Pops */
+export function LandingSearch({ cities }: Props) {
+  const options = useMemo(() => {
+    const cleaned = cities
+      .map((c) => ({
+        slug: String(c.slug || '')
+          .toLowerCase()
+          .trim(),
+        label: String(c.label || '').trim(),
+      }))
+      .filter((c) => c.slug && c.label)
+    if (cleaned.length) return cleaned
+    return [{ slug: 'paris', label: 'Paris' }]
+  }, [cities])
 
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(ORIGIN_LS)
-      if (saved && /^[A-Z]{3}(,[A-Z]{3})*$/i.test(saved)) {
-        setOrigin(saved.toUpperCase())
-      }
-    } catch {
-      /* ignore */
-    }
-  }, [])
+  const [city, setCity] = useState(options[0]?.slug || 'paris')
 
   const selectValue =
-    cities.find((c) => c.codes === origin)?.codes ||
-    cities.find((c) =>
-      c.codes.split(',').includes(origin.split(',')[0] || ''),
-    )?.codes ||
-    origin
+    options.find((c) => c.slug === city)?.slug || options[0]?.slug || 'paris'
 
   return (
     <form
       className="flex w-full max-w-lg flex-col gap-3 sm:flex-row sm:items-stretch"
       onSubmit={(e) => {
         e.preventDefault()
-        const o = origin.trim().toUpperCase() || DEFAULT
-        try {
-          localStorage.setItem(ORIGIN_LS, o)
-        } catch {
-          /* ignore */
-        }
-        window.location.href = `/sejours?origin=${encodeURIComponent(o)}`
+        const slug = (city || selectValue || 'paris').toLowerCase()
+        window.location.href = `/pop/${encodeURIComponent(slug)}`
       }}
     >
       <label className="flex min-w-0 flex-1 flex-col justify-center rounded-2xl border border-line bg-white px-4 py-3 shadow-soft">
         <span className="text-[10px] font-bold uppercase tracking-wide text-ink-muted">
-          Je pars de
+          Je suis à
         </span>
         <select
           value={selectValue}
-          onChange={(e) => {
-            const next = e.target.value
-            setOrigin(next)
-            try {
-              localStorage.setItem(ORIGIN_LS, next)
-            } catch {
-              /* ignore */
-            }
-          }}
+          onChange={(e) => setCity(e.target.value)}
           className="mt-0.5 w-full border-0 bg-transparent p-0 text-sm font-extrabold text-ink outline-none"
-          aria-label="Ville de départ"
+          aria-label="Ville"
         >
-          {cities.map((c) => (
-            <option key={c.codes} value={c.codes}>
+          {options.map((c) => (
+            <option key={c.slug} value={c.slug}>
               {c.label}
             </option>
           ))}
         </select>
       </label>
       <button type="submit" className="wp-cta-ink shrink-0 sm:px-7">
-        Voir les week-ends
+        Voir les Pops
       </button>
     </form>
   )

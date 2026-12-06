@@ -46,15 +46,6 @@ const DEMO_CITY_SLUGS = [
   'berlin',
 ] as const
 
-const DEMO_POP_COUNT: Record<string, number> = {
-  paris: 4,
-  barcelone: 3,
-  rome: 3,
-  lisbonne: 2,
-  amsterdam: 2,
-  berlin: 2,
-}
-
 const DEMO_POPS: PublicItinerary[] = [
   {
     id: 'demo-paris-1',
@@ -171,13 +162,21 @@ export function LandingHome({
 }: Props) {
   const displayPops = padPops(pops)
 
-  const cityCards: CityCard[] = padCitySlugs(openCities).map((slug) => ({
-    slug,
-    label: citySlugDisplayNameFr(slug) || slug,
-    photo: cityImageUrl(slug),
-    mood: CITY_MOOD[slug] || 'Week-ends déjà pensés',
-    popCount: popCountByCity[slug] || DEMO_POP_COUNT[slug] || 2,
-  }))
+  const citiesWithPops = openCities.filter(
+    (slug) => (popCountByCity[slug.toLowerCase()] || 0) > 0,
+  )
+  const cityCards: CityCard[] = padCitySlugs(
+    citiesWithPops.length ? citiesWithPops : openCities,
+  ).map((slug) => {
+    const key = slug.toLowerCase()
+    return {
+      slug: key,
+      label: citySlugDisplayNameFr(key) || key,
+      photo: cityImageUrl(key),
+      mood: CITY_MOOD[key] || 'Pops déjà prêts',
+      popCount: popCountByCity[key] || 0,
+    }
+  })
 
   const usedPhotos = new Set<string>()
   const takePhoto = (src: string | null | undefined, fallback: string) => {
@@ -195,18 +194,18 @@ export function LandingHome({
   const dreamScenes = [
     {
       photo: takePhoto(parisHero, parisHero),
-      title: 'Vendredi 18h',
-      line: 'Le séjour est booké. Le week-end est calé. Toi, tu souris déjà.',
+      title: 'Mercredi 12h',
+      line: 'Tu partages un Pop dans le groupe. Trois « grave ! » en dix minutes.',
     },
     {
       photo: takePhoto(barcelonaHero, barcelonaHero),
-      title: 'Samedi soir',
-      line: 'Une terrasse, une ville qui brille, zéro « on fait quoi ? ».',
+      title: 'Samedi 15h',
+      line: 'Une balade, une terrasse, zéro « on fait quoi ? ».',
     },
     {
       photo: takePhoto(romeHero, romeHero),
-      title: 'Dimanche midi',
-      line: 'Brunch lent, rues calmes — le Pop a tout prévu.',
+      title: 'Dimanche soir',
+      line: 'Tout le monde demande : c’est quoi le prochain ?',
     },
   ]
 
@@ -241,8 +240,8 @@ export function LandingHome({
               Alertes
             </a>
           </nav>
-          <Link href="/sejours" className="wp-cta-ink text-sm py-2.5 px-4">
-            Voir les week-ends
+          <Link href="/pop" className="wp-cta-ink text-sm py-2.5 px-4">
+            Voir les Pops
           </Link>
         </div>
       </header>
@@ -261,17 +260,22 @@ export function LandingHome({
               App iOS & Android
             </p>
             <p className="mt-4 text-lg font-bold text-accent sm:text-xl">
-              Ce week-end, tu es ailleurs
+              Ce soir, demain ou plus loin
             </p>
             <h1 className="mt-2 text-[2.2rem] font-extrabold leading-[1.1] tracking-tight text-ink sm:text-4xl lg:text-[2.85rem]">
-              Week-ends pas chers, déjà organisés
+              Sorties pas chères, déjà organisées
             </h1>
             <p className="mt-4 max-w-md text-base leading-relaxed text-ink-muted">
-              Prix vol + hôtel, Pops jour par jour, Planner partagé. Solo, à
-              deux ou à plusieurs — dans une seule app.
+              Pops jour par jour, Planner entre potes, séjours vol + hôtel. Une
+              soirée, une journée ou plus — dans une seule app.
             </p>
             <div className="mt-8">
-              <LandingSearch />
+              <LandingSearch
+                cities={cityCards.map((c) => ({
+                  slug: c.slug,
+                  label: c.label,
+                }))}
+              />
             </div>
             <div className="mt-5">
               <LandingStoreCtas variant="badges" />
@@ -295,13 +299,13 @@ export function LandingHome({
 
       <section className="border-y border-line bg-sand/60 py-4">
         <div className="mx-auto flex max-w-pop flex-wrap items-center justify-center gap-x-8 gap-y-2 px-5 text-xs font-bold uppercase tracking-wide text-ink sm:text-sm">
-          <span>Vol + hôtel</span>
-          <span className="text-accent">·</span>
           <span>Pops jour par jour</span>
           <span className="text-accent">·</span>
-          <span>Alertes prix</span>
+          <span>Sorties à petit prix</span>
           <span className="text-accent">·</span>
-          <span>Planner partagé</span>
+          <span>Planner entre potes</span>
+          <span className="text-accent">·</span>
+          <span>Séjours & alertes prix</span>
         </div>
       </section>
 
@@ -310,15 +314,15 @@ export function LandingHome({
           <div className="mx-auto max-w-xl text-center">
             <p className="text-sm font-bold text-accent">3 étapes</p>
             <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
-              Choisis. Planifie. Pars.
+              Choisis. Organise. Profite.
             </h2>
           </div>
           <ol className="mt-12 grid gap-5 md:grid-cols-3">
             {[
               {
                 n: '1',
-                t: 'Trouve un week-end',
-                d: 'Séjour vol+hôtel ou destination — filtre dates & budget.',
+                t: 'Trouve ton plan',
+                d: 'Une sortie près de chez toi ou une ville à explorer — filtre budget & durée.',
               },
               {
                 n: '2',
@@ -327,8 +331,8 @@ export function LandingHome({
               },
               {
                 n: '3',
-                t: 'Ajoute au Planner',
-                d: 'Alerte prix + programme. Tu décides, tu pars.',
+                t: 'Invite ta bande',
+                d: 'Partage le Planner, votez, c’est calé.',
               },
             ].map((step) => (
               <li
@@ -355,19 +359,19 @@ export function LandingHome({
         <div className="relative z-10 mx-auto max-w-pop px-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-xl">
-              <p className="text-sm font-bold text-accent">Évasions</p>
+              <p className="text-sm font-bold text-accent">Explorer</p>
               <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
-                Des villes qui font déjà rêver
+                Des villes à vivre, près ou loin
               </h2>
               <p className="mt-2 text-sm text-ink-muted">
-                Choisis une ville. Les Pops publiés sont déjà là.
+                Choisis une ville, les Pops sont déjà prêts.
               </p>
             </div>
             <Link
-              href="/sejours"
+              href="/pop"
               className="text-sm font-bold text-ink no-underline hover:text-accent"
             >
-              Voir tous les week-ends →
+              Voir toutes les villes →
             </Link>
           </div>
 
@@ -401,7 +405,7 @@ export function LandingHome({
                         </p>
                         <p className="mt-1.5 text-sm font-semibold text-cream/85">
                           {d.popCount > 0
-                            ? `${d.popCount} Pop${d.popCount > 1 ? 's' : ''} à suivre`
+                            ? `${d.popCount} Pop${d.popCount > 1 ? 's' : ''}`
                             : 'Explorer les Pops'}
                           <span className="ml-1 opacity-0 transition-opacity group-hover:opacity-100">
                             →
@@ -431,7 +435,8 @@ export function LandingHome({
                   Pops prêts à suivre
                 </h2>
                 <p className="mt-2 max-w-md text-sm text-ink-muted">
-                  Programmes jour par jour. Tu ouvres, tu suis, tu profites.
+                  Une soirée, une journée ou plus. Tu ouvres, tu suis, tu
+                  profites.
                 </p>
               </div>
               <Link
@@ -472,8 +477,8 @@ export function LandingHome({
                 Le prix baisse, tu le sais
               </h2>
               <p className="mt-3 max-w-md text-sm leading-relaxed text-cream/75">
-                Choisis une destination. On te prévient quand le week-end
-                devient intéressant. Tu bookes quand tu veux.
+                Une ville te tente ? On te prévient quand le séjour devient
+                intéressant. Tu réserves quand tu veux.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link
@@ -487,7 +492,7 @@ export function LandingHome({
                   href="/sejours"
                   className="inline-flex items-center justify-center rounded-2xl border border-cream/25 px-5 py-3.5 text-sm font-bold text-cream no-underline transition-colors hover:border-cream/50"
                 >
-                  Voir les week-ends
+                  Voir les séjours
                 </Link>
               </div>
             </div>
@@ -503,30 +508,30 @@ export function LandingHome({
           <div className="mx-auto max-w-xl text-center">
             <p className="text-sm font-bold text-accent">Dans l’app</p>
             <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
-              Tout ce qu’il faut pour partir
+              Tout pour sortir (et partir)
             </h2>
           </div>
           <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {[
               {
-                title: 'Séjours',
-                d: 'Vol + hôtel packagés depuis ton aéroport.',
-                icon: <GlobeIcon />,
+                title: 'Pops',
+                d: 'Des programmes d’une soirée à plusieurs jours, adresses & tips.',
+                icon: <BagIcon />,
               },
               {
-                title: 'Pops',
-                d: 'Programme jour par jour, adresses & tips.',
-                icon: <BagIcon />,
+                title: 'Planner',
+                d: 'Invite ta bande, votez, validez.',
+                icon: <TicketIcon />,
+              },
+              {
+                title: 'Séjours',
+                d: 'Vol + hôtel depuis ton aéroport, quand l’envie de partir te prend.',
+                icon: <GlobeIcon />,
               },
               {
                 title: 'Alertes',
                 d: 'On te prévient quand le prix baisse.',
                 icon: <BellIcon />,
-              },
-              {
-                title: 'Planner',
-                d: 'Invite qui tu veux, votez, validez.',
-                icon: <TicketIcon />,
               },
             ].map((s) => (
               <li
@@ -552,7 +557,7 @@ export function LandingHome({
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-sm font-bold text-accent">Projette-toi</p>
             <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
-              Vendredi tu rêves. Dimanche tu y étais.
+              Tu proposes. Ils disent oui.
             </h2>
           </div>
           <ul className="mt-12 grid gap-5 lg:grid-cols-3">
@@ -590,14 +595,14 @@ export function LandingHome({
         <div className="relative z-10 mx-auto max-w-pop px-5">
           <div className="relative overflow-hidden rounded-[2rem] bg-accent-soft px-6 py-14 text-center sm:px-12">
             <h2 className="relative text-2xl font-extrabold tracking-tight text-ink sm:text-3xl lg:text-4xl">
-              Ton prochain week-end t’attend
+              Ta prochaine sortie t’attend
             </h2>
             <p className="relative mx-auto mt-3 max-w-sm text-sm text-ink-muted">
-              Cherche un séjour, ouvre un Pop, pars à ton rythme.
+              Ouvre un Pop, invite ta bande, profite à ton rythme.
             </p>
             <div className="relative mt-6 flex justify-center">
-              <Link href="/sejours" className="wp-cta-ink">
-                Voir les week-ends
+              <Link href="/pop" className="wp-cta-ink">
+                Voir les Pops
               </Link>
             </div>
             <div className="relative mt-6 flex justify-center">
@@ -726,7 +731,7 @@ function PhoneMock({ photo }: { photo: string }) {
           <div className="px-4 pb-5">
             <BrandWordmark size="sm" />
             <p className="mt-1 text-lg font-extrabold leading-tight text-ink">
-              Week-end à Paris
+              Samedi à Paris
             </p>
             <div className="relative mt-3 aspect-[5/3] overflow-hidden rounded-2xl">
               <Image
@@ -740,9 +745,9 @@ function PhoneMock({ photo }: { photo: string }) {
             </div>
             <div className="mt-3 space-y-2">
               {[
-                { t: 'Vol Lyon → Paris', p: '89€' },
-                { t: 'Hôtel · 2 nuits', p: '200€' },
-                { t: 'Pop · 2 jours', p: 'Prêt' },
+                { t: 'Pop · Montmartre à pied', p: 'Demi-journée' },
+                { t: 'Budget estimé', p: '25 €' },
+                { t: 'Le groupe', p: '4 partants' },
               ].map((row) => (
                 <div
                   key={row.t}
