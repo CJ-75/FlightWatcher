@@ -5,12 +5,11 @@ import dynamic from 'next/dynamic'
 import {
   citySlugDisplayNameFr,
   ITINERARY_OCCASION_LABELS,
-  sanitizeUserFacingText,
   type ItineraryOccasion,
 } from '@waypop/shared'
 import { fetchPublishedByCity } from '@/lib/parcoursApi'
+import { CityPopGrid } from '@/components/pop/CityPopGrid'
 import { PopFooter } from '@/components/pop/PopFooter'
-import { WpPopCard } from '@/components/ui/WpPopCard'
 import { WpRule } from '@/components/ui/WpRule'
 
 const PriceIsland = dynamic(
@@ -132,24 +131,7 @@ export default async function PopCityPage({ params }: Props) {
                 <h2 className="text-2xl font-extrabold tracking-tight text-ink">
                   {occLabel}
                 </h2>
-                <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-                  {rows.map((it) => (
-                    <li key={it.id}>
-                      <WpPopCard
-                        href={`/pop/${city}/${encodeURIComponent(it.slug || it.id)}`}
-                        title={sanitizeUserFacingText(it.title) || it.title}
-                        subtitle={
-                          it.subtitle
-                            ? sanitizeUserFacingText(it.subtitle)
-                            : null
-                        }
-                        image={it.cover_image}
-                        citySlug={city}
-                        fallbackLabel={label}
-                      />
-                    </li>
-                  ))}
-                </ul>
+                <CityPopGrid city={city} cityLabel={label} items={rows} />
               </section>
             )
           })}

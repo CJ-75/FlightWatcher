@@ -27,6 +27,14 @@ const CITY_CHOICES = PARCOURS_CITY_OPTIONS_FR
 
 const CITY_LS = 'fw_parcours_city'
 
+/** Caps so the catalog stays short; Envies chips open the full filtered list. */
+const FEED_PREVIEW = {
+  featured: 4,
+  near: 8,
+  weekend: 8,
+  occasion: 12,
+} as const
+
 type Props = {
   active: boolean
   /** Hub fournit déjà titre + tabs */
@@ -171,10 +179,15 @@ export function ParcoursCatalog({ active, embedded = false }: Props) {
     }
   }
 
-  const rows = useMemo(
-    () => buildParcoursFeed(items, { citySlug: city, occasionFilter: occasion }),
-    [items, city, occasion],
-  )
+  const rows = useMemo(() => {
+    const built = buildParcoursFeed(items, {
+      citySlug: city,
+      occasionFilter: occasion,
+    })
+    // Unfiltered: skip occasion rows (duplicate length — chips already filter).
+    if (occasion) return built
+    return built.filter((r) => r.kind !== 'occasion')
+  }, [items, city, occasion])
 
   const openCard = (it: Itinerary) => {
     void getApiClient()
@@ -333,6 +346,14 @@ export function ParcoursCatalog({ active, embedded = false }: Props) {
   )
 }
 
+function feedPreviewLimit(row: ParcoursFeedRow): number {
+  if (row.kind === 'featured') return FEED_PREVIEW.featured
+  if (row.kind === 'near') return FEED_PREVIEW.near
+  if (row.kind === 'weekend') return FEED_PREVIEW.weekend
+  if (row.kind === 'occasion') return FEED_PREVIEW.occasion
+  return 8
+}
+
 function FeedRow({
   row,
   onOpen,
@@ -342,6 +363,8 @@ function FeedRow({
   onOpen: (it: Itinerary) => void
   onOccasion: (o: ItineraryExplorerTag | null) => void
 }) {
+  const [expanded, setExpanded] = useState(false)
+
   if (row.kind === 'envies') {
     return (
       <section className="mb-10 lg:mb-14" aria-label="Envies">
@@ -377,6 +400,13 @@ function FeedRow({
     )
   }
 
+  const limit = feedPreviewLimit(row)
+  const visible =
+    expanded || row.items.length <= limit
+      ? row.items
+      : row.items.slice(0, limit)
+  const hiddenCount = row.items.length - visible.length
+
   if (row.kind === 'featured') {
     return (
       <section className="mb-10 lg:mb-14">
@@ -385,7 +415,7 @@ function FeedRow({
         </h3>
         {/* Mobile: carrousel · Desktop: grille large */}
         <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory -mx-1 px-1 lg:mx-0 lg:px-0 lg:grid lg:grid-cols-2 lg:gap-5 lg:overflow-visible lg:pb-0 xl:gap-6">
-          {row.items.map((it) => (
+          {visible.map((it) => (
             <div
               key={it.id}
               className="w-[min(100%,420px)] shrink-0 snap-start sm:w-[520px] lg:w-auto lg:min-w-0 lg:shrink"
@@ -400,6 +430,9 @@ function FeedRow({
             </div>
           ))}
         </div>
+        {hiddenCount > 0 ? (
+          <VoirPlus count={hiddenCount} onClick={() => setExpanded(true)} />
+        ) : null}
       </section>
     )
   }
@@ -411,7 +444,7 @@ function FeedRow({
       </h3>
       {/* Mobile: carrousel · Desktop: grille portraits */}
       <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1 lg:mx-0 lg:px-0 lg:grid lg:grid-cols-3 lg:gap-5 lg:overflow-visible lg:pb-0 xl:grid-cols-4 xl:gap-6">
-        {row.items.map((it) => (
+        {visible.map((it) => (
           <div
             key={it.id}
             className="w-[70vw] max-w-[260px] shrink-0 sm:w-[240px] lg:w-auto lg:max-w-none lg:shrink"
@@ -426,7 +459,24 @@ function FeedRow({
           </div>
         ))}
       </div>
+      {hiddenCount > 0 ? (
+        <VoirPlus count={hiddenCount} onClick={() => setExpanded(true)} />
+      ) : null}
     </section>
+  )
+}
+
+function VoirPlus({ count, onClick }: { count: number; onClick: () => void }) {
+  return (
+    <div className="mt-4 flex justify-center lg:mt-5">
+      <button
+        type="button"
+        onClick={onClick}
+        className="rounded-full border border-line bg-white px-4 py-2 text-sm font-bold text-ink shadow-sm hover:border-[color:var(--fw-accent)]/40"
+      >
+        Voir plus ({count})
+      </button>
+    </div>
   )
 }
 
