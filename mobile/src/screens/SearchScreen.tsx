@@ -526,10 +526,7 @@ export function SearchScreen() {
               accessibilityLabel="WayPop, haut de page"
             >
               <View style={styles.brandCopy}>
-                <BrandWordmark
-                  iconSize={compact ? 28 : 32}
-                  textStyle={styles.brandName}
-                />
+                <BrandWordmark size={compact ? 'sm' : 'md'} />
                 {!compact ? <Text style={styles.brandTag}>Vols bas prix</Text> : null}
               </View>
             </Pressable>
@@ -744,21 +741,13 @@ const styles = StyleSheet.create({
     paddingRight: 4,
   },
   brandCopy: { flex: 1, minWidth: 0, gap: 1 },
-  brandName: {
-    fontFamily: fonts.extrabold,
-    fontSize: 16,
-    lineHeight: 20,
-    color: colors.ink,
-    letterSpacing: -0.3,
-    includeFontPadding: false,
-  },
   brandTag: {
     fontFamily: fonts.medium,
     fontSize: 11,
     lineHeight: 14,
     color: colors.muted,
     marginTop: 2,
-    marginLeft: 34,
+    marginLeft: 29,
     includeFontPadding: false,
   },
   headerCompact: {

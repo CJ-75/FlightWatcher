@@ -37,7 +37,7 @@ export function NotFoundScreen() {
     <View style={[styles.root, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
       <ScreenBackground />
       <View style={styles.inner}>
-        <BrandWordmark iconSize={22} textStyle={styles.kicker} style={styles.kickerRow} />
+        <BrandWordmark size="md" style={styles.kickerRow} />
         <Text style={styles.code}>404</Text>
         <Text style={styles.title}>Page introuvable</Text>
         <Text style={styles.body}>
@@ -80,12 +80,6 @@ const styles = StyleSheet.create({
   },
   kickerRow: {
     marginBottom: 10,
-  },
-  kicker: {
-    fontFamily: fonts.extrabold,
-    fontSize: 16,
-    letterSpacing: -0.3,
-    color: colors.ink,
   },
   code: {
     fontFamily: fonts.extrabold,

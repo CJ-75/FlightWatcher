@@ -168,12 +168,7 @@ export function AuthSheet({
               style={styles.heroGrad}
             >
               <View style={styles.handle} />
-              <BrandWordmark
-                iconSize={22}
-                tone="white"
-                textStyle={styles.brand}
-                style={styles.brandRow}
-              />
+              <BrandWordmark size="md" tone="white" style={styles.brandRow} />
               <Text style={styles.title}>{title}</Text>
             </LinearGradient>
           </ImageBackground>
@@ -368,13 +363,6 @@ const styles = StyleSheet.create({
   },
   brandRow: {
     marginBottom: 8,
-  },
-  brand: {
-    fontFamily: fonts.extrabold,
-    fontSize: 20,
-    lineHeight: 24,
-    color: '#FFF9F5',
-    letterSpacing: -0.6,
   },
   title: {
     fontFamily: fonts.serif,

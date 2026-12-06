@@ -150,10 +150,7 @@ export function AuthSheet({
       <div className="fw-auth-sheet-panel">
         <div className="fw-auth-sheet-handle" />
         <p className="fw-auth-sheet-brand">
-          <BrandWordmark
-            iconSize={22}
-            textClassName="font-extrabold tracking-tight text-ink"
-          />
+          <BrandWordmark size="md" />
         </p>
         <h2 className="fw-auth-sheet-title">{title}</h2>
         <p className="fw-auth-sheet-lead">{lead}</p>

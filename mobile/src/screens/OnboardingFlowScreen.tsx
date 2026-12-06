@@ -413,7 +413,7 @@ export function OnboardingFlowScreen({ onDone }: Props) {
       <ScreenBackground />
 
       <View style={styles.topMeta}>
-        <BrandWordmark iconSize={22} textStyle={styles.brand} />
+        <BrandWordmark size="sm" />
         <View style={styles.progressTrack}>
           <Animated.View style={[styles.progressFill, { width: barWidth }]} />
         </View>
@@ -741,12 +741,6 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 18,
     zIndex: 2,
-  },
-  brand: {
-    fontFamily: fonts.extrabold,
-    fontSize: 14,
-    letterSpacing: -0.3,
-    color: colors.ink,
   },
   progressTrack: {
     flex: 1,

@@ -74,10 +74,7 @@ export default function Login() {
             ) : (
               <>
                 <div className="mb-4">
-                  <BrandWordmark
-                    iconSize={52}
-                    textClassName="text-[3.25rem] xl:text-6xl font-extrabold leading-none tracking-tightest text-ink"
-                  />
+                  <BrandWordmark size="xl" />
                 </div>
                 <h1 className="text-2xl xl:text-3xl font-extrabold text-ink tracking-tight leading-snug">
                   {t('profile.guest.title')}

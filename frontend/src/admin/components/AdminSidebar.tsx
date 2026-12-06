@@ -47,7 +47,7 @@ export function AdminSidebar({ open, onNavigate }: Props) {
           <img
             src="/brand/waypop-glyph.png"
             alt=""
-            width={28}
+            width={23}
             height={28}
             className="fw-admin-brand-icon"
           />

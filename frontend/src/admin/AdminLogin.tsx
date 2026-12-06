@@ -75,9 +75,9 @@ export function AdminLogin() {
           <img
             src="/brand/waypop-glyph.png"
             alt=""
-            width={56}
+            width={46}
             height={56}
-            style={{ width: 56, height: 56, objectFit: 'contain', display: 'block' }}
+            style={{ width: 'auto', height: 56, objectFit: 'contain', display: 'block' }}
           />
         </div>
         <h1 className="brand">Waypop</h1>

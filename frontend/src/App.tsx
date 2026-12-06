@@ -1455,10 +1455,7 @@ function Dashboard() {
               className="min-w-0 inline-flex items-center text-left rounded-xl -ml-1 px-1 py-0.5 transition-opacity hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
               aria-label="WayPop, retour aux Pops"
             >
-              <BrandWordmark
-                iconSize={32}
-                textClassName="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-ink truncate"
-              />
+              <BrandWordmark size="lg" className="truncate" />
             </Link>
             <div className="shrink-0 flex items-center">
               <UserMenu />

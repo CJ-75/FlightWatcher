@@ -17,6 +17,7 @@ import { LandingSearch } from '@/components/landing/LandingSearch'
 import { LandingStoreCtas } from '@/components/landing/LandingStoreCtas'
 import { LivePriceBadge } from '@/components/landing/LivePriceBadge'
 import { isPublicImageSrc, PopImage } from '@/components/pop/PopImage'
+import { BrandWordmark } from '@/components/ui/BrandMark'
 import { polishPopTitle } from '@/lib/landingHelpers'
 import { photoIdentity } from '@/lib/popPhotos'
 
@@ -215,20 +216,10 @@ export function LandingHome({
         <div className="mx-auto flex max-w-pop items-center justify-between gap-4 px-5 py-4">
           <Link
             href="/"
-            className="flex items-center gap-2.5 no-underline"
-            aria-label="Waypop — accueil"
+            className="inline-flex items-center no-underline"
+            aria-label="waypop — accueil"
           >
-            <img
-              src="/brand/waypop-glyph.png"
-              alt=""
-              width={36}
-              height={36}
-              className="h-9 w-9 object-contain"
-              decoding="async"
-            />
-            <span className="text-lg font-extrabold tracking-tight text-ink">
-              Waypop
-            </span>
+            <BrandWordmark size="md" />
           </Link>
           <nav className="hidden items-center gap-7 text-sm font-semibold text-ink lg:flex">
             <a href="#how" className="text-ink no-underline hover:text-accent">
@@ -733,16 +724,7 @@ function PhoneMock({ photo }: { photo: string }) {
             <span className="text-[10px] font-bold text-ink">100%</span>
           </div>
           <div className="px-4 pb-5">
-            <p className="inline-flex items-center gap-1.5 text-xs font-bold text-accent">
-              <img
-                src="/brand/waypop-glyph.png"
-                alt=""
-                width={16}
-                height={16}
-                className="h-4 w-4 object-contain"
-              />
-              Waypop
-            </p>
+            <BrandWordmark size="sm" />
             <p className="mt-1 text-lg font-extrabold leading-tight text-ink">
               Week-end à Paris
             </p>

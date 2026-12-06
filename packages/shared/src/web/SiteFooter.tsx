@@ -46,7 +46,7 @@ const FOOTER_CSS = `
   margin: 0;
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.2rem;
   font-size: 11px;
   line-height: 1.4;
   color: ${c.inkMuted};
@@ -55,8 +55,8 @@ const FOOTER_CSS = `
 .wp-site-footer__brand img {
   width: 16px;
   height: 16px;
-  border-radius: 4px;
   display: block;
+  object-fit: contain;
 }
 .wp-site-footer__brand strong {
   font-weight: 600;

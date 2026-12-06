@@ -22,10 +22,7 @@ export default function NotFound() {
 
       <div className="relative mx-auto flex min-h-screen max-w-xl flex-col justify-center px-5 py-16 sm:px-8">
         <p className="mb-3">
-          <BrandWordmark
-            iconSize={22}
-            textClassName="text-base font-extrabold tracking-tight text-ink"
-          />
+          <BrandWordmark size="md" />
         </p>
         <p className="text-[72px] font-extrabold leading-none tracking-tight text-[#FF6B35] sm:text-[88px]">
           404

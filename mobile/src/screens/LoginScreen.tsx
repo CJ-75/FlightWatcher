@@ -172,11 +172,7 @@ export function LoginScreen() {
             },
           ]}
         >
-          <BrandWordmark
-            iconSize={40}
-            tone="white"
-            textStyle={styles.brand}
-          />
+          <BrandWordmark size="xl" tone="white" />
           <View style={styles.brandRule} />
 
           <View style={styles.spacer} />
@@ -297,13 +293,6 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 26,
   },
-  brand: {
-    fontFamily: fonts.extrabold,
-    fontSize: 38,
-    lineHeight: 42,
-    letterSpacing: -1.1,
-    color: '#FFFFFF',
-  },
   brandRule: {
     marginTop: 10,
     width: 28,
@@ -316,26 +305,29 @@ const styles = StyleSheet.create({
     minHeight: 20,
   },
   kicker: {
+    fontFamily: fonts.bold,
     fontSize: 11,
-    fontWeight: '700',
     letterSpacing: 2.6,
     color: colors.primary,
     marginBottom: 10,
+    includeFontPadding: false,
   },
   city: {
+    fontFamily: fonts.extrabold,
     fontSize: 44,
     lineHeight: 48,
-    fontWeight: '800',
     letterSpacing: -1.6,
     color: '#FFFFFF',
+    includeFontPadding: false,
   },
   tagline: {
     marginTop: 12,
+    fontFamily: fonts.regular,
     fontSize: 18,
     lineHeight: 26,
-    fontWeight: '400',
     color: 'rgba(255,255,255,0.9)',
     maxWidth: 300,
+    includeFontPadding: false,
   },
   dots: {
     flexDirection: 'row',

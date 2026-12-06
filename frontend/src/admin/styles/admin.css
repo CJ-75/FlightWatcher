@@ -73,11 +73,11 @@
 .fw-admin-brand-row {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.25rem;
 }
 
 .fw-admin-brand-icon {
-  width: 28px;
+  width: auto;
   height: 28px;
   display: block;
   flex-shrink: 0;

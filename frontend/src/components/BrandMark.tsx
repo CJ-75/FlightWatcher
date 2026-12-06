@@ -1,3 +1,16 @@
+/** Pin glyph aspect (width / height) after tight crop. */
+const GLYPH_ASPECT = 0.83
+
+/** Icon height ≈ 1.5× text — matches brand logo proportions. */
+export const BRAND_SIZES = {
+  sm: { icon: 18, text: 'text-xs font-extrabold tracking-tight' },
+  md: { icon: 26, text: 'text-[17px] font-extrabold tracking-tight' },
+  lg: { icon: 34, text: 'text-[22px] sm:text-2xl font-extrabold tracking-tight' },
+  xl: { icon: 44, text: 'text-[28px] sm:text-3xl font-extrabold tracking-tight' },
+} as const
+
+export type BrandSize = keyof typeof BRAND_SIZES
+
 /** WayPop mark — cropped pin by default (headers); `app` = store icon square. */
 export function BrandMark({
   size = 32,
@@ -14,24 +27,26 @@ export function BrandMark({
   /** `glyph` = cropped pin; `app` = rounded orange app icon. */
   variant?: 'glyph' | 'app'
 }) {
-  const src =
-    tone === 'white'
-      ? '/brand/waypop-icon-white.png'
-      : variant === 'app'
-        ? '/brand/waypop-icon.png'
-        : '/brand/waypop-glyph.png'
+  const isApp = variant === 'app' && tone === 'color'
+  const src = tone === 'white'
+    ? '/brand/waypop-icon-white.png'
+    : isApp
+      ? '/brand/waypop-icon.png'
+      : '/brand/waypop-glyph.png'
+  const height = size
+  const width = isApp ? size : Math.round(size * GLYPH_ASPECT)
   return (
     <img
       src={src}
       alt={alt}
-      width={size}
-      height={size}
+      width={width}
+      height={height}
       className={className}
       decoding="async"
       style={{
-        width: size,
-        height: size,
-        borderRadius: variant === 'app' && tone === 'color' ? Math.round(size * 0.28) : 0,
+        width,
+        height,
+        borderRadius: isApp ? Math.round(size * 0.28) : 0,
         display: 'block',
         flexShrink: 0,
         objectFit: 'contain',
@@ -40,21 +55,28 @@ export function BrandMark({
   )
 }
 
-/** Single wordmark: cropped pin + WayPop (black, orange o). */
+/** Single wordmark: cropped pin + waypop (Sora, orange o). */
 export function BrandWordmark({
-  iconSize = 28,
+  size = 'md',
   className = '',
-  textClassName = 'text-xl font-extrabold tracking-tight text-ink',
+  textClassName,
+  tone = 'color',
 }: {
-  iconSize?: number
+  size?: BrandSize
   className?: string
+  /** Override type classes — prefer `size` presets. */
   textClassName?: string
+  tone?: 'color' | 'white'
 }) {
+  const s = BRAND_SIZES[size]
+  const ink = tone === 'white' ? 'text-white' : 'text-ink'
+  const o = tone === 'white' ? 'text-white' : 'text-accent'
+  const type = textClassName ?? `${s.text} ${ink}`
   return (
-    <span className={`inline-flex items-center gap-1.5 min-w-0 ${className}`}>
-      <BrandMark size={iconSize} variant="glyph" />
-      <span className={textClassName}>
-        WayP<span className="text-accent">o</span>p
+    <span className={`inline-flex items-center gap-1 min-w-0 ${className}`}>
+      <BrandMark size={s.icon} tone={tone} variant="glyph" />
+      <span className={type}>
+        wayp<span className={o}>o</span>p
       </span>
     </span>
   )
