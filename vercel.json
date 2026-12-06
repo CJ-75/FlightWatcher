@@ -14,6 +14,14 @@
       "destination": "https://api.waypop.co/auth/mobile-callback"
     },
     {
+      "source": "/landing",
+      "destination": "/landing.html"
+    },
+    {
+      "source": "/landing/",
+      "destination": "/landing.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

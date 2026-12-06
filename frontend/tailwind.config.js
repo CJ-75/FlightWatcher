@@ -6,8 +6,12 @@
 export default {
   content: [
     './index.html',
+    './landing.html',
     './src/**/*.{js,ts,jsx,tsx}',
     '../packages/shared/src/web/**/*.{ts,tsx}',
+    '../apps/web-public/src/components/landing/**/*.{ts,tsx}',
+    '../apps/web-public/src/components/pop/PopImage.tsx',
+    '../apps/web-public/src/components/ui/BrandMark.tsx',
   ],
   theme: {
     extend: {

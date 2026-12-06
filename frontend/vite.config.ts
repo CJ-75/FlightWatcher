@@ -4,7 +4,28 @@ import path from 'path'
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'landing-dev-rewrite',
+      configureServer(server) {
+        server.middlewares.use((req, _res, next) => {
+          if (req.url === '/landing' || req.url === '/landing/') {
+            req.url = '/landing.html'
+          }
+          next()
+        })
+      },
+      configurePreviewServer(server) {
+        server.middlewares.use((req, _res, next) => {
+          if (req.url === '/landing' || req.url === '/landing/') {
+            req.url = '/landing.html'
+          }
+          next()
+        })
+      },
+    },
+  ],
   resolve: {
     alias: {
       '@waypop/shared/web': path.resolve(
@@ -12,6 +33,26 @@ export default defineConfig({
         '../packages/shared/src/web/SiteFooter.tsx',
       ),
       '@waypop/shared': path.resolve(__dirname, '../packages/shared/src/index.ts'),
+      /** Temporary landing preview — Next components via shims */
+      'next/link': path.resolve(__dirname, 'src/shims/next-link.tsx'),
+      'next/image': path.resolve(__dirname, 'src/shims/next-image.tsx'),
+      '@': path.resolve(__dirname, '../apps/web-public/src'),
+    },
+  },
+  define: {
+    'process.env.NEXT_PUBLIC_WAYPOP_API_URL': JSON.stringify(
+      process.env.VITE_API_URL || 'https://api.waypop.co',
+    ),
+    'process.env.WAYPOP_API_URL': JSON.stringify(
+      process.env.VITE_API_URL || 'https://api.waypop.co',
+    ),
+  },
+  build: {
+    rollupOptions: {
+      input: {
+        main: path.resolve(__dirname, 'index.html'),
+        landing: path.resolve(__dirname, 'landing.html'),
+      },
     },
   },
   server: {
