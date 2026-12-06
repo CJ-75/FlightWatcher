@@ -4,11 +4,9 @@ import {
   buildParcoursFeed,
   citySlugDisplayNameFr,
   isFeaturedToday,
-  itineraryOccasionEmoji,
   loadOnboardingPrefs,
   PARCOURS_CITY_OPTIONS_FR,
   type Itinerary,
-  type ItineraryExplorerTag,
   type ParcoursFeedRow,
 } from '@waypop/shared'
 import { getApiClient } from '../../utils/apiClient'
@@ -27,13 +25,28 @@ const CITY_CHOICES = PARCOURS_CITY_OPTIONS_FR
 
 const CITY_LS = 'fw_parcours_city'
 
-/** Caps so the catalog stays short; Envies chips open the full filtered list. */
-const FEED_PREVIEW = {
-  featured: 4,
-  near: 8,
-  weekend: 8,
-  occasion: 12,
-} as const
+/** One desktop row of 4; « Voir plus » reveals the rest. */
+const PER_ROW = 4
+
+/** Fixed web sections (order matters). */
+const WEB_SECTION_KEYS = [
+  { id: 'weekend', match: (r: ParcoursFeedRow) => r.kind === 'weekend' },
+  {
+    id: 'premiere_fois',
+    match: (r: ParcoursFeedRow) =>
+      r.kind === 'occasion' && r.occasion === 'premiere_fois',
+  },
+  {
+    id: 'romantique',
+    match: (r: ParcoursFeedRow) =>
+      r.kind === 'occasion' && r.occasion === 'romantique',
+  },
+  {
+    id: 'petit_budget',
+    match: (r: ParcoursFeedRow) =>
+      r.kind === 'occasion' && r.occasion === 'petit_budget',
+  },
+] as const
 
 type Props = {
   active: boolean
@@ -71,7 +84,6 @@ export function ParcoursCatalog({ active, embedded = false }: Props) {
     return !(Array.isArray(hit) && hit.length > 0)
   })
   const [error, setError] = useState<string | null>(null)
-  const [occasion, setOccasion] = useState<ItineraryExplorerTag | null>(null)
 
   useEffect(() => {
     if (!urlCity || urlCity === city) return
@@ -133,10 +145,10 @@ export function ParcoursCatalog({ active, embedded = false }: Props) {
         event: 'itinerary_list_viewed',
         surface: 'parcours',
         platform: 'web',
-        meta: { city, count: items.length, occasion },
+        meta: { city, count: items.length },
       })
       .catch(() => {})
-  }, [active, loading, city, items.length, occasion])
+  }, [active, loading, city, items.length])
 
   useEffect(() => {
     try {
@@ -180,14 +192,12 @@ export function ParcoursCatalog({ active, embedded = false }: Props) {
   }
 
   const rows = useMemo(() => {
-    const built = buildParcoursFeed(items, {
-      citySlug: city,
-      occasionFilter: occasion,
-    })
-    // Unfiltered: skip occasion rows (duplicate length — chips already filter).
-    if (occasion) return built
-    return built.filter((r) => r.kind !== 'occasion')
-  }, [items, city, occasion])
+    const built = buildParcoursFeed(items, { citySlug: city })
+    return WEB_SECTION_KEYS.map(({ match }) => built.find(match)).filter(
+      (r): r is ParcoursFeedRow =>
+        Boolean(r && 'items' in r && r.items.length > 0),
+    )
+  }, [items, city])
 
   const openCard = (it: Itinerary) => {
     void getApiClient()
@@ -209,21 +219,6 @@ export function ParcoursCatalog({ active, embedded = false }: Props) {
         navigate,
       )
     })
-  }
-
-  const pickOccasion = (o: ItineraryExplorerTag | null) => {
-    setOccasion(o)
-    if (o) {
-      void getApiClient()
-        .trackActivityEvent({
-          domain: 'itinerary',
-          event: 'itinerary_occasion_filtered',
-          surface: 'parcours',
-          platform: 'web',
-          meta: { occasion: o },
-        })
-        .catch(() => {})
-    }
   }
 
   const selectedCity =
@@ -299,21 +294,9 @@ export function ParcoursCatalog({ active, embedded = false }: Props) {
         </div>
       </div>
 
-      {occasion ? (
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => pickOccasion(null)}
-            className="text-sm font-bold text-[color:var(--fw-accent)]"
-          >
-            ← Tous les parcours
-          </button>
-        </div>
-      ) : null}
-
       {loading ? (
         <div className="space-y-8 lg:space-y-12">
-          <SkeletonRow landscape />
+          <SkeletonRow />
           <SkeletonRow />
         </div>
       ) : null}
@@ -326,124 +309,41 @@ export function ParcoursCatalog({ active, embedded = false }: Props) {
         <EmptyCity cityLabel={cityLabel} />
       ) : null}
 
-      {!loading &&
-      !occasion &&
-      items.length > 0 &&
-      !rows.some((r) => r.kind === 'near') ? (
+      {!loading && items.length > 0 && rows.length === 0 ? (
         <EmptyCity cityLabel={cityLabel} nearby={nearbyCities(items, city)} />
       ) : null}
 
       {!loading &&
         rows.map((row) => (
-          <FeedRow
-            key={row.id}
-            row={row}
-            onOpen={openCard}
-            onOccasion={pickOccasion}
-          />
+          <FeedRow key={row.id} row={row} onOpen={openCard} />
         ))}
     </div>
   )
 }
 
-function feedPreviewLimit(row: ParcoursFeedRow): number {
-  if (row.kind === 'featured') return FEED_PREVIEW.featured
-  if (row.kind === 'near') return FEED_PREVIEW.near
-  if (row.kind === 'weekend') return FEED_PREVIEW.weekend
-  if (row.kind === 'occasion') return FEED_PREVIEW.occasion
-  return 8
-}
-
 function FeedRow({
   row,
   onOpen,
-  onOccasion,
 }: {
   row: ParcoursFeedRow
   onOpen: (it: Itinerary) => void
-  onOccasion: (o: ItineraryExplorerTag | null) => void
 }) {
   const [expanded, setExpanded] = useState(false)
+  if (!('items' in row)) return null
 
-  if (row.kind === 'envies') {
-    return (
-      <section className="mb-10 lg:mb-14" aria-label="Envies">
-        <p className="mb-2 px-0.5 text-xs font-extrabold uppercase tracking-wider text-ink-soft">
-          Inspire-toi
-        </p>
-        <h3 className="mb-3 lg:mb-4 text-xl lg:text-2xl font-bold text-ink">
-          {row.title}
-        </h3>
-        <div className="flex flex-wrap gap-2 lg:gap-2.5 -mx-0.5 px-0.5">
-          {row.chips.map((chip) => (
-            <button
-              key={chip.occasion}
-              type="button"
-              onClick={() => onOccasion(chip.occasion)}
-              className="inline-flex items-center gap-1.5 shrink-0 rounded-full border border-line bg-white px-3 py-1.5 lg:px-3.5 lg:py-2 text-left transition-all hover:border-[color:var(--fw-accent,#FF6B35)]/40"
-            >
-              <span className="inline-flex h-6 w-6 lg:h-7 lg:w-7 items-center justify-center rounded-lg bg-[color:var(--fw-accent-soft,#FFE7DC)] text-[13px] lg:text-[14px] leading-none">
-                {itineraryOccasionEmoji(chip.occasion)}
-              </span>
-              <span className="text-[12px] lg:text-[13px] font-bold whitespace-nowrap text-ink">
-                {chip.label}
-              </span>
-              {chip.count > 0 ? (
-                <span className="inline-flex min-w-[1.25rem] justify-center rounded-full bg-[color:var(--fw-accent-soft,#FFE7DC)] px-1.5 py-0.5 text-[10px] lg:text-[11px] font-bold tabular-nums leading-none text-[color:var(--fw-accent,#FF6B35)]">
-                  {chip.count}
-                </span>
-              ) : null}
-            </button>
-          ))}
-        </div>
-      </section>
-    )
-  }
-
-  const limit = feedPreviewLimit(row)
   const visible =
-    expanded || row.items.length <= limit
+    expanded || row.items.length <= PER_ROW
       ? row.items
-      : row.items.slice(0, limit)
+      : row.items.slice(0, PER_ROW)
   const hiddenCount = row.items.length - visible.length
-
-  if (row.kind === 'featured') {
-    return (
-      <section className="mb-10 lg:mb-14">
-        <h3 className="mb-3 lg:mb-4 text-xl lg:text-2xl font-bold text-ink">
-          {row.title}
-        </h3>
-        {/* Mobile: carrousel · Desktop: grille large */}
-        <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory -mx-1 px-1 lg:mx-0 lg:px-0 lg:grid lg:grid-cols-2 lg:gap-5 lg:overflow-visible lg:pb-0 xl:gap-6">
-          {visible.map((it) => (
-            <div
-              key={it.id}
-              className="w-[min(100%,420px)] shrink-0 snap-start sm:w-[520px] lg:w-auto lg:min-w-0 lg:shrink"
-            >
-              <ItineraryCard
-                itinerary={it}
-                variant="landscape"
-                badge={cardBadge(it)}
-                onOpen={() => onOpen(it)}
-                className="lg:hover:scale-[1.01] lg:transition-transform"
-              />
-            </div>
-          ))}
-        </div>
-        {hiddenCount > 0 ? (
-          <VoirPlus count={hiddenCount} onClick={() => setExpanded(true)} />
-        ) : null}
-      </section>
-    )
-  }
 
   return (
     <section className="mb-10 lg:mb-14">
       <h3 className="mb-3 lg:mb-4 text-xl lg:text-2xl font-bold text-ink">
         {row.title}
       </h3>
-      {/* Mobile: carrousel · Desktop: grille portraits */}
-      <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1 lg:mx-0 lg:px-0 lg:grid lg:grid-cols-3 lg:gap-5 lg:overflow-visible lg:pb-0 xl:grid-cols-4 xl:gap-6">
+      {/* Mobile: carrousel · Desktop: 4 par ligne */}
+      <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1 lg:mx-0 lg:px-0 lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible lg:pb-0 xl:gap-6">
         {visible.map((it) => (
           <div
             key={it.id}
@@ -519,25 +419,15 @@ function EmptyCity({
   )
 }
 
-function SkeletonRow({ landscape }: { landscape?: boolean }) {
+function SkeletonRow() {
   return (
     <div>
       <div className="mb-3 h-6 w-40 rounded bg-line/80 lg:mb-4 lg:h-7 lg:w-52" />
-      <div
-        className={`flex gap-3 overflow-hidden lg:gap-5 ${
-          landscape
-            ? 'lg:grid lg:grid-cols-2 lg:overflow-visible'
-            : 'lg:grid lg:grid-cols-3 xl:grid-cols-4 lg:overflow-visible'
-        }`}
-      >
-        {[0, 1, 2, 3].slice(0, landscape ? 2 : 4).map((i) => (
+      <div className="flex gap-3 overflow-hidden lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible">
+        {[0, 1, 2, 3].map((i) => (
           <div
             key={i}
-            className={`shrink-0 animate-pulse rounded-[24px] bg-line/70 lg:w-auto lg:shrink ${
-              landscape
-                ? 'aspect-[16/10] w-[min(100%,420px)] lg:w-full'
-                : 'aspect-[3/4] w-[70vw] max-w-[240px] lg:max-w-none lg:w-full'
-            }`}
+            className="aspect-[3/4] w-[70vw] max-w-[240px] shrink-0 animate-pulse rounded-[24px] bg-line/70 lg:w-auto lg:max-w-none lg:shrink"
           />
         ))}
       </div>
