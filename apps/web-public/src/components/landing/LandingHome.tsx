@@ -219,11 +219,11 @@ export function LandingHome({
             aria-label="Waypop — accueil"
           >
             <img
-              src="/brand/waypop-icon.png"
+              src="/brand/waypop-glyph.png"
               alt=""
               width={36}
               height={36}
-              className="h-9 w-9 rounded-[10px] shadow-soft"
+              className="h-9 w-9 object-contain"
               decoding="async"
             />
             <span className="text-lg font-extrabold tracking-tight text-ink">
@@ -735,11 +735,11 @@ function PhoneMock({ photo }: { photo: string }) {
           <div className="px-4 pb-5">
             <p className="inline-flex items-center gap-1.5 text-xs font-bold text-accent">
               <img
-                src="/brand/waypop-icon.png"
+                src="/brand/waypop-glyph.png"
                 alt=""
                 width={16}
                 height={16}
-                className="h-4 w-4 rounded-[4px]"
+                className="h-4 w-4 object-contain"
               />
               Waypop
             </p>

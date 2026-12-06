@@ -2,7 +2,7 @@ import React from 'react'
 import { View, Text, StyleSheet, Pressable } from 'react-native'
 import { CommonActions, useNavigation } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { BrandMark } from '../components/BrandMark'
+import { BrandWordmark } from '../components/BrandMark'
 import { ScreenBackground } from '../components/ScreenBackground'
 import { colors, fonts, radius, spacing } from '../theme'
 
@@ -37,10 +37,7 @@ export function NotFoundScreen() {
     <View style={[styles.root, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
       <ScreenBackground />
       <View style={styles.inner}>
-        <View style={styles.kickerRow}>
-          <BrandMark size={22} />
-          <Text style={styles.kicker}>WayPop</Text>
-        </View>
+        <BrandWordmark iconSize={22} textStyle={styles.kicker} style={styles.kickerRow} />
         <Text style={styles.code}>404</Text>
         <Text style={styles.title}>Page introuvable</Text>
         <Text style={styles.body}>
@@ -82,17 +79,13 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   kickerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
     marginBottom: 10,
   },
   kicker: {
-    fontFamily: fonts.bold,
-    fontSize: 11,
-    letterSpacing: 1.5,
-    textTransform: 'uppercase',
-    color: colors.primary,
+    fontFamily: fonts.extrabold,
+    fontSize: 16,
+    letterSpacing: -0.3,
+    color: colors.ink,
   },
   code: {
     fontFamily: fonts.extrabold,

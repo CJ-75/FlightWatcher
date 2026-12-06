@@ -43,7 +43,7 @@ import { getApi } from '../lib/client'
 import { beginInspireLive, publishInspireLive } from '../lib/inspireLive'
 import type { MainTabParamList, RootStackParamList } from '../navigation/types'
 import { AccountAvatarButton } from '../components/AccountAvatarButton'
-import { BrandMark } from '../components/BrandMark'
+import { BrandWordmark } from '../components/BrandMark'
 import { CityAirportPicker } from '../components/CityAirportPicker'
 import { BudgetSlider } from '../components/BudgetSlider'
 import { PassengerStepper } from '../components/PassengerStepper'
@@ -525,9 +525,11 @@ export function SearchScreen() {
               accessibilityRole="button"
               accessibilityLabel="WayPop, haut de page"
             >
-              <BrandMark size={compact ? 30 : 36} />
               <View style={styles.brandCopy}>
-                <Text style={styles.brandName}>WayPop</Text>
+                <BrandWordmark
+                  iconSize={compact ? 28 : 32}
+                  textStyle={styles.brandName}
+                />
                 {!compact ? <Text style={styles.brandTag}>Vols bas prix</Text> : null}
               </View>
             </Pressable>
@@ -737,20 +739,17 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   brandPress: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
     flex: 1,
     minWidth: 0,
     paddingRight: 4,
   },
-  brandCopy: { flex: 1, minWidth: 0 },
+  brandCopy: { flex: 1, minWidth: 0, gap: 1 },
   brandName: {
-    fontFamily: fonts.bold,
-    fontSize: 15,
-    lineHeight: 18,
+    fontFamily: fonts.extrabold,
+    fontSize: 16,
+    lineHeight: 20,
     color: colors.ink,
-    letterSpacing: -0.2,
+    letterSpacing: -0.3,
     includeFontPadding: false,
   },
   brandTag: {
@@ -758,7 +757,8 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 14,
     color: colors.muted,
-    marginTop: 1,
+    marginTop: 2,
+    marginLeft: 34,
     includeFontPadding: false,
   },
   headerCompact: {

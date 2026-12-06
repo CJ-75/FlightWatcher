@@ -103,7 +103,7 @@ export function SiteFooter({ className, id = 'contact' }: SiteFooterProps) {
       <style dangerouslySetInnerHTML={{ __html: FOOTER_CSS }} />
       <div className="wp-site-footer__inner">
         <p className="wp-site-footer__brand">
-          <img src="/brand/waypop-icon.png" alt="" width={16} height={16} />
+          <img src="/brand/waypop-glyph.png" alt="" width={16} height={16} />
           <strong>Waypop</strong>
           <span className="wp-site-footer__dot">·</span>© {year}
         </p>

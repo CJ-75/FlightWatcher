@@ -9,7 +9,7 @@ import {
   type PendingAction,
 } from '@waypop/shared'
 import { auth, stashAuthReturn } from '@/lib/auth'
-import { BrandMark } from '@/components/ui/BrandMark'
+import { BrandWordmark } from '@/components/ui/BrandMark'
 
 export type AuthLightboxProps = {
   open: boolean
@@ -153,10 +153,10 @@ export function AuthLightbox({
 
           <div className="mb-5 flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="inline-flex items-center gap-2 text-[0.72rem] font-bold uppercase tracking-[0.14em] text-accent">
-                <BrandMark size={22} />
-                Waypop
-              </p>
+              <BrandWordmark
+                iconSize={22}
+                textClassName="text-base font-extrabold tracking-tight text-ink"
+              />
               <h2
                 id={titleId}
                 className="mt-1.5 text-[1.45rem] font-extrabold leading-[1.15] tracking-[-0.03em] text-ink sm:text-[1.55rem]"

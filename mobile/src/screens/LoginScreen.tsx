@@ -17,7 +17,7 @@ import { StatusBar } from 'expo-status-bar'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAuth } from '../context/AuthContext'
 import { AppleLogoIcon } from '../components/AppleLogoIcon'
-import { BrandMark } from '../components/BrandMark'
+import { BrandWordmark } from '../components/BrandMark'
 import { GoogleGIcon, prefetchGoogleG } from '../components/GoogleGIcon'
 import { getWebOrigin } from '../lib/client'
 import { colors, fonts } from '../theme'
@@ -172,10 +172,11 @@ export function LoginScreen() {
             },
           ]}
         >
-          <View style={styles.brandRow}>
-            <BrandMark size={48} />
-            <Text style={styles.brand}>WayPop</Text>
-          </View>
+          <BrandWordmark
+            iconSize={40}
+            tone="white"
+            textStyle={styles.brand}
+          />
           <View style={styles.brandRule} />
 
           <View style={styles.spacer} />
@@ -295,11 +296,6 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     paddingHorizontal: 26,
-  },
-  brandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
   },
   brand: {
     fontFamily: fonts.extrabold,

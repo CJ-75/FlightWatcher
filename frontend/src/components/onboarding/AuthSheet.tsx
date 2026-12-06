@@ -20,7 +20,7 @@ import {
   getCurrentUser,
 } from '../../lib/supabase'
 import { getApiClient } from '../../utils/apiClient'
-import { BrandMark } from '../BrandMark'
+import { BrandWordmark } from '../BrandMark'
 import './AuthSheet.css'
 
 export type AuthSheetProps = {
@@ -150,8 +150,10 @@ export function AuthSheet({
       <div className="fw-auth-sheet-panel">
         <div className="fw-auth-sheet-handle" />
         <p className="fw-auth-sheet-brand">
-          <BrandMark size={22} />
-          <span>Waypop</span>
+          <BrandWordmark
+            iconSize={22}
+            textClassName="font-extrabold tracking-tight text-ink"
+          />
         </p>
         <h2 className="fw-auth-sheet-title">{title}</h2>
         <p className="fw-auth-sheet-lead">{lead}</p>

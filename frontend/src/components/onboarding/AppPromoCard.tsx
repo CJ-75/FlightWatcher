@@ -53,7 +53,7 @@ const STORE_BADGE: Record<
 function AppIcon() {
   return (
     <div className="fw-app-promo-icon" aria-hidden>
-      <BrandMark size={48} className="fw-app-promo-icon-img" />
+      <BrandMark size={48} variant="app" className="fw-app-promo-icon-img" />
     </div>
   )
 }

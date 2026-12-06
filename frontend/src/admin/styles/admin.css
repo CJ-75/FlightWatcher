@@ -77,12 +77,11 @@
 }
 
 .fw-admin-brand-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
+  width: 28px;
+  height: 28px;
   display: block;
   flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  object-fit: contain;
 }
 
 .fw-admin-brand span {

@@ -73,11 +73,11 @@ export function AdminLogin() {
       <div className="fw-login-card">
         <div className="fw-login-mark" aria-hidden>
           <img
-            src="/brand/waypop-icon.png"
+            src="/brand/waypop-glyph.png"
             alt=""
             width={56}
             height={56}
-            style={{ width: 56, height: 56, borderRadius: 14, display: 'block' }}
+            style={{ width: 56, height: 56, objectFit: 'contain', display: 'block' }}
           />
         </div>
         <h1 className="brand">Waypop</h1>

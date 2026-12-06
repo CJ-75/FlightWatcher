@@ -1,16 +1,28 @@
-/** WayPop app icon — local public brand asset. */
+/** WayPop mark — cropped pin by default (headers); `app` = store icon square. */
 export function BrandMark({
   size = 32,
   className = '',
   alt = '',
+  tone = 'color',
+  variant = 'glyph',
 }: {
   size?: number
   className?: string
   alt?: string
+  /** `white` = monochrome pin for dark backgrounds. */
+  tone?: 'color' | 'white'
+  /** `glyph` = cropped pin; `app` = rounded orange app icon. */
+  variant?: 'glyph' | 'app'
 }) {
+  const src =
+    tone === 'white'
+      ? '/brand/waypop-icon-white.png'
+      : variant === 'app'
+        ? '/brand/waypop-icon.png'
+        : '/brand/waypop-glyph.png'
   return (
     <img
-      src="/brand/waypop-icon.png"
+      src={src}
       alt={alt}
       width={size}
       height={size}
@@ -19,10 +31,31 @@ export function BrandMark({
       style={{
         width: size,
         height: size,
-        borderRadius: Math.round(size * 0.28),
+        borderRadius: variant === 'app' && tone === 'color' ? Math.round(size * 0.28) : 0,
         display: 'block',
         flexShrink: 0,
+        objectFit: 'contain',
       }}
     />
+  )
+}
+
+/** Single wordmark: cropped pin + WayPop (black, orange o). */
+export function BrandWordmark({
+  iconSize = 28,
+  className = '',
+  textClassName = 'text-xl font-extrabold tracking-tight text-ink',
+}: {
+  iconSize?: number
+  className?: string
+  textClassName?: string
+}) {
+  return (
+    <span className={`inline-flex items-center gap-1.5 min-w-0 ${className}`}>
+      <BrandMark size={iconSize} variant="glyph" />
+      <span className={textClassName}>
+        WayP<span className="text-accent">o</span>p
+      </span>
+    </span>
   )
 }

@@ -45,10 +45,10 @@ export function AdminSidebar({ open, onNavigate }: Props) {
       <div className="fw-admin-brand">
         <span className="fw-admin-brand-row">
           <img
-            src="/brand/waypop-icon.png"
+            src="/brand/waypop-glyph.png"
             alt=""
-            width={32}
-            height={32}
+            width={28}
+            height={28}
             className="fw-admin-brand-icon"
           />
           Waypop

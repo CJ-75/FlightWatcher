@@ -22,7 +22,7 @@ import {
 } from './utils/storage'
 import type { NewResult } from './utils/storage'
 import type { SavedSearch, SavedFavorite } from './utils/storage'
-import { BrandMark } from './components/BrandMark'
+import { BrandWordmark } from './components/BrandMark'
 import { UserMenu } from './components/UserMenu'
 import { getCurrentUser, onAuthStateChange } from './lib/supabase'
 import { SimpleSearch } from './components/SimpleSearch'
@@ -1452,16 +1452,13 @@ function Dashboard() {
                 setActiveTabState('deals')
                 window.scrollTo({ top: 0, behavior: 'smooth' })
               }}
-              className="min-w-0 flex items-center gap-2.5 text-left rounded-xl -ml-1 px-1 py-0.5 transition-opacity hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
+              className="min-w-0 inline-flex items-center text-left rounded-xl -ml-1 px-1 py-0.5 transition-opacity hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
               aria-label="WayPop, retour aux Pops"
             >
-              <BrandMark size={36} />
-              <span className="min-w-0">
-                <p className="app-kicker mb-0.5">WayPop</p>
-                <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-ink tracking-tight truncate">
-                  {t('app.title')}
-                </h1>
-              </span>
+              <BrandWordmark
+                iconSize={32}
+                textClassName="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-ink truncate"
+              />
             </Link>
             <div className="shrink-0 flex items-center">
               <UserMenu />

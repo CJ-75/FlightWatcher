@@ -19,7 +19,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { StatusBar } from 'expo-status-bar'
 import Svg, { Circle, Path } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { BrandMark } from '../components/BrandMark'
+import { BrandWordmark } from '../components/BrandMark'
 import { PopIcon } from '../components/icons/PopIcon'
 import {
   TRAVEL_PREFERENCE_CARDS,
@@ -413,10 +413,7 @@ export function OnboardingFlowScreen({ onDone }: Props) {
       <ScreenBackground />
 
       <View style={styles.topMeta}>
-        <View style={styles.brandRow}>
-          <BrandMark size={22} />
-          <Text style={styles.brand}>WayPop</Text>
-        </View>
+        <BrandWordmark iconSize={22} textStyle={styles.brand} />
         <View style={styles.progressTrack}>
           <Animated.View style={[styles.progressFill, { width: barWidth }]} />
         </View>
@@ -744,11 +741,6 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 18,
     zIndex: 2,
-  },
-  brandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
   },
   brand: {
     fontFamily: fonts.extrabold,

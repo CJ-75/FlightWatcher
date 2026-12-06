@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { BrandMark } from '../components/BrandMark'
+import { BrandWordmark } from '../components/BrandMark'
 
 export default function NotFound() {
   return (
@@ -14,9 +14,11 @@ export default function NotFound() {
       />
 
       <div className="relative mx-auto flex min-h-screen max-w-xl flex-col justify-center px-5 py-16 sm:px-8">
-        <p className="mb-3 inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.16em] text-[#E85A28]">
-          <BrandMark size={22} />
-          WayPop
+        <p className="mb-3">
+          <BrandWordmark
+            iconSize={22}
+            textClassName="text-base font-extrabold tracking-tight text-ink"
+          />
         </p>
         <p className="font-extrabold text-[72px] leading-none tracking-tight text-[#FF6B35] sm:text-[88px]">
           404
