@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ITINERARY_DURATION_LABELS,
   ITINERARY_OCCASION_LABELS,
   cityDisplayNameFr,
   cityImageUrl,
+  citySlugDisplayNameFr,
   cityUnsplashUrl,
   type Itinerary,
   type ItineraryDurationKind,
@@ -14,7 +15,9 @@ import { getAccessToken } from '../../lib/supabase'
 import { apiUrl } from '../../utils/apiBase'
 import { getApiClient } from '../../utils/apiClient'
 import { ParcoursCoverImg } from '../../components/parcours/ParcoursCoverImg'
-import { ErrorBlock, LoadingBlock } from '../components/PageState'
+import { adminApi } from '../api/adminApi'
+import { ErrorBlock, Kpi, LoadingBlock } from '../components/PageState'
+import { useAdminQuery } from '../hooks/useAdminQuery'
 import { adminCacheKey, adminSwr, invalidateAdminCache, peekAdminCache } from '../lib/adminCache'
 
 const STATUS_LABEL: Record<string, string> = {
@@ -25,15 +28,38 @@ const STATUS_LABEL: Record<string, string> = {
 
 export function ParcoursAdminPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [rows, setRows] = useState<Itinerary[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [city, setCity] = useState('')
+  const [city, setCity] = useState(
+    () => (searchParams.get('city') || '').trim().toLowerCase(),
+  )
   const [status, setStatus] = useState('')
   const [occasion, setOccasion] = useState('')
   const [creating, setCreating] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
+
+  const { data: dash } = useAdminQuery({
+    key: ['dashboard', 30, 'v4'],
+    fetcher: () => adminApi.dashboard(30, false),
+    ttlMs: 60_000,
+    staleMs: 300_000,
+  })
+  const contenu = dash?.contenu
+  const byCity = contenu?.parcours_by_city || []
+  const cityChips = useMemo(
+    () =>
+      byCity.map((row) => ({
+        ...row,
+        label:
+          row.city === '(sans ville)'
+            ? 'Sans ville'
+            : citySlugDisplayNameFr(row.city) || row.city,
+      })),
+    [byCity],
+  )
 
   const downloadCsv = async (templateOnly = false) => {
     setExporting(true)
@@ -194,6 +220,61 @@ export function ParcoursAdminPage() {
           </button>
         </div>
       </div>
+
+      <div className="fw-grid fw-grid-3" style={{ marginBottom: '1rem' }}>
+        <Kpi
+          label="Total"
+          value={contenu?.parcours_total ?? '—'}
+          hint="Parcours admin"
+        />
+        <Kpi
+          label="Publiés"
+          value={contenu?.parcours_published ?? '—'}
+          hint={`${contenu?.parcours_draft ?? 0} brouillons`}
+        />
+        <Kpi
+          label="Villes"
+          value={byCity.length || '—'}
+          hint="Avec au moins 1 parcours"
+        />
+      </div>
+
+      {cityChips.length > 0 ? (
+        <div
+          className="fw-card"
+          style={{ marginBottom: '1rem', padding: '0.85rem 1rem' }}
+        >
+          <p
+            className="fw-muted"
+            style={{ margin: '0 0 0.55rem', fontSize: '0.78rem', fontWeight: 650 }}
+          >
+            Par ville
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+            <button
+              type="button"
+              className={`fw-chip${city === '' ? ' on' : ''}`}
+              onClick={() => setCity('')}
+            >
+              Toutes
+            </button>
+            {cityChips.map((row) => (
+              <button
+                key={row.city}
+                type="button"
+                className={`fw-chip${city === row.city ? ' on' : ''}`}
+                onClick={() =>
+                  setCity(row.city === '(sans ville)' ? '' : row.city)
+                }
+                title={`${row.label} — ${row.n}`}
+              >
+                {row.label}
+                <strong style={{ marginLeft: 6 }}>{row.n}</strong>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       <div className="fw-toolbar">
         <input

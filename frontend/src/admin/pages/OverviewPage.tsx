@@ -1,12 +1,18 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { citySlugDisplayNameFr } from '@waypop/shared'
 import { adminApi } from '../api/adminApi'
 import { ErrorBlock, Kpi, LoadingBlock } from '../components/PageState'
 import { useAdminQuery } from '../hooks/useAdminQuery'
 
+function cityLabel(slug: string): string {
+  if (!slug || slug === '(sans ville)') return 'Sans ville'
+  return citySlugDisplayNameFr(slug) || slug
+}
+
 export function OverviewPage() {
   const { data, error, loading, stale, fromCache, refresh } = useAdminQuery({
-    key: ['dashboard', 30],
+    key: ['dashboard', 30, 'v4'],
     fetcher: () => adminApi.dashboard(30, false),
     ttlMs: 60_000,
     staleMs: 300_000,
@@ -14,14 +20,18 @@ export function OverviewPage() {
 
   const k = data?.kpis
   const contenu = data?.contenu
+  const byCity = contenu?.parcours_by_city || []
 
   const insight = useMemo(() => {
     if (!k) return null
     const bits: string[] = []
     if (k.new_7d > 0) bits.push(`${k.new_7d} nouveaux / 7 j`)
     if (k.pending > 0) bits.push(`${k.pending} onboarding en attente`)
+    if (contenu?.parcours_total != null) {
+      bits.push(`${contenu.parcours_total} parcours`)
+    }
     if (contenu?.parcours_published != null) {
-      bits.push(`${contenu.parcours_published} parcours publiés`)
+      bits.push(`${contenu.parcours_published} publiés`)
     }
     return bits.join(' · ') || 'Vue rapide inscrits / onboarding / contenu.'
   }, [k, contenu])
@@ -83,10 +93,63 @@ export function OverviewPage() {
           hint={`${k?.onboarded_pct ?? 0}% · ${k?.pending ?? 0} en attente`}
         />
         <Kpi
-          label="Parcours publiés"
-          value={contenu?.parcours_published ?? '—'}
-          hint="Catalogue éditorial"
+          label="Parcours"
+          value={contenu?.parcours_total ?? '—'}
+          hint={`${contenu?.parcours_published ?? 0} publiés · ${contenu?.parcours_draft ?? 0} brouillons`}
         />
+      </div>
+
+      <div className="fw-card" style={{ marginBottom: '1.15rem' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            gap: '1rem',
+            flexWrap: 'wrap',
+            alignItems: 'baseline',
+            marginBottom: '0.75rem',
+          }}
+        >
+          <h2 className="fw-section-title" style={{ margin: 0 }}>
+            Parcours par ville
+          </h2>
+          <Link to="/admin/parcours" className="fw-btn fw-btn-ghost" style={{ textDecoration: 'none' }}>
+            Catalogue
+          </Link>
+        </div>
+        {byCity.length === 0 ? (
+          <p className="fw-muted" style={{ margin: 0, fontSize: '0.9rem' }}>
+            Aucun parcours admin pour l’instant.
+          </p>
+        ) : (
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '0.5rem',
+            }}
+          >
+            {byCity.map((row) => {
+              const slug = row.city === '(sans ville)' ? '' : row.city
+              return (
+                <Link
+                  key={row.city}
+                  to={
+                    slug
+                      ? `/admin/parcours?city=${encodeURIComponent(slug)}`
+                      : '/admin/parcours'
+                  }
+                  className="fw-chip"
+                  style={{ textDecoration: 'none' }}
+                  title={`${cityLabel(row.city)} — ${row.n}`}
+                >
+                  <span>{cityLabel(row.city)}</span>
+                  <strong style={{ marginLeft: 6 }}>{row.n}</strong>
+                </Link>
+              )
+            })}
+          </div>
+        )}
       </div>
 
       <div className="fw-grid fw-grid-2">

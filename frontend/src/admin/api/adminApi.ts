@@ -109,7 +109,9 @@ export type AdminDashboard = {
   contenu: {
     parcours_published: number
     parcours_draft: number
+    parcours_retired?: number
     parcours_total: number
+    parcours_by_city?: Array<{ city: string; n: number }>
   }
 }
 

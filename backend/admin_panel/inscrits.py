@@ -116,8 +116,55 @@ def stats_inscrits(force: bool = False) -> Dict[str, Any]:
     )
 
 
+def _parcours_contenu(sb) -> Dict[str, Any]:
+    """Admin parcours totals + breakdown by city (light select, no full items)."""
+    empty = {
+        "parcours_published": 0,
+        "parcours_draft": 0,
+        "parcours_retired": 0,
+        "parcours_total": 0,
+        "parcours_by_city": [],
+    }
+    try:
+        res = (
+            sb.table("itineraries")
+            .select("id,city_slug,status")
+            .eq("author_kind", "admin")
+            .limit(2000)
+            .execute()
+        )
+        rows = list(res.data or [])
+    except Exception:
+        return empty
+
+    by_city: Dict[str, int] = {}
+    pub = draft = retired = 0
+    for r in rows:
+        st = str(r.get("status") or "").strip().lower()
+        if st == "published":
+            pub += 1
+        elif st == "draft":
+            draft += 1
+        elif st == "retired":
+            retired += 1
+        city = str(r.get("city_slug") or "").strip().lower() or "(sans ville)"
+        by_city[city] = by_city.get(city, 0) + 1
+
+    by_city_list = sorted(
+        [{"city": city, "n": n} for city, n in by_city.items()],
+        key=lambda x: (-int(x["n"]), str(x["city"])),
+    )
+    return {
+        "parcours_published": pub,
+        "parcours_draft": draft,
+        "parcours_retired": retired,
+        "parcours_total": len(rows),
+        "parcours_by_city": by_city_list,
+    }
+
+
 def _build_dashboard(days: int) -> Dict[str, Any]:
-    """Accueil léger : counts HEAD only (pas de scan 2k lignes / séries)."""
+    """Accueil léger : counts HEAD + contenu parcours (total / ville)."""
     t0 = time.perf_counter()
     sb = _svc()
     now = datetime.now(timezone.utc)
@@ -129,7 +176,7 @@ def _build_dashboard(days: int) -> Dict[str, Any]:
             "stats": _build_stats_inscrits,
             "new_7d": lambda: _count_gte(sb, "user_profiles", "created_at", since7),
             "new_24h": lambda: _count_gte(sb, "user_profiles", "created_at", since1),
-            "parcours_pub": lambda: _count_head(sb, "itineraries", status="published"),
+            "contenu": lambda: _parcours_contenu(sb),
         }
     )
 
@@ -143,9 +190,18 @@ def _build_dashboard(days: int) -> Dict[str, Any]:
     pending = int(base.get("pending") or 0)
     new_7d = int(_ok("new_7d", 0) or 0)
     new_24h = int(_ok("new_24h", 0) or 0)
-    parcours_pub = int(_ok("parcours_pub", 0) or 0)
-    if parcours_pub == 0:
-        parcours_pub = _count_head(sb, "itineraries", published=True)
+    contenu = _ok(
+        "contenu",
+        {
+            "parcours_published": 0,
+            "parcours_draft": 0,
+            "parcours_retired": 0,
+            "parcours_total": 0,
+            "parcours_by_city": [],
+        },
+    )
+    if not isinstance(contenu, dict):
+        contenu = _parcours_contenu(sb)
 
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
     return {
@@ -172,9 +228,11 @@ def _build_dashboard(days: int) -> Dict[str, Any]:
         "top_cities": [],
         "top_airports": [],
         "contenu": {
-            "parcours_published": parcours_pub,
-            "parcours_draft": 0,
-            "parcours_total": parcours_pub,
+            "parcours_published": int(contenu.get("parcours_published") or 0),
+            "parcours_draft": int(contenu.get("parcours_draft") or 0),
+            "parcours_retired": int(contenu.get("parcours_retired") or 0),
+            "parcours_total": int(contenu.get("parcours_total") or 0),
+            "parcours_by_city": list(contenu.get("parcours_by_city") or []),
         },
     }
 
@@ -183,7 +241,7 @@ def dashboard(days: int = 30, force: bool = False) -> Dict[str, Any]:
     """KPIs Accueil — counts only + SWR (fresh 60s / stale 5min)."""
     days = max(7, min(int(days or 30), 90))
     return swr(
-        f"admin_dashboard_v3_light_{days}",
+        f"admin_dashboard_v4_parcours_{days}",
         lambda: _build_dashboard(days),
         ttl_sec=60,
         stale_sec=300,
