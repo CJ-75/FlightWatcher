@@ -19,6 +19,10 @@ export const metadata: Metadata = {
     default: 'Waypop — week-ends pas chers, déjà organisés',
     template: '%s | Waypop',
   },
+  icons: {
+    icon: [{ url: '/brand/waypop-icon.png', type: 'image/png' }],
+    apple: [{ url: '/brand/waypop-icon.png' }],
+  },
   robots: { index: false, follow: true },
 }
 
