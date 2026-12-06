@@ -44,10 +44,19 @@ const FOOTER_CSS = `
 }
 .wp-site-footer__brand {
   margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   font-size: 11px;
   line-height: 1.4;
   color: ${c.inkMuted};
   white-space: nowrap;
+}
+.wp-site-footer__brand img {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  display: block;
 }
 .wp-site-footer__brand strong {
   font-weight: 600;
@@ -94,6 +103,7 @@ export function SiteFooter({ className, id = 'contact' }: SiteFooterProps) {
       <style dangerouslySetInnerHTML={{ __html: FOOTER_CSS }} />
       <div className="wp-site-footer__inner">
         <p className="wp-site-footer__brand">
+          <img src="/brand/waypop-icon.png" alt="" width={16} height={16} />
           <strong>Waypop</strong>
           <span className="wp-site-footer__dot">·</span>© {year}
         </p>

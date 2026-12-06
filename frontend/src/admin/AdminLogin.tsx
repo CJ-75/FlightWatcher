@@ -72,7 +72,13 @@ export function AdminLogin() {
     <div className="fw-login">
       <div className="fw-login-card">
         <div className="fw-login-mark" aria-hidden>
-          W
+          <img
+            src="/brand/waypop-icon.png"
+            alt=""
+            width={56}
+            height={56}
+            style={{ width: 56, height: 56, borderRadius: 14, display: 'block' }}
+          />
         </div>
         <h1 className="brand">Waypop</h1>
         <p className="sub">Espace administrateur — mot de passe uniquement</p>

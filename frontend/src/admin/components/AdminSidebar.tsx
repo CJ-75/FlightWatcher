@@ -43,7 +43,16 @@ export function AdminSidebar({ open, onNavigate }: Props) {
   return (
     <aside className={`fw-admin-sidebar${open ? ' open' : ''}`}>
       <div className="fw-admin-brand">
-        Waypop
+        <span className="fw-admin-brand-row">
+          <img
+            src="/brand/waypop-icon.png"
+            alt=""
+            width={32}
+            height={32}
+            className="fw-admin-brand-icon"
+          />
+          Waypop
+        </span>
         <span className="fw-admin-brand-sub">Console admin</span>
       </div>
       <nav style={{ overflowY: 'auto', flex: 1 }}>

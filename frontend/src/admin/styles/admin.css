@@ -70,6 +70,21 @@
   line-height: 1.1;
 }
 
+.fw-admin-brand-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.fw-admin-brand-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: block;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
 .fw-admin-brand span {
   color: #ff8f5c;
 }
@@ -557,18 +572,15 @@
 }
 
 .fw-login-mark {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
   display: grid;
   place-items: center;
   margin-bottom: 1rem;
-  background: linear-gradient(145deg, #ff6b35, #e85a28);
-  color: #fff;
-  font-family: var(--fw-font-display);
-  font-weight: 400;
-  font-size: 1.45rem;
-  box-shadow: 0 12px 28px rgba(255, 107, 53, 0.4);
+  background: transparent;
+  overflow: hidden;
+  box-shadow: 0 12px 28px rgba(255, 107, 53, 0.35);
 }
 
 .fw-login-error {
