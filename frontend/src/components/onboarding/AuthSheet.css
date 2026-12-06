@@ -51,6 +51,9 @@
 
 .fw-auth-sheet-brand {
   margin: 0 0 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.14em;

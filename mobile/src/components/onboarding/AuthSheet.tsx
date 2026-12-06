@@ -24,6 +24,7 @@ import { useAuth } from '../../context/AuthContext'
 import { getApi } from '../../lib/client'
 import { colors, fonts } from '../../theme'
 import { AppleLogoIcon } from '../AppleLogoIcon'
+import { BrandMark } from '../BrandMark'
 import { GoogleGIcon } from '../GoogleGIcon'
 
 type Props = {
@@ -167,7 +168,10 @@ export function AuthSheet({
               style={styles.heroGrad}
             >
               <View style={styles.handle} />
-              <Text style={styles.brand}>WayPop</Text>
+              <View style={styles.brandRow}>
+                <BrandMark size={22} />
+                <Text style={styles.brand}>WayPop</Text>
+              </View>
               <Text style={styles.title}>{title}</Text>
             </LinearGradient>
           </ImageBackground>
@@ -360,13 +364,18 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: 'rgba(255,249,245,0.35)',
   },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
+  },
   brand: {
     fontFamily: fonts.extrabold,
     fontSize: 20,
     lineHeight: 24,
     color: 'rgba(255,176,136,0.95)',
     letterSpacing: -0.6,
-    marginBottom: 8,
   },
   title: {
     fontFamily: fonts.serif,

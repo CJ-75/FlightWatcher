@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
+import { BrandMark } from '@/components/ui/BrandMark'
 
 export const metadata: Metadata = {
   title: { absolute: 'Page introuvable | Waypop' },
@@ -20,7 +21,8 @@ export default function NotFound() {
       />
 
       <div className="relative mx-auto flex min-h-screen max-w-xl flex-col justify-center px-5 py-16 sm:px-8">
-        <p className="mb-3 text-[11px] font-black uppercase tracking-[0.16em] text-[#E85A28]">
+        <p className="mb-3 inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.16em] text-[#E85A28]">
+          <BrandMark size={22} />
           WayPop
         </p>
         <p className="text-[72px] font-extrabold leading-none tracking-tight text-[#FF6B35] sm:text-[88px]">

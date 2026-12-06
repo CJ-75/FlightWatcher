@@ -5,6 +5,7 @@ import { useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { getCurrentUser } from '../lib/supabase'
 import { useI18n } from '../contexts/I18nContext'
+import { BrandMark } from '../components/BrandMark'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { AccountGuestLanding } from '../components/AccountGuestLanding'
 
@@ -72,9 +73,12 @@ export default function Login() {
               </>
             ) : (
               <>
-                <p className="mb-4 text-[3.25rem] xl:text-6xl font-extrabold leading-none tracking-tightest text-ink">
-                  WayPop
-                </p>
+                <div className="mb-4 flex items-center gap-3">
+                  <BrandMark size={56} />
+                  <p className="text-[3.25rem] xl:text-6xl font-extrabold leading-none tracking-tightest text-ink">
+                    WayPop
+                  </p>
+                </div>
                 <h1 className="text-2xl xl:text-3xl font-extrabold text-ink tracking-tight leading-snug">
                   {t('profile.guest.title')}
                 </h1>

@@ -11,6 +11,7 @@ import {
   storeUrlFor,
   type MobileStoreKind,
 } from '../../utils/mobileStore'
+import { BrandMark } from '../BrandMark'
 import './AppPromoCard.css'
 
 type Variant = 'invite' | 'onboarding'
@@ -52,7 +53,7 @@ const STORE_BADGE: Record<
 function AppIcon() {
   return (
     <div className="fw-app-promo-icon" aria-hidden>
-      <span className="fw-app-promo-icon-mark">W</span>
+      <BrandMark size={48} className="fw-app-promo-icon-img" />
     </div>
   )
 }

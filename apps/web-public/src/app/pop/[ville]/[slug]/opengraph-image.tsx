@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og'
 import { citySlugDisplayNameFr } from '@waypop/shared'
+import { WAYPOP_ICON_CDN } from '@/components/ui/BrandMark'
 import { fetchPublishedBySlug } from '@/lib/parcoursApi'
 
 export const runtime = 'edge'
@@ -32,15 +33,31 @@ export default async function OgImage({ params }: Props) {
       >
         <div
           style={{
-            fontSize: 22,
-            fontWeight: 700,
-            letterSpacing: 3,
-            textTransform: 'uppercase',
-            opacity: 0.85,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 14,
             marginBottom: 16,
           }}
         >
-          Waypop · {label}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={WAYPOP_ICON_CDN}
+            width={40}
+            height={40}
+            style={{ borderRadius: 12 }}
+            alt=""
+          />
+          <div
+            style={{
+              fontSize: 22,
+              fontWeight: 700,
+              letterSpacing: 3,
+              textTransform: 'uppercase',
+              opacity: 0.85,
+            }}
+          >
+            Waypop · {label}
+          </div>
         </div>
         <div
           style={{

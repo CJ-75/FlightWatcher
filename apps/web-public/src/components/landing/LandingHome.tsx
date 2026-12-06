@@ -733,7 +733,16 @@ function PhoneMock({ photo }: { photo: string }) {
             <span className="text-[10px] font-bold text-ink">100%</span>
           </div>
           <div className="px-4 pb-5">
-            <p className="text-xs font-bold text-accent">Waypop</p>
+            <p className="inline-flex items-center gap-1.5 text-xs font-bold text-accent">
+              <img
+                src="/brand/waypop-icon.png"
+                alt=""
+                width={16}
+                height={16}
+                className="h-4 w-4 rounded-[4px]"
+              />
+              Waypop
+            </p>
             <p className="mt-1 text-lg font-extrabold leading-tight text-ink">
               Week-end à Paris
             </p>

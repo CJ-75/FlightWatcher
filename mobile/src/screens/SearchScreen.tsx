@@ -43,6 +43,7 @@ import { getApi } from '../lib/client'
 import { beginInspireLive, publishInspireLive } from '../lib/inspireLive'
 import type { MainTabParamList, RootStackParamList } from '../navigation/types'
 import { AccountAvatarButton } from '../components/AccountAvatarButton'
+import { BrandMark } from '../components/BrandMark'
 import { CityAirportPicker } from '../components/CityAirportPicker'
 import { BudgetSlider } from '../components/BudgetSlider'
 import { PassengerStepper } from '../components/PassengerStepper'
@@ -524,9 +525,7 @@ export function SearchScreen() {
               accessibilityRole="button"
               accessibilityLabel="WayPop, haut de page"
             >
-              <View style={[styles.logoMark, compact && { width: 30, height: 30, borderRadius: 9 }]}>
-                <Text style={[styles.logoLetter, compact && { fontSize: 15 }]}>F</Text>
-              </View>
+              <BrandMark size={compact ? 30 : 36} />
               <View style={styles.brandCopy}>
                 <Text style={styles.brandName}>WayPop</Text>
                 {!compact ? <Text style={styles.brandTag}>Vols bas prix</Text> : null}
@@ -746,21 +745,6 @@ const styles = StyleSheet.create({
     paddingRight: 4,
   },
   brandCopy: { flex: 1, minWidth: 0 },
-  logoMark: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoLetter: {
-    fontFamily: fonts.extrabold,
-    fontSize: 18,
-    lineHeight: 22,
-    color: colors.white,
-    includeFontPadding: false,
-  },
   brandName: {
     fontFamily: fonts.bold,
     fontSize: 15,

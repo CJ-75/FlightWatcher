@@ -119,16 +119,14 @@
   border-radius: 12px;
   display: grid;
   place-items: center;
-  background: linear-gradient(145deg, #ff8a55 0%, #ff6b35 52%, #e85a28 100%);
+  overflow: hidden;
   box-shadow: 0 6px 14px rgba(255, 107, 53, 0.32);
-  color: #fff;
 }
 
-.fw-app-promo-icon-mark {
-  font-size: 1.25rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 1;
+.fw-app-promo-icon-img {
+  width: 48px !important;
+  height: 48px !important;
+  border-radius: 12px !important;
 }
 
 .fw-app-promo--onboarding .fw-app-promo-copy {
