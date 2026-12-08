@@ -1,13 +1,18 @@
 /**
  * Page de callback pour OAuth Supabase
- * - Web: session puis redirect /
+ * - Web: session puis redirect
  * - Mobile: si ?app_redirect=…, renvoie les tokens vers l’app (deep link)
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getSupabaseClient } from '../lib/supabase'
+import { setSignedInCookie } from '../lib/signedInCookie'
 import { apiUrl } from '../utils/apiBase'
 import { getApiClient } from '../utils/apiClient'
+
+/** Strict Mode remounts reset useRef — guard PKCE at module scope. */
+const handledCodes = new Set<string>()
+let inflight: Promise<void> | null = null
 
 function buildAppDeepLink(
   appRedirect: string,
@@ -33,59 +38,103 @@ function isBenignExchangeError(message: string): boolean {
   )
 }
 
+function sleep(ms: number) {
+  return new Promise((r) => setTimeout(r, ms))
+}
+
+async function waitForClient(retries = 12) {
+  for (let i = 0; i < retries; i++) {
+    const client = await getSupabaseClient()
+    if (client) return client
+    await sleep(200)
+  }
+  return null
+}
+
+async function waitForSession(
+  supabase: NonNullable<Awaited<ReturnType<typeof getSupabaseClient>>>,
+  attempts = 8,
+  delayMs = 150,
+) {
+  for (let i = 0; i < attempts; i++) {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession()
+    if (session) return session
+    await sleep(delayMs)
+  }
+  return null
+}
+
+function consumePostLoginRedirect(): string | null {
+  try {
+    const spa = sessionStorage.getItem('fw_post_login_redirect')
+    if (spa && spa.startsWith('/')) {
+      sessionStorage.removeItem('fw_post_login_redirect')
+      return spa
+    }
+    const next = sessionStorage.getItem('wp_auth_return')
+    if (next && next.startsWith('/')) {
+      sessionStorage.removeItem('wp_auth_return')
+      return next
+    }
+  } catch {
+    /* ignore */
+  }
+  return null
+}
+
 export default function AuthCallback() {
   const navigate = useNavigate()
   const [mobileLink, setMobileLink] = useState<string | null>(null)
   const [status, setStatus] = useState('Connexion en cours…')
-  const ran = useRef(false)
 
   useEffect(() => {
-    // React Strict Mode remounts effects — PKCE code is one-shot.
-    if (ran.current) return
-    ran.current = true
+    if (inflight) {
+      void inflight
+      return
+    }
 
     const handleAuthCallback = async () => {
-      const supabase = await getSupabaseClient()
+      const supabase = await waitForClient()
       if (!supabase) {
-        navigate('/login')
+        setStatus('Auth indisponible')
+        navigate('/login', { replace: true })
         return
       }
 
       const search = new URLSearchParams(window.location.search)
       const appRedirect = search.get('app_redirect')
+      const code = search.get('code')
 
       try {
-        // Implicit (mobile): tokens in URL hash
-        // PKCE (web): ?code=… — detectSessionInUrl may already exchange; only
-        // call exchangeCodeForSession if we still have no session.
-        const code = search.get('code')
         if (code) {
-          const {
-            data: { session: existing },
-          } = await supabase.auth.getSession()
-          if (!existing) {
-            const { error: exchangeError } =
-              await supabase.auth.exchangeCodeForSession(code)
-            if (exchangeError) {
-              // Race with detectSessionInUrl / double effect — retry getSession
-              const {
-                data: { session: after },
-              } = await supabase.auth.getSession()
-              if (!after) {
+          if (handledCodes.has(code)) {
+            const existing = await waitForSession(supabase, 4, 100)
+            if (!existing) {
+              navigate('/login', { replace: true })
+              return
+            }
+          } else {
+            handledCodes.add(code)
+            // detectSessionInUrl may already be exchanging — wait first.
+            let session = await waitForSession(supabase, 4, 120)
+            if (!session) {
+              const { error: exchangeError } =
+                await supabase.auth.exchangeCodeForSession(code)
+              if (exchangeError) {
                 console.error('Erreur exchangeCodeForSession:', exchangeError)
-                if (!isBenignExchangeError(exchangeError.message)) {
-                  navigate('/login')
+                session = await waitForSession(supabase, 6, 200)
+                if (!session && !isBenignExchangeError(exchangeError.message)) {
+                  navigate('/login', { replace: true })
                   return
                 }
-                // Brief wait then one more session check
-                await new Promise((r) => setTimeout(r, 400))
-                const {
-                  data: { session: late },
-                } = await supabase.auth.getSession()
-                if (!late) {
-                  navigate('/login')
+                if (!session) {
+                  navigate('/login', { replace: true })
                   return
                 }
+              } else {
+                session = await waitForSession(supabase, 4, 100)
               }
             }
           }
@@ -102,7 +151,7 @@ export default function AuthCallback() {
             })
             if (setErr) {
               console.error('Erreur setSession:', setErr)
-              navigate('/login')
+              navigate('/login', { replace: true })
               return
             }
           }
@@ -115,13 +164,22 @@ export default function AuthCallback() {
 
         if (error) {
           console.error('Erreur récupération session:', error)
-          navigate('/login')
+          navigate('/login', { replace: true })
           return
         }
 
         if (!session) {
-          navigate('/login')
+          navigate('/login', { replace: true })
           return
+        }
+
+        setSignedInCookie(true)
+        // Drop one-shot ?code= so refresh / Strict Mode remount can't reuse it.
+        try {
+          const clean = `${window.location.pathname}${window.location.hash || ''}`
+          window.history.replaceState({}, document.title, clean)
+        } catch {
+          /* ignore */
         }
 
         console.log('✅ Connexion réussie:', session.user.email)
@@ -151,9 +209,11 @@ export default function AuthCallback() {
                     'admin_password_verified=true',
                   )
                   if (passwordVerified) {
-                    navigate('/admin/users')
+                    navigate('/admin/users', { replace: true })
                   } else {
-                    navigate('/admin/login?password_required=true')
+                    navigate('/admin/login?password_required=true', {
+                      replace: true,
+                    })
                   }
                   return
                 }
@@ -162,13 +222,12 @@ export default function AuthCallback() {
               console.error('[AuthCallback] Erreur vérification admin:', err)
             }
           }
-          navigate('/admin/login?error=not_admin')
+          navigate('/admin/login?error=not_admin', { replace: true })
           return
         }
 
-        const postLogin = sessionStorage.getItem('fw_post_login_redirect')
-        if (postLogin && postLogin.startsWith('/')) {
-          sessionStorage.removeItem('fw_post_login_redirect')
+        const postLogin = consumePostLoginRedirect()
+        if (postLogin) {
           const tripMatch = postLogin.match(/^\/trip\/([^/?#]+)/)
           const draftMatch = postLogin.match(/[?&]draft=([^&]+)/)
           const claimToken =
@@ -181,18 +240,20 @@ export default function AuthCallback() {
               /* already claimed / expired */
             }
           }
-          navigate(postLogin)
+          navigate(postLogin, { replace: true })
           return
         }
 
-        navigate('/vols')
+        navigate('/vols', { replace: true })
       } catch (err) {
         console.error('Erreur callback auth:', err)
-        navigate('/login')
+        navigate('/login', { replace: true })
       }
     }
 
-    void handleAuthCallback()
+    inflight = handleAuthCallback().finally(() => {
+      inflight = null
+    })
   }, [navigate])
 
   return (

@@ -95,10 +95,13 @@ export function UserMenu() {
         void handleMigration(session.user.id);
       }
       const currentUser = await getCurrentUser();
-      setUser(currentUser);
+      // Never wipe a valid local session if getUser() blips after Google OAuth.
       if (currentUser) {
+        setUser(currentUser);
         void loadUserProfile(currentUser.id);
         void handleMigration(currentUser.id);
+      } else if (!session?.user) {
+        setUser(null);
       }
     } catch (error) {
       console.error('Erreur vérification utilisateur:', error);

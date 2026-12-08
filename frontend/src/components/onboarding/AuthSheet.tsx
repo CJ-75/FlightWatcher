@@ -89,6 +89,18 @@ export function AuthSheet({
     setBusy(method)
     setError(null)
     track('auth_started', { trigger, method })
+    try {
+      const path = `${window.location.pathname}${window.location.search}`
+      if (
+        path.startsWith('/') &&
+        path !== '/login' &&
+        !path.startsWith('/auth/')
+      ) {
+        sessionStorage.setItem('fw_post_login_redirect', path)
+      }
+    } catch {
+      /* ignore */
+    }
     const { error: err } =
       method === 'apple' ? await signInWithApple() : await signInWithGoogle()
     if (err) {
@@ -97,6 +109,8 @@ export function AuthSheet({
       setBusy(null)
       return
     }
+    // Browser redirect OAuth: page leaves before session exists.
+    // If we stay (e.g. already signed in), close the sheet.
     const user = await getCurrentUser()
     if (user) await afterSuccess()
     else setBusy(null)

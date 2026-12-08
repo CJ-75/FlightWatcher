@@ -55,8 +55,9 @@ function initializeSupabaseClient(): SupabaseClient | null {
       auth: {
         autoRefreshToken: true,
         persistSession: true,
-        detectSessionInUrl: true
-      }
+        detectSessionInUrl: true,
+        flowType: 'pkce',
+      },
     })
   }
   return null
@@ -107,8 +108,19 @@ export const isSupabaseAvailable = async (): Promise<boolean> => {
 export const getCurrentUser = async (): Promise<User | null> => {
   const client = await getSupabaseClient()
   if (!client) return null
-  const { data: { user } } = await client.auth.getUser()
-  return user
+  const {
+    data: { user },
+    error,
+  } = await client.auth.getUser()
+  if (user) return user
+  // Network / Auth blip after OAuth — keep local session user so UI stays signed in.
+  if (error) {
+    const {
+      data: { session },
+    } = await client.auth.getSession()
+    return session?.user ?? null
+  }
+  return null
 }
 
 /**
