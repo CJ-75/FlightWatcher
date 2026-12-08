@@ -3,10 +3,10 @@ import React, {
   useCallback,
   useContext,
   useMemo,
-  useState,
 } from 'react'
 import type { AuthTrigger, PendingAction } from '@waypop/shared'
-import { AuthSheet } from './AuthSheet'
+import { setPendingAction } from '@waypop/shared'
+import { signInWithGoogle } from '../../lib/supabase'
 
 type OpenOpts = {
   trigger: AuthTrigger
@@ -16,6 +16,7 @@ type OpenOpts = {
 }
 
 type AuthSheetApi = {
+  /** Web: starts Google OAuth immediately (no Apple/email sheet). */
   openAuthSheet: (opts: OpenOpts) => void
   closeAuthSheet: () => void
 }
@@ -35,33 +36,41 @@ export function useAuthSheet(): AuthSheetApi {
   return ctx
 }
 
-export function AuthSheetHost({ children }: { children: React.ReactNode }) {
-  const [open, setOpen] = useState(false)
-  const [opts, setOpts] = useState<OpenOpts>({ trigger: 'already_account' })
+function stashReturnPath() {
+  try {
+    const path = `${window.location.pathname}${window.location.search}`
+    if (
+      path.startsWith('/') &&
+      path !== '/login' &&
+      !path.startsWith('/auth/')
+    ) {
+      sessionStorage.setItem('fw_post_login_redirect', path)
+    }
+  } catch {
+    /* ignore */
+  }
+}
 
+export function AuthSheetHost({ children }: { children: React.ReactNode }) {
   const openAuthSheet = useCallback((next: OpenOpts) => {
-    setOpts(next)
-    setOpen(true)
+    if (next.pending) void setPendingAction(next.pending)
+    stashReturnPath()
+    void signInWithGoogle().then(({ error }) => {
+      if (error) {
+        console.error('[auth] Google sign-in failed', error.message)
+      }
+      // On success the browser leaves for Google.
+    })
   }, [])
 
-  const closeAuthSheet = useCallback(() => setOpen(false), [])
+  const closeAuthSheet = useCallback(() => {
+    /* no sheet on web */
+  }, [])
 
   const api = useMemo(
     () => ({ openAuthSheet, closeAuthSheet }),
     [openAuthSheet, closeAuthSheet],
   )
 
-  return (
-    <Ctx.Provider value={api}>
-      {children}
-      <AuthSheet
-        open={open}
-        trigger={opts.trigger}
-        inviteFirstName={opts.inviteFirstName}
-        pending={opts.pending}
-        onClose={closeAuthSheet}
-        onAuthenticated={opts.onAuthenticated}
-      />
-    </Ctx.Provider>
-  )
+  return <Ctx.Provider value={api}>{children}</Ctx.Provider>
 }

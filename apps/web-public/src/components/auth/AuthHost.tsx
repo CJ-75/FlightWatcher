@@ -13,13 +13,13 @@ import {
   configureOnboardingKv,
   createLocalStorageKV,
   getPendingAction,
+  setPendingAction,
   type AuthTrigger,
   type PendingAction,
 } from '@waypop/shared'
-import { auth } from '@/lib/auth'
+import { auth, stashAuthReturn } from '@/lib/auth'
 import { setPopKept } from '@/lib/keptPops'
 import { setSignedInCookie } from '@/lib/signedInCookie'
-import { AuthLightbox } from './AuthLightbox'
 
 type OpenOpts = {
   trigger: AuthTrigger
@@ -29,6 +29,7 @@ type OpenOpts = {
 }
 
 type AuthSheetApi = {
+  /** Web: Google OAuth only — no Apple/email lightbox. */
   openAuthSheet: (opts: OpenOpts) => void
   closeAuthSheet: () => void
   /** True once client has checked session at least once. */
@@ -76,8 +77,6 @@ async function resumePendingKeep(): Promise<boolean> {
 }
 
 export function AuthHost({ children }: { children: React.ReactNode }) {
-  const [open, setOpen] = useState(false)
-  const [opts, setOpts] = useState<OpenOpts>({ trigger: 'favorite' })
   const [ready, setReady] = useState(false)
   const [signedIn, setSignedIn] = useState(false)
 
@@ -111,33 +110,23 @@ export function AuthHost({ children }: { children: React.ReactNode }) {
 
   const openAuthSheet = useCallback((next: OpenOpts) => {
     ensureKv()
-    setOpts(next)
-    setOpen(true)
+    if (next.pending) void setPendingAction(next.pending)
+    stashAuthReturn()
+    void auth.signInWithGoogle().then(({ error }) => {
+      if (error) {
+        console.error('[auth] Google sign-in failed', error.message)
+      }
+    })
   }, [])
 
-  const closeAuthSheet = useCallback(() => setOpen(false), [])
+  const closeAuthSheet = useCallback(() => {
+    /* no lightbox on web */
+  }, [])
 
   const api = useMemo(
     () => ({ openAuthSheet, closeAuthSheet, ready, signedIn }),
     [openAuthSheet, closeAuthSheet, ready, signedIn],
   )
 
-  return (
-    <Ctx.Provider value={api}>
-      {children}
-      <AuthLightbox
-        open={open}
-        trigger={opts.trigger}
-        inviteFirstName={opts.inviteFirstName}
-        pending={opts.pending}
-        onClose={closeAuthSheet}
-        onAuthenticated={() => {
-          void resumePendingKeep().then((did) => {
-            if (did) window.dispatchEvent(new CustomEvent('wp:kept-changed'))
-            opts.onAuthenticated?.()
-          })
-        }}
-      />
-    </Ctx.Provider>
-  )
+  return <Ctx.Provider value={api}>{children}</Ctx.Provider>
 }
