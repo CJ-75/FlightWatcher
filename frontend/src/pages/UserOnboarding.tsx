@@ -30,32 +30,72 @@ import { getApiClient } from '../utils/apiClient'
 import type { Airport } from '../types'
 import './UserOnboarding.css'
 
-const PROMISE_PHOTO =
-  'https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=1600&q=90&fm=jpg'
+/** Mobile-friendly Unsplash sizing (avoid 1600–2400px payloads). */
+function sizedPhoto(url: string, w: number, q = 78): string {
+  try {
+    const u = new URL(url)
+    if (!/images\.unsplash\.com$/i.test(u.hostname)) return url
+    u.searchParams.set('auto', 'format')
+    u.searchParams.set('fit', 'crop')
+    u.searchParams.set('fm', 'jpg')
+    u.searchParams.set('w', String(w))
+    u.searchParams.set('q', String(q))
+    return u.toString()
+  } catch {
+    return url
+  }
+}
 
-const AIRPORT_STEP_PHOTO = upscaleCityHeroUrl(
-  'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=2400&q=95&fm=jpg',
-  2400,
+function prefetchPhotos(urls: string[]) {
+  if (typeof window === 'undefined') return
+  for (const src of urls) {
+    if (!src) continue
+    const img = new Image()
+    img.decoding = 'async'
+    img.src = src
+  }
+}
+
+const PROMISE_PHOTO = sizedPhoto(
+  'https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=900&q=78&fm=jpg',
+  900,
+)
+
+const AIRPORT_STEP_PHOTO = sizedPhoto(
+  upscaleCityHeroUrl(
+    'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=900&q=78&fm=jpg',
+    900,
+  ),
+  900,
 )
 
 const PROMISE_FEATURES = [
   {
     title: 'Le vrai prix',
     detail: 'Vol + hôtel depuis chez toi, à jour',
-    photo:
-      'https://images.unsplash.com/photo-1603378995290-8d4ce0495ddd?auto=format&fit=crop&w=800&q=90&fm=jpg',
+    photo: sizedPhoto(
+      'https://images.unsplash.com/photo-1603378995290-8d4ce0495ddd?auto=format&fit=crop&w=240&q=72&fm=jpg',
+      240,
+      72,
+    ),
   },
   {
     title: 'Un Pop, et tout est prévu',
     detail: 'Le programme jour par jour, lieux vérifiés',
-    photo:
-      'https://images.unsplash.com/photo-1527631746610-bca00a040d60?auto=format&fit=crop&w=640&q=80&fm=jpg',
+    photo: sizedPhoto(
+      'https://images.unsplash.com/photo-1527631746610-bca00a040d60?auto=format&fit=crop&w=240&q=72&fm=jpg',
+      240,
+      72,
+    ),
   },
   {
     title: 'Tes potes disent oui en un lien',
     detail: 'Chacun voit qui vient et combien ça coûte',
-    photo:
-      'https://images.unsplash.com/photo-1647282518004-f37573ae12d4?auto=format&fit=crop&w=800&q=90&fm=jpg',
+    photo: sizedPhoto(
+      'https://images.unsplash.com/photo-1647282518004-f37573ae12d4?auto=format&fit=crop&w=240&q=72&fm=jpg',
+      240,
+      72,
+    ),
   },
 ] as const
 
@@ -71,54 +111,80 @@ const HOW_IT_WORKS: {
     id: 'pops',
     title: 'Pops',
     detail: 'Des balades et des week-ends prêts à suivre, lieux vérifiés.',
-    photo:
-      'https://images.unsplash.com/photo-1527631746610-bca00a040d60?auto=format&fit=crop&w=640&q=80&fm=jpg',
+    photo: sizedPhoto(
+      'https://images.unsplash.com/photo-1527631746610-bca00a040d60?auto=format&fit=crop&w=320&q=72&fm=jpg',
+      320,
+      72,
+    ),
   },
   {
     id: 'sejours',
     title: 'Séjours',
     detail: 'Vol + hôtel au vrai prix, depuis ta ville.',
-    photo:
-      'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=640&q=80&fm=jpg',
+    photo: sizedPhoto(
+      'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=320&q=72&fm=jpg',
+      320,
+      72,
+    ),
   },
   {
     id: 'activites',
     title: 'Activités',
     detail: 'Visites et billets à réserver sur place.',
-    photo:
-      'https://images.unsplash.com/photo-1555881400-74d7acaacd8b?auto=format&fit=crop&w=640&q=80&fm=jpg',
+    photo: sizedPhoto(
+      'https://images.unsplash.com/photo-1555881400-74d7acaacd8b?auto=format&fit=crop&w=320&q=72&fm=jpg',
+      320,
+      72,
+    ),
   },
   {
     id: 'planner',
     title: 'Planner',
     detail: 'Invite tes potes, décidez ensemble, réservez.',
-    photo:
-      'https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=640&q=80&fm=jpg',
+    photo: sizedPhoto(
+      'https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=320&q=72&fm=jpg',
+      320,
+      72,
+    ),
   },
 ]
 
-const PREF_HERO_PHOTO =
-  'https://images.unsplash.com/photo-1612278675615-7b093b07772d?auto=format&fit=crop&w=2400&q=95&fm=jpg'
+const PREF_HERO_PHOTO = sizedPhoto(
+  'https://images.unsplash.com/photo-1612278675615-7b093b07772d?auto=format&fit=crop&w=900&q=78&fm=jpg',
+  900,
+)
 
 const PREF_VISUAL: Record<TravelPreference, { photo: string; line: string }> = {
   amis: {
-    photo:
-      'https://images.unsplash.com/photo-1647282518004-f37573ae12d4?auto=format&fit=crop&w=2400&q=95&fm=jpg',
+    photo: sizedPhoto(
+      'https://images.unsplash.com/photo-1647282518004-f37573ae12d4?auto=format&fit=crop&w=700&q=75&fm=jpg',
+      700,
+      75,
+    ),
     line: 'La bande, les rires, zéro prise de tête',
   },
   couple: {
-    photo:
-      'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=1600&q=80&fm=jpg',
+    photo: sizedPhoto(
+      'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=700&q=75&fm=jpg',
+      700,
+      75,
+    ),
     line: 'Deux places, une même envie',
   },
   solo: {
-    photo:
-      'https://images.unsplash.com/photo-1620424722820-c86c2672d7f5?auto=format&fit=crop&w=2400&q=95&fm=jpg',
+    photo: sizedPhoto(
+      'https://images.unsplash.com/photo-1620424722820-c86c2672d7f5?auto=format&fit=crop&w=700&q=75&fm=jpg',
+      700,
+      75,
+    ),
     line: 'Ton rythme, tes envies',
   },
   famille: {
-    photo:
-      'https://images.unsplash.com/photo-1742401709446-53625fca69e8?auto=format&fit=crop&w=2400&q=95&fm=jpg',
+    photo: sizedPhoto(
+      'https://images.unsplash.com/photo-1742401709446-53625fca69e8?auto=format&fit=crop&w=700&q=75&fm=jpg',
+      700,
+      75,
+    ),
     line: 'Des week-ends qui plaisent à tous',
   },
 }
@@ -136,9 +202,11 @@ function cityStepHeroUrl(
   country: string | null | undefined,
   iata?: string | null,
 ): string {
-  if (isFranceOrigin(country, iata)) return cityImageUrl(city, iata)
+  if (isFranceOrigin(country, iata)) {
+    return sizedPhoto(cityImageUrl(city, iata), 900)
+  }
   if ((iata || '').trim() || (city || '').trim()) return AIRPORT_STEP_PHOTO
-  return cityImageUrl('Paris', 'CDG')
+  return sizedPhoto(cityImageUrl('Paris', 'CDG'), 900)
 }
 
 function slugifyCity(label: string): string {
@@ -332,6 +400,33 @@ export default function UserOnboarding() {
     [selectedCityGroup, cityLabel, codes],
   )
 
+  // Warm step-0 assets ASAP, then prefetch upcoming steps.
+  useEffect(() => {
+    prefetchPhotos([PROMISE_PHOTO, ...PROMISE_FEATURES.map((f) => f.photo)])
+    const t = window.setTimeout(() => {
+      prefetchPhotos([
+        ...HOW_IT_WORKS.map((f) => f.photo),
+        PREF_HERO_PHOTO,
+        ...Object.values(PREF_VISUAL).map((v) => v.photo),
+      ])
+    }, 250)
+    return () => window.clearTimeout(t)
+  }, [])
+
+  useEffect(() => {
+    if (cityHeroUri) prefetchPhotos([cityHeroUri])
+  }, [cityHeroUri])
+
+  useEffect(() => {
+    if (step === 1) prefetchPhotos([cityHeroUri, PREF_HERO_PHOTO])
+    if (step === 2) {
+      prefetchPhotos([
+        PREF_HERO_PHOTO,
+        ...Object.values(PREF_VISUAL).map((v) => v.photo),
+      ])
+    }
+  }, [step, cityHeroUri])
+
   const persistCity = () => {
     const slug = slugifyCity(cityLabel) || suggested.slug
     void setDepartureCity({
@@ -421,10 +516,14 @@ export default function UserOnboarding() {
             {step === 0 ? (
               <>
                 <div className="ob-body">
-                  <div
-                    className="ob-hero"
-                    style={{ backgroundImage: `url(${PROMISE_PHOTO})` }}
-                  >
+                  <div className="ob-hero">
+                    <img
+                      className="ob-hero-img"
+                      src={PROMISE_PHOTO}
+                      alt=""
+                      decoding="async"
+                      fetchPriority="high"
+                    />
                     <div className="ob-hero-grad">
                       <span className="ob-hero-badge">Explorer</span>
                       <p className="ob-hero-eyebrow">WAYPOP</p>
@@ -450,10 +549,9 @@ export default function UserOnboarding() {
                             : ''
                         }`}
                       >
-                        <div
-                          className="ob-feature-thumb"
-                          style={{ backgroundImage: `url(${f.photo})` }}
-                        />
+                        <div className="ob-feature-thumb">
+                          <img src={f.photo} alt="" decoding="async" />
+                        </div>
                         <div className="ob-feature-copy">
                           <p className="ob-feature-title">{f.title}</p>
                           <p className="ob-feature-detail">{f.detail}</p>
@@ -484,10 +582,9 @@ export default function UserOnboarding() {
                   <div className="ob-how-stack">
                     {HOW_IT_WORKS.map((f, i) => (
                       <div key={f.id} className="ob-how-card">
-                        <div
-                          className="ob-how-photo"
-                          style={{ backgroundImage: `url(${f.photo})` }}
-                        />
+                        <div className="ob-how-photo">
+                          <img src={f.photo} alt="" decoding="async" />
+                        </div>
                         <div className="ob-how-card-body">
                           <div className="ob-how-card-top">
                             <span className="ob-how-icon">
@@ -520,10 +617,14 @@ export default function UserOnboarding() {
             {step === 2 ? (
               <>
                 <div className="ob-body">
-                  <div
-                    className="ob-hero ob-hero-city"
-                    style={{ backgroundImage: `url(${cityHeroUri})` }}
-                  >
+                  <div className="ob-hero ob-hero-city">
+                    <img
+                      className="ob-hero-img"
+                      src={cityHeroUri}
+                      alt=""
+                      decoding="async"
+                      fetchPriority="high"
+                    />
                     <div className="ob-hero-grad">
                       <p className="ob-hero-eyebrow">CHEZ TOI</p>
                       <h1 className="ob-hero-title">
@@ -558,14 +659,14 @@ export default function UserOnboarding() {
             {step === 3 ? (
               <>
                 <div className="ob-body">
-                  <div
-                    className="ob-pref-hero"
-                    style={{
-                      backgroundImage: `url(${
-                        pref ? PREF_VISUAL[pref].photo : PREF_HERO_PHOTO
-                      })`,
-                    }}
-                  >
+                  <div className="ob-pref-hero">
+                    <img
+                      className="ob-pref-hero-img"
+                      src={pref ? PREF_VISUAL[pref].photo : PREF_HERO_PHOTO}
+                      alt=""
+                      decoding="async"
+                      fetchPriority="high"
+                    />
                     <div className="ob-pref-hero-grad">
                       <p className="ob-hero-eyebrow">AVEC QUI</p>
                       <h1 className="ob-pref-hero-title">
@@ -590,12 +691,8 @@ export default function UserOnboarding() {
                           className={`ob-pref-tile${on ? ' is-on' : ''}`}
                           onClick={() => setPref(c.id)}
                         >
-                          <div
-                            className="ob-pref-bg"
-                            style={{
-                              backgroundImage: `url(${visual.photo})`,
-                            }}
-                          >
+                          <div className="ob-pref-bg">
+                            <img src={visual.photo} alt="" decoding="async" />
                             <div
                               className={`ob-pref-overlay${
                                 on ? ' is-on' : ''
