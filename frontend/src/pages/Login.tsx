@@ -4,6 +4,10 @@
 import { useEffect, useMemo } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { getCurrentSession, getCurrentUser } from '../lib/supabase'
+import {
+  needsOnboarding,
+  shouldSkipOnboardingForPath,
+} from '../lib/needsOnboarding'
 import { useI18n } from '../contexts/I18nContext'
 import { BrandWordmark } from '../components/BrandMark'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
@@ -40,9 +44,16 @@ export default function Login() {
     const checkUser = async () => {
       const session = await getCurrentSession()
       const user = session?.user || (await getCurrentUser())
-      if (user) {
-        navigate(redirectTo.startsWith('/') ? redirectTo : '/vols')
+      if (!user) return
+      const target = redirectTo.startsWith('/') ? redirectTo : '/vols'
+      if (
+        !shouldSkipOnboardingForPath(target) &&
+        (await needsOnboarding())
+      ) {
+        navigate('/onboarding', { replace: true })
+        return
       }
+      navigate(target, { replace: true })
     }
     void checkUser()
   }, [navigate, redirectTo])

@@ -805,7 +805,7 @@ export function SimpleSearch({
           whileHover={!isButtonDisabled ? { scale: 1.05 } : {}}
           whileTap={!isButtonDisabled ? { scale: 0.95 } : {}}
           transition={springConfig}
-          className={`w-full app-btn-primary rounded-full px-4 sm:px-6 md:px-8 py-4 sm:py-5 text-base sm:text-lg md:text-xl font-extrabold min-h-[56px] sm:min-h-[60px]
+          className={`w-full app-btn-primary rounded-full px-4 sm:px-6 md:px-8 py-3.5 sm:py-5 text-[15px] sm:text-lg md:text-xl font-extrabold min-h-[48px] sm:min-h-[60px]
             ${isButtonDisabled
               ? 'opacity-50 cursor-not-allowed hover:scale-100'
               : ''

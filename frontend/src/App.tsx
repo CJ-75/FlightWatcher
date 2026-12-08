@@ -1450,7 +1450,7 @@ function Dashboard() {
   return (
     <div className="app-shell">
       {/* Shell historique wider web layout + léger scale desktop */}
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 xl:px-10 py-4 sm:py-6 md:py-8 lg:py-9 pb-24 sm:pb-8">
+      <div className="mx-auto w-full max-w-7xl px-3.5 sm:px-6 lg:px-8 xl:px-10 py-3 sm:py-6 md:py-8 lg:py-9 pb-[max(5.5rem,env(safe-area-inset-bottom))] sm:pb-8">
         <div className="w-full mb-5 sm:mb-7 lg:mb-8 space-y-4">
           {/* Brand + compte : pleine largeur */}
           <header className="flex items-center justify-between gap-3">

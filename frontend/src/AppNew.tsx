@@ -37,6 +37,7 @@ prefetchAirports()
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import AuthCallback from './auth/callback'
+import UserOnboarding from './pages/UserOnboarding'
 
 const PlannerInvite = lazy(() => import('./pages/PlannerInvite'))
 const ResetPassword = lazy(() => import('./pages/ResetPassword'))
@@ -126,6 +127,7 @@ function App() {
         <Routes>
         {/* Routes publiques */}
         <Route path="/login" element={<Login />} />
+        <Route path="/onboarding" element={<UserOnboarding />} />
         <Route path="/auth/callback" element={<AuthCallback />} />
         <Route path="/auth/reset-password" element={<ResetPassword />} />
         <Route path="/security" element={<Security />} />

@@ -3,6 +3,7 @@
  * Aligned with Next AuthLightbox + Expo AuthSheet (authContract).
  */
 import React, { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   authSheetTitle,
   friendlyAuthError,
@@ -19,6 +20,10 @@ import {
   signInWithEmail,
   getCurrentUser,
 } from '../../lib/supabase'
+import {
+  needsOnboarding,
+  shouldSkipOnboardingForPath,
+} from '../../lib/needsOnboarding'
 import { getApiClient } from '../../utils/apiClient'
 import { BrandWordmark } from '../BrandMark'
 import './AuthSheet.css'
@@ -56,6 +61,7 @@ export function AuthSheet({
   onClose,
   onAuthenticated,
 }: AuthSheetProps) {
+  const navigate = useNavigate()
   const [step, setStep] = useState<Step>('providers')
   const [mode, setMode] = useState<EmailMode>('login')
   const [email, setEmail] = useState('')
@@ -83,7 +89,18 @@ export function AuthSheet({
     track('auth_succeeded', { trigger, method: busy })
     onAuthenticated?.()
     onClose()
-  }, [busy, onAuthenticated, onClose, trigger])
+    try {
+      const path = `${window.location.pathname}${window.location.search}`
+      if (
+        !shouldSkipOnboardingForPath(path) &&
+        (await needsOnboarding())
+      ) {
+        navigate('/onboarding', { replace: true })
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [busy, navigate, onAuthenticated, onClose, trigger])
 
   const runOAuth = async (method: 'apple' | 'google') => {
     setBusy(method)

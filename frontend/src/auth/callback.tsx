@@ -7,8 +7,18 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getSupabaseClient } from '../lib/supabase'
 import { setSignedInCookie } from '../lib/signedInCookie'
+import {
+  needsOnboarding,
+  shouldSkipOnboardingForPath,
+} from '../lib/needsOnboarding'
 import { apiUrl } from '../utils/apiBase'
 import { getApiClient } from '../utils/apiClient'
+
+async function resolveAppLanding(postLogin: string | null): Promise<string> {
+  if (postLogin && shouldSkipOnboardingForPath(postLogin)) return postLogin
+  if (await needsOnboarding()) return '/onboarding'
+  return postLogin && postLogin.startsWith('/') ? postLogin : '/vols'
+}
 
 /** Strict Mode remounts reset useRef — guard PKCE at module scope. */
 const handledCodes = new Set<string>()
@@ -261,11 +271,10 @@ export default function AuthCallback() {
               /* already claimed / expired */
             }
           }
-          navigate(postLogin, { replace: true })
-          return
         }
 
-        navigate('/vols', { replace: true })
+        const next = await resolveAppLanding(postLogin)
+        navigate(next, { replace: true })
       } catch (err) {
         console.error('Erreur callback auth:', err)
         navigate('/login', { replace: true })

@@ -15,13 +15,19 @@
   --fw-primary-fg: #f5efea;
   --fw-success: #2e8b57;
   --fw-line: #f0e0d4;
-  --fw-space-screen-x: 20px;
+  --fw-space-screen-x: 14px;
   --fw-radius-card: 24px;
   --fw-radius-pill: 999px;
   --fw-font-sans: 'Sora', system-ui, sans-serif;
   --fw-font-serif: 'Instrument Serif', Georgia, serif;
   --fw-content-max: 80rem; /* 7xl */
   --fw-form-max: 48rem; /* 3xl → élargi en lg */
+}
+
+@media (min-width: 640px) {
+  :root {
+    --fw-space-screen-x: 20px;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -68,6 +74,17 @@
 @layer base {
   html {
     @apply bg-canvas;
+    /* Prevent iOS Safari text inflation / “layout trop zoomé” on Pro Max */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overflow-x: clip;
+  }
+
+  /* Slightly denser rem scale on phones so large devices don’t feel magnified */
+  @media (max-width: 639px) {
+    html {
+      font-size: 15px;
+    }
   }
 
   body {
@@ -79,10 +96,15 @@
     -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   #root {
     min-height: 100vh;
+    min-height: 100dvh;
+    max-width: 100%;
+    overflow-x: clip;
   }
 }
 
@@ -199,7 +221,7 @@
   }
 
   .app-title {
-    @apply text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-ink tracking-tightest;
+    @apply text-2xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-ink tracking-tightest;
   }
 
   .app-subtitle {
@@ -207,7 +229,7 @@
   }
 
   .app-card {
-    @apply bg-white rounded-3xl border border-line shadow-soft lg:rounded-[28px];
+    @apply bg-white rounded-2xl sm:rounded-3xl border border-line shadow-soft lg:rounded-[28px];
   }
 
   /*
@@ -515,14 +537,15 @@ input[type='submit'] {
   -webkit-overflow-scrolling: touch;
 }
 
-input,
+/* ≥16px avoids sticky Safari auto-zoom on focus (doesn’t reset on blur). */
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
 textarea,
 select {
   font-size: 16px;
 }
 
 @media (min-width: 640px) {
-  input,
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
   textarea,
   select {
     font-size: inherit;
