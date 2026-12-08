@@ -106,6 +106,27 @@ export default function AuthCallback() {
       const search = new URLSearchParams(window.location.search)
       const appRedirect = search.get('app_redirect')
       const code = search.get('code')
+      const oauthError =
+        search.get('error_description') ||
+        search.get('error') ||
+        (() => {
+          try {
+            const hash = new URLSearchParams(
+              window.location.hash.replace(/^#/, ''),
+            )
+            return hash.get('error_description') || hash.get('error')
+          } catch {
+            return null
+          }
+        })()
+
+      if (oauthError) {
+        console.error('OAuth error:', oauthError)
+        setStatus('Échec de connexion')
+        const msg = encodeURIComponent(String(oauthError).slice(0, 180))
+        navigate(`/login?auth_error=${msg}`, { replace: true })
+        return
+      }
 
       try {
         if (code) {

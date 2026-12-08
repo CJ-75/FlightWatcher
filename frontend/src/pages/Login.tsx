@@ -1,9 +1,9 @@
 /**
  * Page de connexion — landing Compte (même style Planner / Favoris)
  */
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { getCurrentUser } from '../lib/supabase'
+import { getCurrentSession, getCurrentUser } from '../lib/supabase'
 import { useI18n } from '../contexts/I18nContext'
 import { BrandWordmark } from '../components/BrandMark'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
@@ -13,12 +13,21 @@ export default function Login() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { t } = useI18n()
-  const redirectTo = searchParams.get('redirect') || '/'
+  const redirectTo = searchParams.get('redirect') || '/vols'
+  const authError = useMemo(() => {
+    const raw = searchParams.get('auth_error')
+    if (!raw) return null
+    try {
+      return decodeURIComponent(raw)
+    } catch {
+      return raw
+    }
+  }, [searchParams])
   const inviteMatch = redirectTo.match(/^\/planner\/invite\/([^/?#]+)/)
   const inviteMode = Boolean(inviteMatch)
 
   useEffect(() => {
-    if (redirectTo.startsWith('/')) {
+    if (redirectTo.startsWith('/') && redirectTo !== '/login') {
       try {
         sessionStorage.setItem('fw_post_login_redirect', redirectTo)
       } catch {
@@ -29,9 +38,10 @@ export default function Login() {
 
   useEffect(() => {
     const checkUser = async () => {
-      const user = await getCurrentUser()
+      const session = await getCurrentSession()
+      const user = session?.user || (await getCurrentUser())
       if (user) {
-        navigate(redirectTo.startsWith('/') ? redirectTo : '/')
+        navigate(redirectTo.startsWith('/') ? redirectTo : '/vols')
       }
     }
     void checkUser()
@@ -86,6 +96,13 @@ export default function Login() {
             )}
           </div>
           <div className="app-card p-6 sm:p-8">
+            {authError ? (
+              <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm font-medium text-red-700">
+                {/database error|saving new user/i.test(authError)
+                  ? 'Inscription bloquée côté serveur (profil). Réessaie dans un instant.'
+                  : authError}
+              </div>
+            ) : null}
             <AccountGuestLanding inviteMode={inviteMode} />
           </div>
         </div>
