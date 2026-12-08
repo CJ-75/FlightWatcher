@@ -110,7 +110,13 @@ export function formatTripDateRangeFr(
   return `${formatDateFr(outDate, { withYear: showOut, now })}${sep}${formatDateFr(retDate, { withYear: showRet, now })}`
 }
 
-const defaultHours = { heure_min: '06:00', heure_max: '23:59' }
+/** Default when tapping a day: whole day, not « matin » 06–12. */
+export const DEFAULT_DAY_HOURS = {
+  heure_min: '06:00',
+  heure_max: '23:59',
+} as const
+
+const defaultHours = DEFAULT_DAY_HOURS
 
 /**
  * Génère les dates aller/retour selon le preset (logique alignée web DateWithTimes).

@@ -89,7 +89,10 @@ export function FlexibleDatesModal({ visible, value, onChange, onClose }: Props)
     if (exists) {
       next = list.filter((d) => d.date !== dateStr)
     } else {
-      next = [...list, { date: dateStr, heure_min: '06:00', heure_max: '12:00' }]
+      next = [
+        ...list,
+        { date: dateStr, heure_min: '06:00', heure_max: '23:59' },
+      ]
       next.sort((a, b) => a.date.localeCompare(b.date))
     }
     if (tab === 'depart') {
@@ -165,7 +168,7 @@ export function FlexibleDatesModal({ visible, value, onChange, onClose }: Props)
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={[styles.root, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+      <View style={styles.root}>
         <View style={styles.handle} />
 
         <View style={styles.header}>
@@ -223,135 +226,149 @@ export function FlexibleDatesModal({ visible, value, onChange, onClose }: Props)
           </Pressable>
         </View>
 
-        <View style={styles.monthNav}>
-          <Pressable onPress={() => setCursor((c) => addMonths(c, -1))} style={styles.navBtn}>
-            <Text style={styles.navBtnText}>‹</Text>
-          </Pressable>
-          <Text style={styles.monthTitle}>{monthLabel(cursor)}</Text>
-          <Pressable onPress={() => setCursor((c) => addMonths(c, 1))} style={styles.navBtn}>
-            <Text style={styles.navBtnText}>›</Text>
-          </Pressable>
-        </View>
+        <ScrollView
+          style={styles.body}
+          contentContainerStyle={styles.bodyContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.monthNav}>
+            <Pressable onPress={() => setCursor((c) => addMonths(c, -1))} style={styles.navBtn}>
+              <Text style={styles.navBtnText}>‹</Text>
+            </Pressable>
+            <Text style={styles.monthTitle}>{monthLabel(cursor)}</Text>
+            <Pressable onPress={() => setCursor((c) => addMonths(c, 1))} style={styles.navBtn}>
+              <Text style={styles.navBtnText}>›</Text>
+            </Pressable>
+          </View>
 
-        <View style={styles.weekRow}>
-          {WEEKDAYS.map((w, i) => (
-            <Text key={`${w}-${i}`} style={styles.weekDay}>
-              {w}
-            </Text>
-          ))}
-        </View>
+          <View style={styles.weekRow}>
+            {WEEKDAYS.map((w, i) => (
+              <Text key={`${w}-${i}`} style={styles.weekDay}>
+                {w}
+              </Text>
+            ))}
+          </View>
 
-        <View style={styles.grid}>
-          {cells.map((dateStr, i) => {
-            if (!dateStr) return <View key={`e-${i}`} style={styles.cell} />
+          <View style={styles.grid}>
+            {cells.map((dateStr, i) => {
+              if (!dateStr) return <View key={`e-${i}`} style={styles.cell} />
 
-            const isDepart = departSet.has(dateStr)
-            const isRetour = retourSet.has(dateStr)
-            const isActive = tab === 'depart' ? isDepart : isRetour
-            const isOther = tab === 'depart' ? isRetour : isDepart
-            const past = dateStr < today
-            const beforeAller =
-              tab === 'retour' &&
-              value.dates_depart.length > 0 &&
-              dateStr < value.dates_depart.map((d) => d.date).sort()[0]
-            const disabled = past || beforeAller
-            const isToday = dateStr === today
-            const dayNum = Number(dateStr.slice(8, 10))
+              const isDepart = departSet.has(dateStr)
+              const isRetour = retourSet.has(dateStr)
+              const isActive = tab === 'depart' ? isDepart : isRetour
+              const isOther = tab === 'depart' ? isRetour : isDepart
+              const past = dateStr < today
+              const beforeAller =
+                tab === 'retour' &&
+                value.dates_depart.length > 0 &&
+                dateStr < value.dates_depart.map((d) => d.date).sort()[0]
+              const disabled = past || beforeAller
+              const isToday = dateStr === today
+              const dayNum = Number(dateStr.slice(8, 10))
 
-            return (
-              <Pressable
-                key={dateStr}
-                disabled={disabled}
-                onPress={() => toggleDate(dateStr)}
-                style={styles.cell}
-              >
-                <View
-                  style={[
-                    styles.day,
-                    isToday && !isActive && !isOther && styles.dayToday,
-                    isOther && styles.dayOther,
-                    isActive && styles.dayActive,
-                    disabled && styles.dayDisabled,
-                  ]}
+              return (
+                <Pressable
+                  key={dateStr}
+                  disabled={disabled}
+                  onPress={() => toggleDate(dateStr)}
+                  style={styles.cell}
                 >
-                  <Text
+                  <View
                     style={[
-                      styles.dayText,
-                      isOther && styles.dayTextOther,
-                      isActive && styles.dayTextActive,
-                      disabled && styles.dayTextDisabled,
+                      styles.day,
+                      isToday && !isActive && !isOther && styles.dayToday,
+                      isOther && styles.dayOther,
+                      isActive && styles.dayActive,
+                      disabled && styles.dayDisabled,
                     ]}
                   >
-                    {dayNum}
-                  </Text>
-                </View>
-              </Pressable>
-            )
-          })}
-        </View>
-
-        <View style={styles.legend}>
-          <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: colors.primary }]} />
-            <Text style={styles.legendText}>{tab === 'depart' ? 'Aller sélectionné' : 'Retour sélectionné'}</Text>
-          </View>
-          <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: colors.primaryMuted }]} />
-            <Text style={styles.legendText}>{tab === 'depart' ? 'Retour' : 'Aller'}</Text>
-          </View>
-        </View>
-
-        {selected.length > 0 ? (
-          <View style={styles.selectedBlock}>
-            <View style={styles.selectedHeader}>
-              <Text style={styles.selectedTitle}>
-                {tab === 'depart' ? 'Allers' : 'Retours'} ({selected.length})
-              </Text>
-              <Pressable onPress={clearCurrent} hitSlop={8}>
-                <Text style={styles.clearText}>Tout effacer</Text>
-              </Pressable>
-            </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              {selected.map((d, i) => (
-                <View
-                  key={`${d.date}-${d.heure_min}-${d.heure_max}-${i}`}
-                  style={styles.selectedChip}
-                >
-                  <Pressable onPress={() => setHoursDay(d.date)} style={{ flex: 1 }}>
-                    <Text style={styles.selectedDate}>{formatDateFr(d.date)}</Text>
-                    <Text style={styles.selectedHours}>
-                      {d.heure_min}–{d.heure_max}
+                    <Text
+                      style={[
+                        styles.dayText,
+                        isOther && styles.dayTextOther,
+                        isActive && styles.dayTextActive,
+                        disabled && styles.dayTextDisabled,
+                      ]}
+                    >
+                      {dayNum}
                     </Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => removeSlot(tab, d)}
-                    hitSlop={8}
-                    style={styles.removeBtn}
-                  >
-                    <Text style={styles.removeText}>×</Text>
-                  </Pressable>
-                </View>
-              ))}
-            </ScrollView>
-            <Text style={styles.hoursHint}>
-              Touche une date pour choisir un ou plusieurs créneaux
-            </Text>
+                  </View>
+                </Pressable>
+              )
+            })}
           </View>
-        ) : (
-          <Text style={styles.hint}>
-            {tab === 'depart'
-              ? 'Tape plusieurs jours si tu es flexible sur l’aller'
-              : 'Tape les jours possibles pour le retour'}
-          </Text>
-        )}
 
-        <Pressable
-          onPress={primaryCta.action}
-          disabled={primaryCta.disabled}
-          style={[styles.confirm, primaryCta.disabled && styles.confirmDisabled, shadow.glow]}
+          <View style={styles.legend}>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, { backgroundColor: colors.primary }]} />
+              <Text style={styles.legendText}>{tab === 'depart' ? 'Aller sélectionné' : 'Retour sélectionné'}</Text>
+            </View>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, { backgroundColor: colors.primaryMuted }]} />
+              <Text style={styles.legendText}>{tab === 'depart' ? 'Retour' : 'Aller'}</Text>
+            </View>
+          </View>
+
+          {selected.length > 0 ? (
+            <View style={styles.selectedBlock}>
+              <View style={styles.selectedHeader}>
+                <Text style={styles.selectedTitle}>
+                  {tab === 'depart' ? 'Allers' : 'Retours'} ({selected.length})
+                </Text>
+                <Pressable onPress={clearCurrent} hitSlop={8}>
+                  <Text style={styles.clearText}>Tout effacer</Text>
+                </Pressable>
+              </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                {selected.map((d, i) => (
+                  <View
+                    key={`${d.date}-${d.heure_min}-${d.heure_max}-${i}`}
+                    style={styles.selectedChip}
+                  >
+                    <Pressable onPress={() => setHoursDay(d.date)} style={{ flex: 1 }}>
+                      <Text style={styles.selectedDate}>{formatDateFr(d.date)}</Text>
+                      <Text style={styles.selectedHours}>
+                        {d.heure_min}–{d.heure_max}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => removeSlot(tab, d)}
+                      hitSlop={8}
+                      style={styles.removeBtn}
+                    >
+                      <Text style={styles.removeText}>×</Text>
+                    </Pressable>
+                  </View>
+                ))}
+              </ScrollView>
+              <Text style={styles.hoursHint}>
+                Touche une date pour choisir un ou plusieurs créneaux
+              </Text>
+            </View>
+          ) : (
+            <Text style={styles.hint}>
+              {tab === 'depart'
+                ? 'Tape plusieurs jours si tu es flexible sur l’aller'
+                : 'Tape les jours possibles pour le retour'}
+            </Text>
+          )}
+        </ScrollView>
+
+        <View
+          style={[
+            styles.footer,
+            { paddingBottom: Math.max(insets.bottom, 12) + 4 },
+          ]}
         >
-          <Text style={styles.confirmText}>{primaryCta.label}</Text>
-        </Pressable>
+          <Pressable
+            onPress={primaryCta.action}
+            disabled={primaryCta.disabled}
+            style={[styles.confirm, primaryCta.disabled && styles.confirmDisabled, shadow.glow]}
+          >
+            <Text style={styles.confirmText}>{primaryCta.label}</Text>
+          </Pressable>
+        </View>
       </View>
 
       <HoursSheet
@@ -374,6 +391,21 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     paddingTop: 10,
     paddingHorizontal: 20,
+  },
+  body: {
+    flex: 1,
+    minHeight: 0,
+  },
+  bodyContent: {
+    paddingBottom: 12,
+  },
+  footer: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.lineStrong,
+    paddingTop: 12,
+    marginHorizontal: -20,
+    paddingHorizontal: 20,
+    backgroundColor: colors.white,
   },
   handle: {
     alignSelf: 'center',
@@ -652,7 +684,6 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   confirm: {
-    marginTop: 'auto',
     backgroundColor: colors.primary,
     borderRadius: 16,
     minHeight: 54,

@@ -20,8 +20,8 @@ const FIXED = TIME_PRESETS.filter((p) => p.id !== 'journee')
 const JOURNEE = TIME_PRESETS.find((p) => p.id === 'journee')!
 
 function presetIdForSlot(slot: DateAvecHoraire): string | null {
-  const min = slot.heure_min || '06:00'
-  const max = slot.heure_max || '12:00'
+  const min = slot.heure_min || JOURNEE.min
+  const max = slot.heure_max || JOURNEE.max
   return FIXED.find((p) => p.min === min && p.max === max)?.id ?? null
 }
 

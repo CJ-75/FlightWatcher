@@ -51,8 +51,8 @@ function matchesPreset(min: string, max: string, pMin: string, pMax: string) {
 }
 
 function presetIdForSlot(slot: DateAvecHoraire): string | null {
-  const min = slot.heure_min || '06:00'
-  const max = slot.heure_max || '12:00'
+  const min = slot.heure_min || JOURNEE.min
+  const max = slot.heure_max || JOURNEE.max
   const hit = FIXED_PRESETS.find((p) => matchesPreset(min, max, p.min, p.max))
   return hit?.id ?? null
 }
@@ -168,9 +168,9 @@ export function HoursSheet({
 }: Props) {
   const insets = useSafeAreaInsets()
   const [customOpen, setCustomOpen] = useState(false)
-  const [draftMin, setDraftMin] = useState('06:00')
-  const [draftMax, setDraftMax] = useState('12:00')
-  const [selectedIds, setSelectedIds] = useState<string[]>(['matin'])
+  const [draftMin, setDraftMin] = useState(JOURNEE.min)
+  const [draftMax, setDraftMax] = useState(JOURNEE.max)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
   const dragY = useRef(new Animated.Value(0)).current
 
   const dismiss = useCallback(() => {
@@ -228,11 +228,19 @@ export function HoursSheet({
       setSelectedIds([])
       setCustomOpen(true)
     } else {
-      setSelectedIds(ids.length ? [...new Set(ids)] : ['matin'])
-      setCustomOpen(false)
-      const first = slots[0]
-      setDraftMin(first?.heure_min || '06:00')
-      setDraftMax(first?.heure_max || '12:00')
+      if (ids.length) {
+        setSelectedIds([...new Set(ids)])
+        setCustomOpen(false)
+        const first = slots[0]
+        setDraftMin(first?.heure_min || JOURNEE.min)
+        setDraftMax(first?.heure_max || JOURNEE.max)
+      } else {
+        // Whole day by default (not « matin » 06–12).
+        setSelectedIds([])
+        setCustomOpen(true)
+        setDraftMin(JOURNEE.min)
+        setDraftMax(JOURNEE.max)
+      }
     }
     dragY.setValue(0)
     // Seed only when the sheet opens for a day — not on every live commit.
@@ -269,9 +277,18 @@ export function HoursSheet({
     if (!day) return
     if (customOpen) {
       setCustomOpen(false)
-      const nextIds = selectedIds.length ? selectedIds : ['matin']
-      setSelectedIds(nextIds)
-      pushCommit(slotsFromPresetIds(day, nextIds))
+      if (selectedIds.length) {
+        setSelectedIds(selectedIds)
+        pushCommit(slotsFromPresetIds(day, selectedIds))
+      } else {
+        setSelectedIds([])
+        setCustomOpen(true)
+        setDraftMin(JOURNEE.min)
+        setDraftMax(JOURNEE.max)
+        pushCommit([
+          { date: day, heure_min: JOURNEE.min, heure_max: JOURNEE.max },
+        ])
+      }
       return
     }
     setCustomOpen(true)

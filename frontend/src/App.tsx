@@ -913,7 +913,7 @@ function Dashboard() {
     dates: DateAvecHoraire[], 
     setDates: (d: DateAvecHoraire[]) => void, 
     dateStr: string,
-    heureMin: string = '00:00',
+    heureMin: string = '06:00',
     heureMax: string = '23:59'
   ) => {
     if (dateStr && !dates.some(d => d.date === dateStr)) {

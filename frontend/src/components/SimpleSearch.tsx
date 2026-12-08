@@ -793,25 +793,31 @@ export function SimpleSearch({
         </motion.div>
       )}
 
-      <motion.button
-        type="button"
-        onClick={handleButtonClick}
-        disabled={isSearching}
-        whileHover={!isButtonDisabled ? { scale: 1.05 } : {}}
-        whileTap={!isButtonDisabled ? { scale: 0.95 } : {}}
-        transition={springConfig}
-        className={`w-full app-btn-primary rounded-full px-4 sm:px-6 md:px-8 py-4 sm:py-5 text-base sm:text-lg md:text-xl font-extrabold min-h-[56px] sm:min-h-[60px] mt-4 sm:mt-6
-          ${isButtonDisabled
-            ? 'opacity-50 cursor-not-allowed hover:scale-100'
-            : ''
-          }`}
+      <div
+        className={`sticky bottom-0 z-30 -mx-1 px-1 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-white via-white to-white/90 ${
+          showFlexibleDates ? 'mt-3' : 'mt-4 sm:mt-6'
+        }`}
       >
-        {isSearching ? (
-          <span>{t('search.inProgress')}</span>
-        ) : (
-          t('search.launch')
-        )}
-      </motion.button>
+        <motion.button
+          type="button"
+          onClick={handleButtonClick}
+          disabled={isSearching}
+          whileHover={!isButtonDisabled ? { scale: 1.05 } : {}}
+          whileTap={!isButtonDisabled ? { scale: 0.95 } : {}}
+          transition={springConfig}
+          className={`w-full app-btn-primary rounded-full px-4 sm:px-6 md:px-8 py-4 sm:py-5 text-base sm:text-lg md:text-xl font-extrabold min-h-[56px] sm:min-h-[60px]
+            ${isButtonDisabled
+              ? 'opacity-50 cursor-not-allowed hover:scale-100'
+              : ''
+            }`}
+        >
+          {isSearching ? (
+            <span>{t('search.inProgress')}</span>
+          ) : (
+            t('search.launch')
+          )}
+        </motion.button>
+      </div>
     </motion.div>
   );
 }
