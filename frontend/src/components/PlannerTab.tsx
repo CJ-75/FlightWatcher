@@ -2410,6 +2410,7 @@ function TripDetailView({
 
   const openEditDates = () => {
     if (!trip) return
+    syncEditFromTrip(trip)
     const withHours = (dates: DateAvecHoraire[]) =>
       dates.map((x) => ({
         ...x,
@@ -2578,6 +2579,8 @@ function TripDetailView({
         await getApiClient().reopenPlannedTripFlight(tripId)
       }
       setShowModalities(false)
+      setShowEditFlexible(false)
+      setDatesPickerMode('draft')
       setFlightDraft(null)
       setWorkspace(null)
       await scan()
@@ -2812,9 +2815,9 @@ function TripDetailView({
       (i) => Boolean(i.id) && String(i.status || '') !== 'skipped',
     )
 
-  // Création → scan immédiat (ne pas attendre le getTrip / isOrganizer)
+  // Création → scan dès que le trip est chargé (sinon setTrip ignore les propositions)
   useEffect(() => {
-    if (!autoScan || autoScanStarted.current) return
+    if (!autoScan || autoScanStarted.current || !trip) return
     if (fromPopSource && popFlightLinkOk === null) return
     if (fromPopSource && popFlightLinkOk === false) {
       autoScanStarted.current = true
@@ -2826,6 +2829,7 @@ function TripDetailView({
     void scan().finally(() => onAutoScanDone?.())
   }, [
     autoScan,
+    trip,
     scan,
     onAutoScanDone,
     fromPopSource,
@@ -3800,7 +3804,11 @@ function TripDetailView({
                     return
                   }
                   if (accepted) openReservation(false)
-                  else void scan()
+                  else if (pending.length > 0 || scanEmpty) {
+                    document
+                      .getElementById('planner-flight-search')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  } else void scan()
                 } else if (id === 'hotel') {
                   if (!wantHotelOpt && fromPopSource) {
                     void enableHotelOpt()
@@ -3834,6 +3842,184 @@ function TripDetailView({
                     : 'inspire'
                 }
               />
+            ) : null}
+            {!scanning && wantFlightOpt && !accepted && !externalFlight ? (
+              <div id="planner-flight-search" className="space-y-4">
+                {pending.length > 0 ? (
+                  <section className="space-y-4">
+                    <div className="flex flex-wrap items-end justify-between gap-2">
+                      <div>
+                        <p className="text-[11px] font-black uppercase tracking-[0.16em] text-muted">
+                          Étape 1 · Vol
+                        </p>
+                        <h3 className="mt-1 font-extrabold text-2xl text-ink tracking-tight">
+                          {t('planner.proposals')} ({visiblePending.length}
+                          {visiblePending.length !== pending.length
+                            ? `/${pending.length}`
+                            : ''}
+                          )
+                        </h3>
+                      </div>
+                      {isOrganizer ? (
+                        <button
+                          type="button"
+                          disabled={scanning}
+                          onClick={() => void scan()}
+                          className="rounded-xl border border-line px-3.5 py-2 text-sm font-bold text-ink hover:bg-slate-50 disabled:opacity-60 min-h-[40px]"
+                        >
+                          {scanning ? t('planner.scanning') : 'Rescanner'}
+                        </button>
+                      ) : null}
+                    </div>
+                    {proposalOrigins.length > 1 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {proposalOrigins.map((code) => {
+                          const active = !originFilter || originFilter.has(code)
+                          return (
+                            <button
+                              key={code}
+                              type="button"
+                              onClick={() => {
+                                setOriginFilter((prev) => {
+                                  const base =
+                                    prev ?? new Set(proposalOrigins)
+                                  const next = new Set(base)
+                                  if (next.has(code)) {
+                                    if (next.size <= 1) return next
+                                    next.delete(code)
+                                  } else {
+                                    next.add(code)
+                                  }
+                                  if (next.size === proposalOrigins.length)
+                                    return null
+                                  return next
+                                })
+                              }}
+                              className={`px-3 py-1.5 rounded-xl text-sm font-bold border min-h-[36px] ${
+                                active
+                                  ? 'bg-primary-500 text-white border-primary-500'
+                                  : 'bg-white text-slate-600 border-slate-200'
+                              }`}
+                            >
+                              {code}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    ) : null}
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                      {visiblePending.map((p) => (
+                        <ProposalCard
+                          key={p.id}
+                          proposal={p}
+                          passengers={pax}
+                          isOrganizer={!!isOrganizer}
+                          busy={acting === p.id}
+                          onAccept={() => void accept(p.id)}
+                          onReject={() => void reject(p.id)}
+                          t={t}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                ) : scanEmpty ? (
+                  <div
+                    className={`rounded-[28px] border px-6 py-8 sm:px-8 ${
+                      scanEmpty.reason === 'budget'
+                        ? 'border-amber-200 bg-amber-50'
+                        : 'border-orange-100 bg-white shadow-soft'
+                    }`}
+                  >
+                    <div className="text-center max-w-xl mx-auto">
+                      <p
+                        className={`font-extrabold text-xl ${
+                          scanEmpty.reason === 'budget'
+                            ? 'text-amber-950'
+                            : 'text-slate-900'
+                        }`}
+                      >
+                        {scanEmpty.reason === 'budget'
+                          ? t('planner.scan.emptyBudget', {
+                              budget: scanEmpty.budget,
+                            })
+                          : t('planner.scan.emptyNone')}
+                      </p>
+                      {scanEmpty.reason === 'budget' ? (
+                        <p className="text-sm text-amber-900/80 mt-2 leading-relaxed">
+                          {scanEmpty.cheapest
+                            ? t('planner.scan.emptyBudgetHint', {
+                                price: Math.ceil(scanEmpty.cheapest),
+                              })
+                            : t('planner.scan.emptyBudgetNoPrice')}
+                        </p>
+                      ) : null}
+                    </div>
+                    {isOrganizer ? (
+                      <div className="mt-6 space-y-4">
+                        <BudgetSlider
+                          value={editBudget}
+                          onChange={setEditBudget}
+                        />
+                        {suggestedBudget &&
+                        suggestedBudget > scanEmpty.budget ? (
+                          <button
+                            type="button"
+                            onClick={() => setEditBudget(suggestedBudget)}
+                            className="text-xs font-bold px-3 py-1.5 rounded-full border border-orange-300 bg-white text-[#E85A28]"
+                          >
+                            {t('planner.scan.useCheapest', {
+                              price: suggestedBudget,
+                            })}
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          disabled={scanning || savingCriteria}
+                          onClick={() => void updateCriteriaAndScan()}
+                          className="w-full app-btn-primary rounded-2xl py-3 disabled:opacity-60"
+                        >
+                          {savingCriteria || scanning
+                            ? t('planner.scanning')
+                            : t('planner.scan.updateAndScan')}
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : (
+                  <section className="rounded-[28px] border border-line bg-white p-6 sm:p-8 shadow-soft">
+                    <p className="text-[11px] font-black uppercase tracking-[0.16em] text-muted mb-2">
+                      Étape 1
+                    </p>
+                    <h3 className="font-extrabold text-2xl text-ink tracking-tight">
+                      Trouver un vol
+                    </h3>
+                    <p className="text-base text-muted mt-2 max-w-xl leading-relaxed">
+                      {isOrganizer
+                        ? 'Scanne les prix dans ton budget, puis accepte une proposition.'
+                        : 'L’organisateur scanne et choisit le vol pour tout le monde.'}
+                    </p>
+                    {isOrganizer ? (
+                      <div className="mt-6 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={scanning}
+                          onClick={() => void scan()}
+                          className="app-btn-primary rounded-2xl px-6 py-3 disabled:opacity-60"
+                        >
+                          {scanning ? t('planner.scanning') : t('planner.scan')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={openEditDates}
+                          className="rounded-2xl border border-line px-5 py-3 text-sm font-bold text-ink hover:bg-slate-50"
+                        >
+                          Modifier budget & dates
+                        </button>
+                      </div>
+                    ) : null}
+                  </section>
+                )}
+              </div>
             ) : null}
             {canRelaunch ? (
               <button
@@ -4233,24 +4419,27 @@ function TripDetailView({
               setDatesPickerMode('draft')
             }}
           />
-          <div className="app-dialog-panel app-dialog-xl p-5 sm:p-8">
-            <div className="flex items-center justify-between mb-4">
+          <div className="app-dialog-panel app-dialog-xl p-5 sm:p-8 space-y-5">
+            <div className="flex items-center justify-between gap-3">
               <h4 className="font-extrabold text-lg text-ink">
-                {t('planner.scan.editDates')}
+                {datesPickerMode === 'commit'
+                  ? 'Modifier le voyage'
+                  : t('planner.scan.editDates')}
               </h4>
               <button
                 type="button"
-                disabled={savingCriteria}
+                disabled={savingCriteria || scanning}
                 onClick={() => {
-                  if (datesPickerMode === 'commit') void saveEditedDates()
-                  else {
+                  if (datesPickerMode === 'commit') {
+                    void updateCriteriaAndScan()
+                  } else {
                     setShowEditFlexible(false)
                     setDatesPickerMode('draft')
                   }
                 }}
                 className="font-bold text-primary-600 px-3 py-1.5 rounded-xl hover:bg-primary-50 disabled:opacity-60"
               >
-                {savingCriteria
+                {savingCriteria || scanning
                   ? '…'
                   : datesPickerMode === 'commit'
                     ? 'Enregistrer'
@@ -4269,6 +4458,30 @@ function TripDetailView({
               }}
               formatDateFr={formatDateFr}
             />
+            {datesPickerMode === 'commit' && isOrganizer ? (
+              <div className="space-y-4 border-t border-line pt-5">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wide text-muted mb-2">
+                    Budget max / pers.
+                  </p>
+                  <BudgetSlider value={editBudget} onChange={setEditBudget} />
+                </div>
+                <PassengerStepper
+                  value={editPassengers}
+                  onChange={setEditPassengers}
+                  label="Voyageurs"
+                />
+                <label className="flex items-center gap-2 text-sm font-semibold text-ink">
+                  <input
+                    type="checkbox"
+                    checked={editDirect}
+                    onChange={(e) => setEditDirect(e.target.checked)}
+                    className="rounded border-line"
+                  />
+                  Vols directs uniquement
+                </label>
+              </div>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -5439,22 +5652,27 @@ function TripDetailView({
               setDatesPickerMode('draft')
             }}
           />
-          <div className="app-dialog-panel app-dialog-xl p-5 sm:p-8">
-            <div className="flex items-center justify-between mb-4">
-              <h4 className="font-extrabold text-lg text-ink">{t('planner.scan.editDates')}</h4>
+          <div className="app-dialog-panel app-dialog-xl p-5 sm:p-8 space-y-5">
+            <div className="flex items-center justify-between gap-3 mb-0">
+              <h4 className="font-extrabold text-lg text-ink">
+                {datesPickerMode === 'commit'
+                  ? 'Modifier le voyage'
+                  : t('planner.scan.editDates')}
+              </h4>
               <button
                 type="button"
-                disabled={savingCriteria}
+                disabled={savingCriteria || scanning}
                 onClick={() => {
-                  if (datesPickerMode === 'commit') void saveEditedDates()
-                  else {
+                  if (datesPickerMode === 'commit') {
+                    void updateCriteriaAndScan()
+                  } else {
                     setShowEditFlexible(false)
                     setDatesPickerMode('draft')
                   }
                 }}
                 className="font-bold text-primary-600 px-3 py-1.5 rounded-xl hover:bg-primary-50 disabled:opacity-60"
               >
-                {savingCriteria
+                {savingCriteria || scanning
                   ? '…'
                   : datesPickerMode === 'commit'
                     ? 'Enregistrer'
@@ -5470,6 +5688,30 @@ function TripDetailView({
               }}
               formatDateFr={formatDateFr}
             />
+            {datesPickerMode === 'commit' && isOrganizer ? (
+              <div className="space-y-4 border-t border-line pt-5">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wide text-muted mb-2">
+                    Budget max / pers.
+                  </p>
+                  <BudgetSlider value={editBudget} onChange={setEditBudget} />
+                </div>
+                <PassengerStepper
+                  value={editPassengers}
+                  onChange={setEditPassengers}
+                  label="Voyageurs"
+                />
+                <label className="flex items-center gap-2 text-sm font-semibold text-ink">
+                  <input
+                    type="checkbox"
+                    checked={editDirect}
+                    onChange={(e) => setEditDirect(e.target.checked)}
+                    className="rounded border-line"
+                  />
+                  Vols directs uniquement
+                </label>
+              </div>
+            ) : null}
           </div>
         </div>
       ) : null}

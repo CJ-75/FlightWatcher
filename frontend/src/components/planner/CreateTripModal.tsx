@@ -228,6 +228,8 @@ export function CreateTripModal({
         dates_retour: datesRetour,
         budget_max: budget,
         direct: directOnly,
+        want_flight: true,
+        want_hotel: true,
       })
       onCreated(trip.id)
     } catch (e) {
