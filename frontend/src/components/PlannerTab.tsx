@@ -216,11 +216,11 @@ function PlannerGuestLanding() {
     <div className="relative w-full overflow-x-clip">
       <div
         aria-hidden
-        className="pointer-events-none absolute -top-16 right-0 w-56 h-56 rounded-full bg-[#FF6B35]/15 blur-3xl"
+        className="pointer-events-none absolute top-4 right-[-2rem] w-56 h-56 rounded-full bg-[#FF8C5A]/20 blur-3xl"
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute -bottom-12 left-0 w-48 h-48 rounded-full bg-[#FFB088]/25 blur-3xl"
+        className="pointer-events-none absolute bottom-8 left-[-2rem] w-48 h-48 rounded-full bg-[#FFB088]/25 blur-3xl"
       />
 
       <motion.div

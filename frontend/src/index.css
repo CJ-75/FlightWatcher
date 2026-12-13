@@ -119,16 +119,18 @@
 @layer components {
   /* Shared warm peach canvas + soft orbs (parity with mobile ScreenBackground) */
   .app-shell {
-    @apply relative min-h-screen overflow-x-hidden;
+    @apply relative min-h-screen;
     min-height: 100dvh;
+    /* overflow-x géré sur html/body — ne pas clipper les orbs en haut */
+    overflow: visible;
     /* Pull peach into notch / Dynamic Island */
     margin-top: calc(-1 * env(safe-area-inset-top, 0px));
     padding-top: env(safe-area-inset-top, 0px);
     background: linear-gradient(
       180deg,
       #ffdcc8 0%,
-      #ffdcc8 env(safe-area-inset-top, 0px),
-      #ffe8dc calc(28% + env(safe-area-inset-top, 0px)),
+      #ffdcc8 calc(env(safe-area-inset-top, 0px) + 4.5rem),
+      #ffe8dc calc(32% + env(safe-area-inset-top, 0px)),
       #fff9f5 100%
     );
   }
@@ -202,22 +204,24 @@
     border-radius: 9999px;
     pointer-events: none;
     z-index: 0;
+    filter: blur(48px);
   }
 
+  /* Halo haut-droit : ancré dans la bande pêche (pas de coupe nette) */
   .app-shell::before {
-    top: -60px;
-    right: -40px;
-    width: 200px;
-    height: 200px;
-    background: rgba(255, 107, 53, 0.12);
+    top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
+    right: -3rem;
+    width: 16rem;
+    height: 16rem;
+    background: rgba(255, 140, 90, 0.22);
   }
 
   .app-shell::after {
-    top: 180px;
-    left: -70px;
-    width: 180px;
-    height: 180px;
-    background: rgba(255, 61, 107, 0.08);
+    top: 14rem;
+    left: -5rem;
+    width: 14rem;
+    height: 14rem;
+    background: rgba(255, 176, 136, 0.2);
   }
 
   .app-shell > * {

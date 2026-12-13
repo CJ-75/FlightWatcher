@@ -218,11 +218,11 @@ function InviteLandingInner() {
     <div className="relative min-h-screen overflow-x-clip bg-[#FFF9F5] font-[family-name:Sora,system-ui,sans-serif]">
       <div
         aria-hidden
-        className="pointer-events-none absolute -top-28 -right-20 h-[22rem] w-[22rem] rounded-full bg-[#FF6B35]/18 blur-3xl"
+        className="pointer-events-none absolute top-8 -right-16 h-72 w-72 rounded-full bg-[#FF8C5A]/25 blur-3xl"
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute bottom-0 left-[-6rem] h-72 w-72 rounded-full bg-[#FFB088]/25 blur-3xl"
+        className="pointer-events-none absolute bottom-8 left-[-5rem] h-64 w-64 rounded-full bg-[#FFB088]/30 blur-3xl"
       />
 
       <div className="relative mx-auto max-w-lg px-4 pb-16 pt-6 sm:px-6 sm:pt-8">
