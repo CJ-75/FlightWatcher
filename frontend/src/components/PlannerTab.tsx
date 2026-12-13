@@ -3803,12 +3803,22 @@ function TripDetailView({
                     void enableFlightOpt()
                     return
                   }
-                  if (accepted) openReservation(false)
-                  else if (pending.length > 0 || scanEmpty) {
+                  // Ne jamais ouvrir /trip (hôtel) depuis le picto vol
+                  if (flightBooked || externalFlight) {
+                    openReservations()
+                    return
+                  }
+                  if (accepted) {
+                    void bookSelectedFlight()
+                    return
+                  }
+                  if (pending.length > 0 || scanEmpty) {
                     document
                       .getElementById('planner-flight-search')
                       ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                  } else void scan()
+                    return
+                  }
+                  void scan()
                 } else if (id === 'hotel') {
                   if (!wantHotelOpt && fromPopSource) {
                     void enableHotelOpt()
@@ -4057,16 +4067,112 @@ function TripDetailView({
                   Vol
                 </h3>
                 <SelectedFlightBoardingPass
-                  trip={accepted.trip_data as EnrichedTripResponse}
+                  trip={sanitizeTripAirports(
+                    accepted.trip_data as EnrichedTripResponse,
+                  )}
                   passengers={pax}
                   pricePerPerson={stayParty.flightPp || stayParty.perPerson}
                   priceCaption={partyPriceCaptionFr(pax, { kind: 'flight' })}
+                  bookingStatus={flightBookingStatus || undefined}
                   flightBooked={flightBooked}
                   bookingBusy={flightBookingBusy}
-                  onBook={() => openReservation(false)}
-                  onConfirm={() => undefined}
-                  onDismissAsk={() => undefined}
+                  askBooked={askFlightBooked}
+                  canEditModalities={
+                    isOrganizer && !flightBooked && !hotelBooked
+                  }
+                  showModalities={showModalities}
+                  modalitiesBusy={
+                    reopeningFlight || savingCriteria || scanning
+                  }
+                  onToggleModalities={() => setShowModalities((v) => !v)}
+                  onBook={() => void bookSelectedFlight()}
+                  onConfirm={() => void confirmAirlineFlight()}
+                  onDismissAsk={dismissFlightBookAsk}
                 />
+                {isOrganizer &&
+                !flightBooked &&
+                !hotelBooked &&
+                showModalities ? (
+                  <div className="rounded-3xl border border-line bg-white p-5 sm:p-6 shadow-soft space-y-5">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="rounded-2xl border border-line bg-slate-50/70 px-4 pt-4 pb-2">
+                        <p className="text-xs font-bold uppercase tracking-wide text-muted mb-2">
+                          Dates
+                        </p>
+                        <DatePresets
+                          selected={editPreset}
+                          onChange={onEditPreset}
+                          onFlexibleClick={() => {
+                            setEditPreset('flexible')
+                            setDatesPickerMode('draft')
+                            setShowEditFlexible(true)
+                          }}
+                        />
+                        {editDatesDepart[0] && editDatesRetour[0] ? (
+                          <p className="text-sm text-ink-soft font-medium pb-2 mt-2">
+                            {formatTripDateRangeFr(
+                              editDatesDepart[0].date,
+                              editDatesRetour[editDatesRetour.length - 1].date,
+                            )}
+                          </p>
+                        ) : null}
+                      </div>
+                      <div className="rounded-2xl border border-line bg-slate-50/70 px-4 py-4 space-y-4">
+                        <div>
+                          <p className="text-xs font-bold uppercase tracking-wide text-muted mb-2">
+                            Budget max / pers.
+                          </p>
+                          <BudgetSlider
+                            value={editBudget}
+                            onChange={setEditBudget}
+                          />
+                        </div>
+                        <PassengerStepper
+                          value={editPassengers}
+                          onChange={setEditPassengers}
+                          label="Voyageurs"
+                        />
+                        <label className="flex items-center gap-2 text-sm font-semibold text-ink">
+                          <input
+                            type="checkbox"
+                            checked={editDirect}
+                            onChange={(e) => setEditDirect(e.target.checked)}
+                            className="rounded border-line"
+                          />
+                          Vols directs uniquement
+                        </label>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={scanning || savingCriteria || reopeningFlight}
+                        onClick={() => void updateCriteriaAndScan()}
+                        className="inline-flex items-center rounded-xl bg-primary-500 text-white px-3.5 py-2 text-sm font-bold hover:bg-primary-600 disabled:opacity-60 min-h-[40px]"
+                      >
+                        {savingCriteria || scanning
+                          ? 'Scan…'
+                          : 'Enregistrer et rescanner'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={scanning || savingCriteria || reopeningFlight}
+                        onClick={() => void changeFlightChoice()}
+                        className="inline-flex items-center rounded-xl border border-line px-3.5 py-2 text-sm font-bold text-ink hover:bg-slate-50 disabled:opacity-60 min-h-[40px]"
+                      >
+                        {reopeningFlight ? 'Ouverture…' : 'Choisir un autre vol'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={scanning || savingCriteria || reopeningFlight}
+                        onClick={() => void removeSelectedFlight()}
+                        className="inline-flex items-center rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-sm font-bold text-red-600 hover:bg-red-100 disabled:opacity-60 min-h-[40px]"
+                      >
+                        {reopeningFlight ? 'Suppression…' : 'Supprimer le vol'}
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
               </div>
             ) : null}
             {wantHotelOpt ? (
@@ -4256,8 +4362,11 @@ function TripDetailView({
               items={programmeItems}
               onOpenItem={(item) => {
                 if (item.action === 'scan') void scan()
-                else if (item.action === 'flight') openReservation(false)
-                else if (item.action === 'hotel') openReservation(true)
+                else if (item.action === 'flight') {
+                  if (flightBooked || externalFlight) openReservations()
+                  else if (accepted) void bookSelectedFlight()
+                  else void scan()
+                } else if (item.action === 'hotel') openReservation(true)
                 else if (item.action === 'activity') {
                   if (item.productCode) {
                     window.open(
