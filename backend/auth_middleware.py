@@ -8,7 +8,7 @@ import inspect
 import os
 from functools import wraps
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Optional, get_type_hints
 
 import jwt
 from dotenv import load_dotenv
@@ -47,14 +47,31 @@ def get_user_id_from_token(request: Request) -> Optional[str]:
 def _preserve_fastapi_signature(wrapper: Callable[..., Any], func: Callable[..., Any]) -> None:
     """
     FastAPI binds Body/Query from the callable signature.
-    A bare @wraps + (*args, **kwargs) can make Pydantic models fall through as
-    required query params named ``body`` → 422 \"Field required\".
+
+    With ``from __future__ import annotations``, annotations are strings.
+    FastAPI resolves them via the *endpoint* ``__globals__`` (the wrapper's
+    module) — so Pydantic models from the route module fail to resolve and
+    fall through as required *query* params (422 ``loc: ["query","payload"]``).
+
+    Evaluate type hints in the original function's namespace and bake the
+    real classes into ``__signature__`` / ``__annotations__``.
     """
     try:
-        wrapper.__signature__ = inspect.signature(func)
+        hints = get_type_hints(func)
+    except Exception:
+        hints = dict(getattr(func, "__annotations__", {}) or {})
+
+    try:
+        sig = inspect.signature(func)
+        wrapper.__signature__ = sig.replace(
+            parameters=[
+                p.replace(annotation=hints.get(name, p.annotation))
+                for name, p in sig.parameters.items()
+            ]
+        )
     except (TypeError, ValueError):
         pass
-    wrapper.__annotations__ = dict(getattr(func, "__annotations__", {}))
+    wrapper.__annotations__ = hints
 
 
 def require_auth(func):
