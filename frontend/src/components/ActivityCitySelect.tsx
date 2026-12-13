@@ -332,6 +332,7 @@ export function ActivityCitySelect({ valueSlug, valueLabel, onChange }: Props) {
           ref={menuRef}
           role="listbox"
           aria-label="Villes"
+          data-fw-overlay="activity-city"
           className="fixed z-[200] bg-white border border-gray-300 rounded-lg shadow-xl overflow-y-auto overscroll-contain"
           style={{
             top: menuPos.top,

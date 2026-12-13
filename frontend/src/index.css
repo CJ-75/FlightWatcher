@@ -356,7 +356,11 @@
         rgba(255, 249, 245, 0.9) 45%
       );
       pointer-events: none;
-      transition: bottom 120ms ease-out, opacity 120ms ease-out;
+      transition:
+        bottom 120ms ease-out,
+        opacity 120ms ease-out,
+        transform 120ms ease-out,
+        visibility 120ms ease-out;
     }
 
     .app-tabnav .app-tabbar {
@@ -365,19 +369,6 @@
       /* Pastille intérieure opaque uniquement */
       background: #ffffff;
       box-shadow: 0 12px 32px rgba(26, 18, 14, 0.12);
-    }
-
-    /* Overlay / sheet ouvert → dock ne vole plus les taps ni la saisie */
-    body:has(.app-dialog-root) .app-tabnav,
-    body:has([data-fw-overlay]) .app-tabnav {
-      opacity: 0;
-      pointer-events: none !important;
-      z-index: 0;
-    }
-
-    body:has(.app-dialog-root) .app-tabnav .app-tabbar,
-    body:has([data-fw-overlay]) .app-tabnav .app-tabbar {
-      pointer-events: none !important;
     }
 
     .app-tab {
@@ -610,5 +601,36 @@ select {
 
   .google-signin-text {
     font-size: 16px !important;
+  }
+
+  /*
+   * Overlay ouvert → dock disparait (hors @layer = priorité max).
+   * JS (useHideTabnavOnOverlay) force aussi les styles inline.
+   */
+  html.fw-overlay-open .app-tabnav,
+  html[data-fw-overlay-open] .app-tabnav,
+  body:has(.app-dialog-root) .app-tabnav,
+  body:has([data-fw-overlay]) .app-tabnav,
+  body:has([aria-modal='true']) .app-tabnav,
+  body:has([role='dialog']) .app-tabnav,
+  body:has([role='alertdialog']) .app-tabnav,
+  body:has(.fw-auth-sheet-root) .app-tabnav {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transform: translateY(140%) !important;
+    z-index: 0 !important;
+  }
+
+  html.fw-overlay-open .app-tabnav .app-tabbar,
+  html[data-fw-overlay-open] .app-tabnav .app-tabbar,
+  body:has(.app-dialog-root) .app-tabnav .app-tabbar,
+  body:has([data-fw-overlay]) .app-tabnav .app-tabbar,
+  body:has([aria-modal='true']) .app-tabnav .app-tabbar,
+  body:has([role='dialog']) .app-tabnav .app-tabbar,
+  body:has([role='alertdialog']) .app-tabnav .app-tabbar,
+  body:has(.fw-auth-sheet-root) .app-tabnav .app-tabbar {
+    pointer-events: none !important;
   }
 }

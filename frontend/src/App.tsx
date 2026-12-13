@@ -67,6 +67,7 @@ import {
 import { useAirports } from './hooks/useAirports'
 import { useDestinations } from './hooks/useDestinations'
 import { useTabnavAboveFooter } from './hooks/useTabnavAboveFooter'
+import { useHideTabnavOnOverlay } from './hooks/useHideTabnavOnOverlay'
 import {
   clearFlightReturnAsk,
   clearPendingHotelUpsell,
@@ -1354,6 +1355,7 @@ function Dashboard() {
   }, [revealPostBookFromPending])
 
   useTabnavAboveFooter()
+  useHideTabnavOnOverlay()
 
   const handleAddToPlanner = async (trip: EnrichedTripResponse) => {
     clearPendingHotelUpsell()
@@ -4022,7 +4024,10 @@ function SavedTab({ variant, loading, onLoadSearch, onCheckFavorite, onReloadSea
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 bg-ink/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 sm:p-6"
+          className="fixed inset-0 bg-ink/50 backdrop-blur-sm flex items-center justify-center z-[200] p-4 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          data-fw-overlay="alerts-lightbox"
           onClick={() => {
             setShowLightbox(false)
             setLightboxResults(null)

@@ -227,7 +227,8 @@ export function UserMenu() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onClick={() => setIsOpen(false)}
-                className="fixed inset-0 bg-ink/20 backdrop-blur-sm z-40 sm:bg-transparent sm:backdrop-blur-0"
+                className="fixed inset-0 bg-ink/20 backdrop-blur-sm z-[200] sm:bg-transparent sm:backdrop-blur-0"
+                data-fw-overlay="user-menu"
               />
 
               <motion.div

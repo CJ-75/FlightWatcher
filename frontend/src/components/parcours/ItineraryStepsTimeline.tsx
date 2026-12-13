@@ -86,9 +86,10 @@ function PhotoLightbox({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex flex-col bg-[#0E0A08]/96"
+      className="fixed inset-0 z-[200] flex flex-col bg-[#0E0A08]/96"
       role="dialog"
-      aria-modal
+      aria-modal="true"
+      data-fw-overlay="itinerary-maps"
       aria-label={`Photos — ${title}`}
     >
       <div className="flex items-center gap-3 px-4 py-3">

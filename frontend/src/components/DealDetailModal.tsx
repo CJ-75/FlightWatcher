@@ -467,6 +467,9 @@ export function DealDetailModal({
     <AnimatePresence>
       <motion.div
         className="app-dialog-root"
+        role="dialog"
+        aria-modal="true"
+        data-fw-overlay="deal-detail"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}

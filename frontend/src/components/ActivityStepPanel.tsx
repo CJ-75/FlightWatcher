@@ -1135,7 +1135,12 @@ export function ActivityStepPanel(props: {
       ) : null}
 
       {pickerOpen ? (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-[200] bg-black/40 flex items-end sm:items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          data-fw-overlay="activity-step"
+        >
           <div className="bg-white rounded-2xl max-w-lg w-full max-h-[80vh] overflow-auto p-4 space-y-2">
             <div className="flex justify-between items-center">
               <h3 className="font-bold">Suggestions</h3>
@@ -1179,7 +1184,12 @@ export function ActivityStepPanel(props: {
       ) : null}
 
       {askBooked && pendingBook ? (
-        <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-[210] bg-black/40 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          data-fw-overlay="activity-step-confirm"
+        >
           <div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-3">
             <p className="font-bold">{ACTIVITY_BOOKED_PROMPT_FR(titleOf(pendingBook))}</p>
             <div className="flex gap-2">

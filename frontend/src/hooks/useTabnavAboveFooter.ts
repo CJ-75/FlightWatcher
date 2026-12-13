@@ -14,7 +14,7 @@ export function useTabnavAboveFooter() {
     let raf = 0
     const update = () => {
       raf = 0
-      if (!mq.matches) {
+      if (!mq.matches || document.documentElement.classList.contains('fw-overlay-open')) {
         nav.style.removeProperty('bottom')
         return
       }
