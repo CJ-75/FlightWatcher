@@ -355,7 +355,7 @@
       bottom: 0;
       z-index: 40;
       padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
-      /* Extérieur d’origine — pas de barre pleine ; bottom lift via JS en fin de page */
+      /* Extérieur d’origine — pas de barre pleine ; toujours stick bottom */
       background: linear-gradient(
         180deg,
         transparent 0%,
@@ -363,7 +363,6 @@
       );
       pointer-events: none;
       transition:
-        bottom 120ms ease-out,
         opacity 120ms ease-out,
         transform 120ms ease-out,
         visibility 120ms ease-out;
