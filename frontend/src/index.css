@@ -105,7 +105,8 @@
     min-height: 100vh;
     min-height: 100dvh;
     max-width: 100%;
-    overflow-x: clip;
+    /* Pas de overflow-x ici : clip + visible → coupe aussi le haut des orbs */
+    overflow: visible;
     background: linear-gradient(
       180deg,
       #ffdcc8 0%,
@@ -121,7 +122,7 @@
   .app-shell {
     @apply relative min-h-screen;
     min-height: 100dvh;
-    /* overflow-x géré sur html/body — ne pas clipper les orbs en haut */
+    /* overflow géré sur html/body — laisser les cercles pêche dépasser */
     overflow: visible;
     /* Pull peach into notch / Dynamic Island */
     margin-top: calc(-1 * env(safe-area-inset-top, 0px));
@@ -129,8 +130,8 @@
     background: linear-gradient(
       180deg,
       #ffdcc8 0%,
-      #ffdcc8 calc(env(safe-area-inset-top, 0px) + 4.5rem),
-      #ffe8dc calc(32% + env(safe-area-inset-top, 0px)),
+      #ffdcc8 env(safe-area-inset-top, 0px),
+      #ffe8dc calc(28% + env(safe-area-inset-top, 0px)),
       #fff9f5 100%
     );
   }
@@ -197,6 +198,7 @@
     display: none;
   }
 
+  /* Cercles pêche — même look que mobile ScreenBackground */
   .app-shell::before,
   .app-shell::after {
     content: '';
@@ -204,24 +206,22 @@
     border-radius: 9999px;
     pointer-events: none;
     z-index: 0;
-    filter: blur(48px);
   }
 
-  /* Halo haut-droit : ancré dans la bande pêche (pas de coupe nette) */
   .app-shell::before {
-    top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
-    right: -3rem;
-    width: 16rem;
-    height: 16rem;
-    background: rgba(255, 140, 90, 0.22);
+    top: -60px;
+    right: -40px;
+    width: 200px;
+    height: 200px;
+    background: rgba(255, 107, 53, 0.12);
   }
 
   .app-shell::after {
-    top: 14rem;
-    left: -5rem;
-    width: 14rem;
-    height: 14rem;
-    background: rgba(255, 176, 136, 0.2);
+    top: 180px;
+    left: -70px;
+    width: 180px;
+    height: 180px;
+    background: rgba(255, 61, 107, 0.08);
   }
 
   .app-shell > * {
@@ -359,7 +359,7 @@
       bottom: 0;
       z-index: 40;
       padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
-      /* Extérieur d’origine — pas de barre pleine ; toujours stick bottom */
+      /* Extérieur d’origine — pas de barre pleine ; lift via JS au-dessus du footer */
       background: linear-gradient(
         180deg,
         transparent 0%,
@@ -367,6 +367,7 @@
       );
       pointer-events: none;
       transition:
+        bottom 120ms ease-out,
         opacity 120ms ease-out,
         transform 120ms ease-out,
         visibility 120ms ease-out;

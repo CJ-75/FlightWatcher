@@ -179,16 +179,23 @@ export function ItineraryDetailChrome({
             className="absolute inset-0 h-full w-full object-cover"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
 
-        <div className="relative mx-auto flex min-h-[min(58vh,520px)] w-full max-w-6xl flex-col justify-end px-5 pb-14 pt-24 sm:px-8 lg:px-10 lg:pb-16">
-          <div className="flex max-w-3xl flex-col gap-3">
-            <span className="inline-flex w-fit rounded-full bg-white/18 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-white/95 backdrop-blur-md ring-1 ring-white/25">
+        <div className="relative mx-auto flex min-h-[min(58vh,520px)] w-full max-w-6xl flex-col justify-end px-5 pb-16 pt-24 sm:px-8 sm:pb-14 lg:px-10 lg:pb-16">
+          {/* Mobile: tag → Par Waypop → titre crème (jamais encre sur photo) */}
+          <div
+            className="flex w-full max-w-3xl flex-col items-start gap-2 [text-shadow:0_1px_2px_rgba(0,0,0,.55),0_2px_16px_rgba(0,0,0,.4)] sm:gap-3"
+            style={{ color: '#FFF9F5' }}
+          >
+            <span className="inline-flex w-fit shrink-0 rounded-full bg-white/18 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#FFF9F5] backdrop-blur-md ring-1 ring-white/25">
               {phaseLabel}
             </span>
             {authorName ? (
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/85">
+              <p
+                className="flex w-full items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
+                style={{ color: 'rgba(255,249,245,0.9)' }}
+              >
                 <span>Par {authorName}</span>
                 {authorVerified ? (
                   <svg
@@ -197,6 +204,7 @@ export function ItineraryDetailChrome({
                     viewBox="0 0 22 22"
                     aria-label="Certifié"
                     role="img"
+                    className="shrink-0"
                   >
                     <title>Certifié</title>
                     <circle cx="11" cy="11" r="11" fill="#1D9BF0" />
@@ -209,34 +217,42 @@ export function ItineraryDetailChrome({
               </p>
             ) : null}
             <h1
-              className="max-w-[95%] text-[2.35rem] font-extrabold leading-[1.05] tracking-[-0.02em] drop-shadow sm:text-5xl lg:text-6xl"
+              className="w-full max-w-[95%] text-[1.85rem] font-extrabold leading-[1.08] tracking-[-0.02em] sm:text-5xl lg:text-6xl"
               style={{ color: '#FFF9F5' }}
             >
               {title}
             </h1>
             {subtitle ? (
               <p
-                className="max-w-2xl text-[15px] font-medium leading-snug sm:text-base"
-                style={{ color: 'rgba(255,249,245,0.88)' }}
+                className="w-full max-w-2xl text-[15px] font-medium leading-snug sm:text-base"
+                style={{ color: 'rgba(255,249,245,0.92)' }}
               >
                 {subtitle}
               </p>
             ) : null}
             {chips.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-medium text-white/90">
+              <div
+                className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-medium"
+                style={{ color: 'rgba(255,249,245,0.9)' }}
+              >
                 {chips.map((c, i) => (
                   <span
                     key={`${c}-${i}`}
                     className="inline-flex items-center gap-2"
                   >
-                    {i > 0 ? <span className="text-white/40">·</span> : null}
+                    {i > 0 ? (
+                      <span style={{ color: 'rgba(255,249,245,0.4)' }}>·</span>
+                    ) : null}
                     <span>{c}</span>
                   </span>
                 ))}
               </div>
             ) : null}
             {dateLabel ? (
-              <p className="text-[15px] font-semibold text-white/95">
+              <p
+                className="text-[15px] font-semibold"
+                style={{ color: 'rgba(255,249,245,0.95)' }}
+              >
                 {dateLabel}
               </p>
             ) : null}
@@ -244,7 +260,7 @@ export function ItineraryDetailChrome({
         </div>
       </section>
 
-      <div className="relative z-[1] -mt-8 rounded-t-[32px] bg-white px-5 pb-8 pt-7 shadow-[0_-8px_40px_rgba(20,12,8,0.12)] sm:px-8 lg:-mt-10 lg:rounded-t-[40px] lg:px-10 lg:pb-12 lg:pt-8">
+      <div className="relative z-[1] -mt-6 rounded-t-[32px] bg-white px-5 pb-8 pt-7 shadow-[0_-8px_40px_rgba(20,12,8,0.12)] sm:-mt-8 sm:px-8 lg:-mt-10 lg:rounded-t-[40px] lg:px-10 lg:pb-12 lg:pt-8">
         <div className="mx-auto w-full max-w-3xl lg:max-w-5xl">{children}</div>
       </div>
 
