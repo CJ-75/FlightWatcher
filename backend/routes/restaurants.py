@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Body, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from supabase_deps import get_user_id_from_token
@@ -287,10 +287,10 @@ async def patch_address(request: Request, address_id: str, body: UserPlacePatch)
 
 
 @router.post("/api/restaurants/report")
-async def report_place(request: Request, body: Dict[str, Any]):
+async def report_place(request: Request, payload: Dict[str, Any] = Body(...)):
     sb = _svc(request)
     uid = _uid(request)
-    place_id = body.get("place_id")
+    place_id = payload.get("place_id")
     if not sb or not place_id:
         raise HTTPException(status_code=400, detail="place_id requis")
     try:
@@ -298,8 +298,8 @@ async def report_place(request: Request, body: Dict[str, Any]):
             {
                 "place_id": place_id,
                 "user_id": uid,
-                "reason": body.get("reason") or "closed",
-                "note": (body.get("note") or "")[:500] or None,
+                "reason": payload.get("reason") or "closed",
+                "note": (payload.get("note") or "")[:500] or None,
             }
         ).execute()
         return {"ok": True}

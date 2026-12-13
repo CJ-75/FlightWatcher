@@ -108,11 +108,18 @@ export function createApiClient(options: ApiClientOptions = {}) {
           if (typeof parsed?.detail === 'string') message = parsed.detail
           else if (Array.isArray(parsed?.detail)) {
             message = parsed.detail
-              .map((d) =>
-                typeof d === 'object' && d && 'msg' in d
-                  ? String((d as { msg: unknown }).msg)
-                  : String(d),
-              )
+              .map((d) => {
+                if (typeof d !== 'object' || !d) return String(d)
+                const row = d as { msg?: unknown; loc?: unknown }
+                const msg = row.msg != null ? String(row.msg) : String(d)
+                const loc = Array.isArray(row.loc)
+                  ? row.loc.filter((x) => x !== 'body' && x !== 'query').join('.')
+                  : ''
+                if (loc && /field required/i.test(msg)) {
+                  return `Champ requis: ${loc}`
+                }
+                return loc ? `${msg} (${loc})` : msg
+              })
               .join(', ')
           } else if (
             parsed?.detail &&

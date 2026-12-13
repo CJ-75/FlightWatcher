@@ -1004,7 +1004,7 @@ class MyTripDraftRequest(BaseModel):
 
 @router.post("/api/deals/my-trip")
 @optional_auth
-async def create_my_trip(body: MyTripDraftRequest, request: Request):
+async def create_my_trip(request: Request, payload: MyTripDraftRequest):
     """
     Create anonymous « Mon voyage » draft (booking-oriented).
     Auth optional — claim later to save / invite / pay.
@@ -1016,17 +1016,20 @@ async def create_my_trip(body: MyTripDraftRequest, request: Request):
         from deals.my_trips import create_draft
 
         user_id = get_user_id_from_token(request)
-        payload = body.payload or body.model_dump(exclude={"payload"})
+        data = payload.payload or payload.model_dump(exclude={"payload"})
         draft = create_draft(
             _svc(),
-            payload=payload,
+            payload=data,
             user_id=user_id,
-            deal_key=body.deal_key,
+            deal_key=payload.deal_key,
             source_kind="deal",
         )
         ms = int((time.perf_counter() - t0) * 1000)
         if ms >= 400:
-            print(f"⚠️ create_my_trip SLOW ms={ms} deal_key={body.deal_key or (payload or {}).get('deal_key')}")
+            print(
+                f"⚠️ create_my_trip SLOW ms={ms} deal_key="
+                f"{payload.deal_key or (data or {}).get('deal_key')}"
+            )
         return draft
     except HTTPException:
         raise

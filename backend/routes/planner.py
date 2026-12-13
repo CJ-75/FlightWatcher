@@ -2267,24 +2267,24 @@ async def list_travel_workspaces(request: Request):
 
 @router.post("/api/planner/trips")
 @optional_auth
-async def create_trip(body: CreatePlannedTripRequest, request: Request):
+async def create_trip(request: Request, payload: CreatePlannedTripRequest):
     user_id = _require_user(request)
     supabase = _svc()
 
-    if not body.name.strip():
+    if not payload.name.strip():
         raise HTTPException(status_code=400, detail="Nom du voyage requis")
-    if not body.dates_depart or not body.dates_retour:
+    if not payload.dates_depart or not payload.dates_retour:
         raise HTTPException(status_code=400, detail="Dates aller et retour requises")
 
     today = date.today().isoformat()
-    if not any((d.date or "")[:10] >= today for d in body.dates_depart):
+    if not any((d.date or "")[:10] >= today for d in payload.dates_depart):
         raise HTTPException(
             status_code=400,
             detail="Choisis au moins une date de départ aujourd’hui ou plus tard",
         )
 
-    dep = _normalize_departure(body.departure_airport)
-    arr = _normalize_arrival(body.arrival_airport)
+    dep = _normalize_departure(payload.departure_airport)
+    arr = _normalize_arrival(payload.arrival_airport)
 
     bad = invalid_arrival_codes(dep, arr)
     if bad:
@@ -2296,21 +2296,21 @@ async def create_trip(body: CreatePlannedTripRequest, request: Request):
             ),
         )
 
-    if body.want_flight:
+    if payload.want_flight:
         link_arr = arr or (
             _CITY_SLUG_ARRIVAL.get(
-                str(body.source_city_slug or "").strip().lower(), ""
+                str(payload.source_city_slug or "").strip().lower(), ""
             )
         )
         _require_positive_flight_link(dep, link_arr or "")
 
     # Exact same aller/retour slots (date + heures) → refuse duplicate planner.
-    if body.dates_depart and body.dates_retour:
+    if payload.dates_depart and payload.dates_retour:
         existing = _find_organizer_trip_same_flight_slots(
             supabase,
             user_id,
-            d_out=body.dates_depart[0],
-            d_ret=body.dates_retour[-1],
+            d_out=payload.dates_depart[0],
+            d_ret=payload.dates_retour[-1],
             departure_airport=dep,
             arrival_airport=arr,
         )
@@ -2319,24 +2319,24 @@ async def create_trip(body: CreatePlannedTripRequest, request: Request):
 
     token = secrets.token_hex(16)
     meta: dict = {}
-    if body.want_flight is not None:
-        meta["want_flight"] = bool(body.want_flight)
-    if body.want_hotel is not None:
-        meta["want_hotel"] = bool(body.want_hotel)
-    if body.source_itinerary_id:
-        meta["source_itinerary_id"] = str(body.source_itinerary_id).strip()
-    if body.source_city_slug:
-        meta["source_city_slug"] = str(body.source_city_slug).strip().lower()
+    if payload.want_flight is not None:
+        meta["want_flight"] = bool(payload.want_flight)
+    if payload.want_hotel is not None:
+        meta["want_hotel"] = bool(payload.want_hotel)
+    if payload.source_itinerary_id:
+        meta["source_itinerary_id"] = str(payload.source_itinerary_id).strip()
+    if payload.source_city_slug:
+        meta["source_city_slug"] = str(payload.source_city_slug).strip().lower()
     data = {
         "organizer_id": user_id,
-        "name": body.name.strip(),
+        "name": payload.name.strip(),
         "departure_airport": dep,
         "arrival_airport": arr,
-        "passengers": _clamp_passengers(body.passengers),
-        "direct": bool(body.direct),
-        "dates_depart": [d.model_dump() for d in body.dates_depart],
-        "dates_retour": [d.model_dump() for d in body.dates_retour],
-        "budget_max": int(body.budget_max or 200),
+        "passengers": _clamp_passengers(payload.passengers),
+        "direct": bool(payload.direct),
+        "dates_depart": [d.model_dump() for d in payload.dates_depart],
+        "dates_retour": [d.model_dump() for d in payload.dates_retour],
+        "budget_max": int(payload.budget_max or 200),
         "invite_token": token,
         "status": "planning",
         "updated_at": datetime.utcnow().isoformat(),
@@ -2736,14 +2736,14 @@ def _bg_ensure_execution_draft(trip_id: str, proposal_id: str, user_id: str) -> 
 @router.post("/api/planner/trips/from-flight")
 @optional_auth
 async def create_trip_from_flight(
-    body: CreatePlannedTripFromFlightRequest,
     request: Request,
+    payload: CreatePlannedTripFromFlightRequest,
 ):
     """Search → Planner: create locked trip with this flight already accepted."""
     user_id = _require_user(request)
     supabase = _svc()
 
-    raw = body.trip if isinstance(body.trip, dict) else {}
+    raw = payload.trip if isinstance(payload.trip, dict) else {}
     if not raw:
         raise HTTPException(status_code=400, detail="Vol requis")
 
@@ -2754,14 +2754,14 @@ async def create_trip_from_flight(
         raise HTTPException(status_code=400, detail="Vol aller/retour incomplets")
 
     passengers = _clamp_passengers(
-        body.passengers
-        if body.passengers is not None
+        payload.passengers
+        if payload.passengers is not None
         else (raw.get("passengers") or raw.get("adults") or 1)
     )
     city = _city_label_from_trip(trip_data)
-    name = (body.name or "").strip() or city
+    name = (payload.name or "").strip() or city
 
-    direct_flag = body.direct
+    direct_flag = payload.direct
     if direct_flag is None:
         transfers = trip_data.get("transfers")
         try:
@@ -2843,12 +2843,13 @@ async def create_trip_from_flight(
 @router.post("/api/planner/trips/from-my-trip")
 @optional_auth
 async def create_trip_from_my_trip(
-    body: CreatePlannedTripFromMyTripRequest, request: Request
+    request: Request,
+    payload: CreatePlannedTripFromMyTripRequest,
 ):
     """Séjour → Planner: promote Mon voyage draft (vol + hôtel sélectionné)."""
     user_id = _require_user(request)
     supabase = _svc()
-    token = (body.draft_token or "").strip()
+    token = (payload.draft_token or "").strip()
     if not token:
         raise HTTPException(status_code=400, detail="Brouillon requis")
 
@@ -2909,7 +2910,7 @@ async def create_trip_from_my_trip(
         .strip()
         or _city_label_from_trip(trip_data)
     )
-    name = (body.name or "").strip() or city
+    name = (payload.name or "").strip() or city
     flight = (draft.get("payload") or {}).get("flight") or {}
     direct_flag = flight.get("direct")
     if direct_flag is None:
