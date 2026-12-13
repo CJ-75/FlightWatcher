@@ -4718,20 +4718,51 @@ async def invite_preview(token: str):
         try:
             prof = (
                 supabase.table("user_profiles")
-                .select("full_name,first_name,avatar_url")
+                .select("full_name,first_name,display_name,avatar_url,email")
                 .eq("id", org_id)
                 .limit(1)
                 .execute()
             )
             if prof.data:
                 p = prof.data[0]
-                org_name = (p.get("full_name") or "").strip() or None
+                org_name = (
+                    (p.get("full_name") or "").strip()
+                    or (p.get("display_name") or "").strip()
+                    or None
+                )
                 org_first = (p.get("first_name") or "").strip() or None
                 if not org_first and org_name:
                     org_first = org_name.split()[0]
+                if not org_first:
+                    email = (p.get("email") or "").strip()
+                    if email and "@" in email:
+                        org_first = email.split("@")[0]
+                        org_name = org_name or org_first
                 org_avatar = (p.get("avatar_url") or "").strip() or None
         except Exception:
-            org_name = None
+            pass
+        # Fallback: trip_members row for the organizer
+        if not org_name or not org_first:
+            try:
+                mem = (
+                    supabase.table("trip_members")
+                    .select("display_name,role,user_id")
+                    .eq("trip_id", row["id"])
+                    .eq("user_id", org_id)
+                    .limit(1)
+                    .execute()
+                )
+                if mem.data:
+                    dn = (mem.data[0].get("display_name") or "").strip()
+                    if dn and dn.lower() not in ("organisateur", "organizer"):
+                        org_name = org_name or dn
+                        org_first = org_first or dn.split()[0]
+            except Exception:
+                pass
+        if not org_name:
+            org_name = _profile_display_name(supabase, org_id) or None
+            if org_name and not org_first:
+                org_first = org_name.split()[0]
 
     # City / cover / price / program from accepted trip when present
     city = None
@@ -4742,25 +4773,41 @@ async def invite_preview(token: str):
     if isinstance(accepted_trip, dict):
         flight = accepted_trip.get("flight") or {}
         hotel = accepted_trip.get("hotel") or {}
+        aller = accepted_trip.get("aller") or {}
         city = (
-            flight.get("destination_city")
+            accepted_trip.get("destination_city")
+            or aller.get("destinationFull")
+            or aller.get("destination_city")
+            or flight.get("destination_city")
             or hotel.get("city")
+            or hotel.get("city_name")
             or accepted_trip.get("city")
-            or row.get("arrival_airport")
         )
         cover_url = (
-            hotel.get("image_url")
+            accepted_trip.get("image_url")
+            or hotel.get("image_url")
             or hotel.get("photo_url")
+            or hotel.get("photo")
             or accepted_trip.get("cover_url")
-            or accepted_trip.get("image_url")
+            or flight.get("image_url")
         )
-        total = accepted_trip.get("total_price") or accepted_trip.get("price_per_person")
-        if total is not None:
-            try:
-                price_estimate = float(total)
-                price_status = "estimated"
-            except (TypeError, ValueError):
-                pass
+        for key in (
+            "prix_total",
+            "price_per_person",
+            "prix_par_personne",
+            "total_price",
+            "price",
+        ):
+            raw_price = accepted_trip.get(key)
+            if raw_price is None and isinstance(flight, dict):
+                raw_price = flight.get(key)
+            if raw_price is not None:
+                try:
+                    price_estimate = float(raw_price)
+                    price_status = "estimated"
+                    break
+                except (TypeError, ValueError):
+                    pass
         steps = accepted_trip.get("program") or accepted_trip.get("activities") or []
         if isinstance(steps, list):
             for s in steps[:3]:
@@ -4772,7 +4819,13 @@ async def invite_preview(token: str):
                     program_summary.append(s.strip())
 
     if not city:
-        city = row.get("arrival_airport") or row.get("name")
+        city = row.get("arrival_airport") or None
+    if price_estimate is None and row.get("budget_max") is not None:
+        try:
+            price_estimate = float(row.get("budget_max"))
+            price_status = "unknown"
+        except (TypeError, ValueError):
+            pass
 
     status = (row.get("status") or "open").lower()
     state = "open"
