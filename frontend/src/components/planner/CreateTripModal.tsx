@@ -2,7 +2,9 @@
  * Nouveau voyage — étape 1 Solo/Duo/À plusieurs, puis critères.
  */
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { Airport, DateAvecHoraire } from '../../types'
+import { useOverlayDockLock } from '../../hooks/useHideTabnavOnOverlay'
 import { getApiClient, destinationsToAirports, normalizeDestinations } from '../../utils/apiClient'
 import { loadAirportsOnce } from '../../hooks/useAirports'
 import { useI18n } from '../../contexts/I18nContext'
@@ -43,6 +45,7 @@ export function CreateTripModal({
   onClose: () => void
   onCreated: (id: string) => void
 }) {
+  useOverlayDockLock()
   const { t } = useI18n()
   const initial = useMemo(() => {
     const d = generateDatesFromPreset('next-weekend')
@@ -234,8 +237,15 @@ export function CreateTripModal({
     }
   }
 
-  return (
-    <div className="app-dialog-root items-center">
+  if (typeof document === 'undefined') return null
+
+  return createPortal(
+    <div
+      className="app-dialog-root items-center"
+      role="dialog"
+      aria-modal="true"
+      data-fw-overlay="create-trip"
+    >
       <button type="button" aria-label="Fermer" className="app-dialog-backdrop" onClick={onClose} />
       <div
         className={`app-dialog-panel w-full overflow-hidden flex flex-col ${
@@ -503,7 +513,12 @@ export function CreateTripModal({
         </div>
 
         {showFlexible ? (
-          <div className="app-dialog-root">
+          <div
+            className="app-dialog-root"
+            role="dialog"
+            aria-modal="true"
+            data-fw-overlay="create-trip-flexible"
+          >
             <button
               type="button"
               aria-label="Fermer"
@@ -534,6 +549,7 @@ export function CreateTripModal({
           </div>
         ) : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

@@ -158,7 +158,8 @@
   /* Dialogs web : sheet mobile → panel desktop centré
      z au-dessus du dock (.app-tabnav = 40) pour ne pas bloquer CTA / saisie */
   .app-dialog-root {
-    @apply fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6;
+    /* Au-dessus du dock (40) et hors stacking .app-shell > * (z:1) si portalé sur body */
+    @apply fixed inset-0 z-[500] flex items-end sm:items-center justify-center p-0 sm:p-6;
   }
 
   .app-dialog-backdrop {
@@ -222,6 +223,11 @@
   .app-shell > * {
     position: relative;
     z-index: 1;
+  }
+
+  /* Dock : ne pas rester piégé sous/z-conflit avec le contenu (overlays portés sur body) */
+  .app-shell > .app-tabnav {
+    z-index: 40;
   }
 
   .app-kicker {

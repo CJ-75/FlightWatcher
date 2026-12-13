@@ -6,6 +6,9 @@ import { useEffect } from 'react'
  *
  * MutationObserver + direct inline styles so the dock cannot stay clickable
  * even if CSS :has() / layer order fails.
+ *
+ * Note: dialogs rendered inside `.app-shell > *` (z-index: 1) lose to the
+ * dock (z-index: 40). Prefer createPortal(..., document.body) + this hook.
  */
 const OVERLAY_SELECTOR = [
   '.app-dialog-root',
@@ -41,7 +44,7 @@ function applyNavHidden(nav: HTMLElement, hidden: boolean) {
   }
 }
 
-function syncOverlayClass() {
+export function syncOverlayClass() {
   const open = Boolean(document.querySelector(OVERLAY_SELECTOR))
   document.documentElement.classList.toggle('fw-overlay-open', open)
   if (open) {
@@ -52,6 +55,23 @@ function syncOverlayClass() {
   document.querySelectorAll('.app-tabnav').forEach((el) => {
     applyNavHidden(el as HTMLElement, open)
   })
+}
+
+/** Call from overlay mount/unmount (portal-safe). */
+export function notifyOverlayChange() {
+  syncOverlayClass()
+  window.dispatchEvent(new Event('fw:overlay-change'))
+}
+
+/** Lock dock while this component is mounted (e.g. CreateTripModal). */
+export function useOverlayDockLock() {
+  useEffect(() => {
+    notifyOverlayChange()
+    return () => {
+      // next frame so unmount removes the overlay node first
+      requestAnimationFrame(() => notifyOverlayChange())
+    }
+  }, [])
 }
 
 export function useHideTabnavOnOverlay() {

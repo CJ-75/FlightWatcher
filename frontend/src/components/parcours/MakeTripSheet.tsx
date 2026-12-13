@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useOverlayDockLock } from '../../hooks/useHideTabnavOnOverlay'
 import {
   arrivalCodesForCitySlug,
   citySlugDisplayNameFr,
@@ -54,6 +56,7 @@ export function MakeTripSheet({
   onCreated,
   nudge = null,
 }: Props) {
+  useOverlayDockLock()
   const { openAuthSheet } = useAuthSheet()
   const suggested = useMemo(
     () => suggestedParcoursDates(itinerary),
@@ -263,8 +266,15 @@ export function MakeTripSheet({
     if (ret) setInbound(ret)
   }
 
-  return (
-    <div className="app-dialog-root items-end sm:items-center">
+  if (typeof document === 'undefined') return null
+
+  return createPortal(
+    <div
+      className="app-dialog-root items-end sm:items-center"
+      role="dialog"
+      aria-modal="true"
+      data-fw-overlay="make-trip"
+    >
       <button
         type="button"
         aria-label="Fermer"
@@ -425,7 +435,8 @@ export function MakeTripSheet({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
