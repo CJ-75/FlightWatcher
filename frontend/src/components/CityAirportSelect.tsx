@@ -157,19 +157,25 @@ export function CityAirportSelect({
     const vv = window.visualViewport
     const viewH = vv?.height ?? window.innerHeight
     const viewTop = vv?.offsetTop ?? 0
+    const viewLeft = vv?.offsetLeft ?? 0
     const spaceBelow = viewTop + viewH - r.bottom - 12
     const spaceAbove = r.top - viewTop - 12
-    const preferBelow = spaceBelow >= 160 || spaceBelow >= spaceAbove
+    const preferBelow = spaceBelow >= 140 || spaceBelow >= spaceAbove
     const maxHeight = Math.max(
-      140,
-      Math.min(320, preferBelow ? spaceBelow : spaceAbove),
+      120,
+      Math.min(280, preferBelow ? spaceBelow : spaceAbove),
+    )
+    const width = Math.min(r.width, (vv?.width ?? window.innerWidth) - 16)
+    const left = Math.min(
+      Math.max(viewLeft + 8, r.left),
+      viewLeft + (vv?.width ?? window.innerWidth) - width - 8,
     )
     setMenuPos({
       top: preferBelow
         ? r.bottom + gap
         : Math.max(viewTop + 8, r.top - gap - maxHeight),
-      left: r.left,
-      width: r.width,
+      left,
+      width,
       maxHeight,
     })
   }
@@ -246,13 +252,14 @@ export function CityAirportSelect({
           role="listbox"
           aria-label="Villes"
           data-fw-overlay="city-airport"
-          className="fixed z-[220] bg-white border border-gray-300 rounded-lg shadow-xl overflow-y-auto overscroll-contain"
+          className="fixed z-[560] bg-white border border-gray-300 rounded-lg shadow-xl overflow-y-auto overscroll-contain"
           style={{
             top: menuPos.top,
             left: menuPos.left,
             width: menuPos.width,
             maxHeight: menuPos.maxHeight,
           }}
+          onPointerDown={(e) => e.stopPropagation()}
         >
           <div className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-400 border-b border-slate-100 sticky top-0 bg-white flex items-center justify-between gap-2">
             <span>Villes</span>
