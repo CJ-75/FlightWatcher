@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -30,8 +31,32 @@ export function UserMenu() {
   const [signingOut, setSigningOut] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [migrationStatus, setMigrationStatus] = useState<string | null>(null);
+  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+
+  useLayoutEffect(() => {
+    if (!isOpen) {
+      setMenuPos(null);
+      return;
+    }
+    const place = () => {
+      const btn = buttonRef.current;
+      if (!btn) return;
+      const r = btn.getBoundingClientRect();
+      setMenuPos({
+        top: Math.round(r.bottom + 8),
+        right: Math.round(window.innerWidth - r.right),
+      });
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     void checkUser();
@@ -219,26 +244,31 @@ export function UserMenu() {
           </span>
         </button>
 
-        <AnimatePresence>
-          {isOpen && (
-            <>
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setIsOpen(false)}
-                className="fixed inset-0 bg-ink/20 backdrop-blur-sm z-[200] sm:bg-transparent sm:backdrop-blur-0"
-                data-fw-overlay="user-menu"
-              />
+        {typeof document !== 'undefined' &&
+          createPortal(
+            <AnimatePresence>
+              {isOpen && menuPos ? (
+                <>
+                  {/* Catch-clicks only — pas de blur (bloquait tout le menu en z sous le backdrop) */}
+                  <motion.button
+                    type="button"
+                    aria-label="Fermer le menu"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    onClick={() => setIsOpen(false)}
+                    className="fixed inset-0 z-[200] cursor-default bg-transparent"
+                  />
 
-              <motion.div
-                ref={menuRef}
-                initial={{ opacity: 0, y: -8, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -8, scale: 0.96 }}
-                transition={{ type: 'spring', damping: 26, stiffness: 320 }}
-                className="absolute right-0 top-full mt-2 w-72 sm:w-80 z-50 overflow-hidden rounded-3xl border border-line bg-white/95 shadow-lift backdrop-blur-xl"
-              >
+                  <motion.div
+                    ref={menuRef}
+                    initial={{ opacity: 0, y: -8, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -8, scale: 0.96 }}
+                    transition={{ type: 'spring', damping: 26, stiffness: 320 }}
+                    style={{ top: menuPos.top, right: menuPos.right }}
+                    className="fixed z-[210] w-72 sm:w-80 overflow-hidden rounded-3xl border border-line bg-white shadow-lift"
+                  >
                 <div className="bg-primary-50 p-4 border-b border-line">
                   <div className="flex items-center gap-3">
                     <div className="relative shrink-0 w-12 h-12 rounded-full border-2 border-white shadow-soft overflow-hidden bg-white">
@@ -376,9 +406,11 @@ export function UserMenu() {
                   </button>
                 </div>
               </motion.div>
-            </>
+                </>
+              ) : null}
+            </AnimatePresence>,
+            document.body,
           )}
-        </AnimatePresence>
       </div>
     );
   }
