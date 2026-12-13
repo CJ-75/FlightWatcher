@@ -183,12 +183,12 @@ export function ItineraryDetailChrome({
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
 
         <div className="relative mx-auto flex min-h-[min(58vh,520px)] w-full max-w-6xl flex-col justify-end px-5 pb-14 pt-24 sm:px-8 lg:px-10 lg:pb-16">
-          <div className="max-w-3xl space-y-3">
-            <span className="inline-flex rounded-full bg-white/18 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-white/95 backdrop-blur-md ring-1 ring-white/25">
+          <div className="flex max-w-3xl flex-col gap-3">
+            <span className="inline-flex w-fit rounded-full bg-white/18 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-white/95 backdrop-blur-md ring-1 ring-white/25">
               {phaseLabel}
             </span>
             {authorName ? (
-              <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/85">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/85">
                 <span>Par {authorName}</span>
                 {authorVerified ? (
                   <svg
@@ -208,11 +208,17 @@ export function ItineraryDetailChrome({
                 ) : null}
               </p>
             ) : null}
-            <h1 className="max-w-[95%] text-[2.35rem] font-extrabold leading-[1.05] tracking-[-0.02em] text-white drop-shadow sm:text-5xl lg:text-6xl">
+            <h1
+              className="max-w-[95%] text-[2.35rem] font-extrabold leading-[1.05] tracking-[-0.02em] drop-shadow sm:text-5xl lg:text-6xl"
+              style={{ color: '#FFF9F5' }}
+            >
               {title}
             </h1>
             {subtitle ? (
-              <p className="max-w-2xl text-[15px] font-medium leading-snug text-white/88 sm:text-base">
+              <p
+                className="max-w-2xl text-[15px] font-medium leading-snug sm:text-base"
+                style={{ color: 'rgba(255,249,245,0.88)' }}
+              >
                 {subtitle}
               </p>
             ) : null}

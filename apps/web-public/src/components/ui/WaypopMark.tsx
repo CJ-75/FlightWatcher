@@ -41,7 +41,7 @@ export function PopAuthor({
 
   return (
     <p
-      className={`inline-flex flex-wrap items-center gap-1 ${textClassName} ${className}`}
+      className={`flex flex-wrap items-center gap-1 ${textClassName} ${className}`}
     >
       <span>Par {name}</span>
       {isWaypop ? <VerifiedBadge size={14} /> : null}

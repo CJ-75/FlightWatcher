@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic'
 import {
   citySlugDisplayNameFr,
   idealLabelFr,
+  itineraryOccasionPhaseLabel,
   sanitizeUserFacingText,
   type ItineraryItem,
   type PopIndexResult,
@@ -110,6 +111,9 @@ export function PopPageView({
       : (itin.occasions as string[] | undefined) || []
   /** One intention only */
   const idealOne = idealRaw[0] ? idealLabelFr(idealRaw[0]) : null
+  const phaseTag = itineraryOccasionPhaseLabel({
+    occasions: (itin.occasions as string[] | undefined) || [],
+  })
 
   const facts: { label: string; value: string }[] = []
   if (durationLabel) facts.push({ label: 'Durée', value: durationLabel })
@@ -207,16 +211,28 @@ export function PopPageView({
             </nav>
           </div>
 
-          <div className="text-[#FFF9F5] [text-shadow:0_1px_2px_rgba(0,0,0,.55),0_2px_16px_rgba(0,0,0,.4)]">
+          <div
+            className="flex flex-col gap-2 text-[#FFF9F5] [text-shadow:0_1px_2px_rgba(0,0,0,.55),0_2px_16px_rgba(0,0,0,.4)] sm:gap-2.5"
+            style={{ color: '#FFF9F5' }}
+          >
+            <span className="inline-flex w-fit rounded-full bg-white/18 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#FFF9F5] backdrop-blur-md ring-1 ring-white/25">
+              {phaseTag}
+            </span>
             <PopAuthor
               authorKind={itin.author_kind as string | undefined}
               textClassName="text-[11px] font-bold uppercase tracking-brand text-[#FFF9F5]/90"
             />
-            <h1 className="mt-1 max-w-3xl text-[1.35rem] font-extrabold leading-[1.18] tracking-tight text-[#FFF9F5] sm:mt-3 sm:text-4xl lg:text-[2.75rem]">
+            <h1
+              className="max-w-3xl text-[1.35rem] font-extrabold leading-[1.18] tracking-tight sm:text-4xl lg:text-[2.75rem]"
+              style={{ color: '#FFF9F5' }}
+            >
               {h1}
             </h1>
             {promise ? (
-              <p className="mt-1.5 line-clamp-2 max-w-2xl text-sm font-semibold text-[#FFF9F5]/95 sm:mt-2 sm:line-clamp-none">
+              <p
+                className="line-clamp-2 max-w-2xl text-sm font-semibold sm:line-clamp-none"
+                style={{ color: 'rgba(255,249,245,0.95)' }}
+              >
                 {promise}
               </p>
             ) : null}
