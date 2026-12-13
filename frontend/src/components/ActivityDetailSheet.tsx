@@ -128,7 +128,7 @@ export function ActivityDetailSheet({
     detail.inclusions.length > 4 || detail.exclusions.length > 3
 
   return (
-    <div className="app-dialog-root z-[70]">
+    <div className="app-dialog-root">
       <button
         type="button"
         className="app-dialog-backdrop"

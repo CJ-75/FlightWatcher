@@ -34,7 +34,8 @@ export function PostBookLightbox({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-ink/50 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-ink/50 backdrop-blur-[2px]"
+      data-fw-overlay="post-book"
       onClick={onClose}
       role="presentation"
     >

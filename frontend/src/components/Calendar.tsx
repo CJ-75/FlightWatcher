@@ -320,6 +320,7 @@ export function Calendar({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onClick={() => setIsOpen(false)}
+                data-fw-overlay="calendar-backdrop"
                 className="fixed inset-0 bg-black/20 md:bg-transparent z-[9998]"
               />
               
@@ -331,6 +332,7 @@ export function Calendar({
                 exit={{ opacity: 0, scale: 0.95, y: -10 }}
                 transition={springConfig}
                 onClick={(e) => e.stopPropagation()}
+                data-fw-overlay="calendar"
                 style={{
                   position: 'fixed',
                   top: position.top,

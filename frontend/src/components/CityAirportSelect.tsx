@@ -245,7 +245,8 @@ export function CityAirportSelect({
           ref={menuRef}
           role="listbox"
           aria-label="Villes"
-          className="fixed z-[200] bg-white border border-gray-300 rounded-lg shadow-xl overflow-y-auto overscroll-contain"
+          data-fw-overlay="city-airport"
+          className="fixed z-[220] bg-white border border-gray-300 rounded-lg shadow-xl overflow-y-auto overscroll-contain"
           style={{
             top: menuPos.top,
             left: menuPos.left,

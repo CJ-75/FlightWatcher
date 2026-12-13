@@ -119,7 +119,8 @@ export function TimeRangeSelector({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsExpanded(false)}
-              className="hidden md:block fixed inset-0 bg-transparent z-[99]"
+              data-fw-overlay="hours-backdrop"
+              className="fixed inset-0 bg-transparent z-[210] md:z-[99]"
             />
 
             <motion.div
@@ -128,7 +129,8 @@ export function TimeRangeSelector({
               exit={{ opacity: 0, y: -10, scale: 0.95 }}
               transition={springConfig}
               onClick={(e) => e.stopPropagation()}
-              className="absolute z-[100] bottom-full mb-2 left-0 right-0 md:left-auto md:right-0 w-full md:w-[360px] bg-white rounded-2xl shadow-lift border border-line p-3 sm:p-4 space-y-3 sm:space-y-4"
+              data-fw-overlay="hours"
+              className="absolute z-[220] bottom-full mb-2 left-0 right-0 md:left-auto md:right-0 w-full md:w-[360px] bg-white rounded-2xl shadow-lift border border-line p-3 sm:p-4 space-y-3 sm:space-y-4"
             >
               <div className="text-sm font-black text-slate-900 mb-1 flex items-center justify-between gap-2">
                 <div className="flex flex-col items-start gap-0.5">

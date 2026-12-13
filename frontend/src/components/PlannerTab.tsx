@@ -4093,7 +4093,7 @@ function TripDetailView({
         }
       />
       {showRelaunch ? (
-        <div className="app-dialog-root z-[60]">
+        <div className="app-dialog-root">
           <button
             type="button"
             aria-label="Fermer"
@@ -4223,7 +4223,7 @@ function TripDetailView({
         </div>
       ) : null}
       {showEditFlexible ? (
-        <div className="app-dialog-root z-[80]">
+        <div className="app-dialog-root">
           <button
             type="button"
             aria-label="Fermer"
@@ -5293,7 +5293,7 @@ function TripDetailView({
       </section>
 
       {showRelaunch ? (
-        <div className="app-dialog-root z-[60]">
+        <div className="app-dialog-root">
           <button
             type="button"
             aria-label="Fermer"
@@ -5429,7 +5429,7 @@ function TripDetailView({
       ) : null}
 
       {showEditFlexible ? (
-        <div className="app-dialog-root z-[80]">
+        <div className="app-dialog-root">
           <button
             type="button"
             aria-label="Fermer"

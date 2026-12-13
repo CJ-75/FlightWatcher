@@ -263,7 +263,7 @@ export function ActivityPlannerPicker({
   if (!open) return null
 
   return (
-    <div className="app-dialog-root z-[80]">
+    <div className="app-dialog-root">
       <button
         type="button"
         className="app-dialog-backdrop"

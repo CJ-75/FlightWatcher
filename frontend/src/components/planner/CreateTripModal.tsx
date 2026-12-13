@@ -503,7 +503,7 @@ export function CreateTripModal({
         </div>
 
         {showFlexible ? (
-          <div className="app-dialog-root z-[60]">
+          <div className="app-dialog-root">
             <button
               type="button"
               aria-label="Fermer"

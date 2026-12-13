@@ -137,9 +137,10 @@
     }
   }
 
-  /* Dialogs web : sheet mobile → panel desktop centré */
+  /* Dialogs web : sheet mobile → panel desktop centré
+     z au-dessus du dock (.app-tabnav = 40) pour ne pas bloquer CTA / saisie */
   .app-dialog-root {
-    @apply fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6;
+    @apply fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6;
   }
 
   .app-dialog-backdrop {
@@ -337,7 +338,7 @@
         rgba(255, 249, 245, 0.9) 45%
       );
       pointer-events: none;
-      transition: bottom 120ms ease-out;
+      transition: bottom 120ms ease-out, opacity 120ms ease-out;
     }
 
     .app-tabnav .app-tabbar {
@@ -346,6 +347,19 @@
       /* Pastille intérieure opaque uniquement */
       background: #ffffff;
       box-shadow: 0 12px 32px rgba(26, 18, 14, 0.12);
+    }
+
+    /* Overlay / sheet ouvert → dock ne vole plus les taps ni la saisie */
+    body:has(.app-dialog-root) .app-tabnav,
+    body:has([data-fw-overlay]) .app-tabnav {
+      opacity: 0;
+      pointer-events: none !important;
+      z-index: 0;
+    }
+
+    body:has(.app-dialog-root) .app-tabnav .app-tabbar,
+    body:has([data-fw-overlay]) .app-tabnav .app-tabbar {
+      pointer-events: none !important;
     }
 
     .app-tab {
