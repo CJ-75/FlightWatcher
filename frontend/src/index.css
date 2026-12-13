@@ -73,7 +73,8 @@
 
 @layer base {
   html {
-    @apply bg-canvas;
+    /* Top peach — fills iPhone status bar / overscroll (not cream/white) */
+    background-color: #ffdcc8;
     /* Prevent iOS Safari text inflation / “layout trop zoomé” on Pro Max */
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
@@ -91,7 +92,7 @@
     margin: 0;
     font-family: Sora, system-ui, -apple-system, 'Segoe UI', sans-serif;
     color: var(--fw-ink, #1d1b19);
-    background-color: var(--fw-bg-from, #fff9f5);
+    background-color: #ffdcc8;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
@@ -105,6 +106,13 @@
     min-height: 100dvh;
     max-width: 100%;
     overflow-x: clip;
+    background: linear-gradient(
+      180deg,
+      #ffdcc8 0%,
+      #ffe8dc 22%,
+      #fff9f5 55%,
+      #fff9f5 100%
+    );
   }
 }
 
@@ -112,7 +120,17 @@
   /* Shared warm peach canvas + soft orbs (parity with mobile ScreenBackground) */
   .app-shell {
     @apply relative min-h-screen overflow-x-hidden;
-    background: linear-gradient(180deg, #ffdcc8 0%, #ffe8dc 28%, #fff9f5 100%);
+    min-height: 100dvh;
+    /* Pull peach into notch / Dynamic Island */
+    margin-top: calc(-1 * env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+    background: linear-gradient(
+      180deg,
+      #ffdcc8 0%,
+      #ffdcc8 env(safe-area-inset-top, 0px),
+      #ffe8dc calc(28% + env(safe-area-inset-top, 0px)),
+      #fff9f5 100%
+    );
   }
 
   /* Colonnes web : form lisible mobile → largeur desktop */

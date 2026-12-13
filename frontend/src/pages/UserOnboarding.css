@@ -5,7 +5,15 @@
   min-height: 100vh;
   min-height: 100dvh;
   overflow: hidden;
-  background: linear-gradient(180deg, #ffdcc8 0%, #ffe8dc 28%, #fff9f5 100%);
+  margin-top: calc(-1 * env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+  background: linear-gradient(
+    180deg,
+    #ffdcc8 0%,
+    #ffdcc8 env(safe-area-inset-top, 0px),
+    #ffe8dc calc(28% + env(safe-area-inset-top, 0px)),
+    #fff9f5 100%
+  );
   color: #1d1b19;
 }
 

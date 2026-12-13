@@ -8,6 +8,9 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
+    <!-- Match app-shell top peach — avoids white notch / overscroll on iPhone -->
+    <meta name="theme-color" content="#ffdcc8" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -20,7 +23,7 @@
       content="Trouve des week-ends et séjours vol + hôtel à prix clair depuis Paris et la France. Deals vérifiés, sans pack opaque."
     />
   </head>
-  <body class="bg-canvas text-ink antialiased">
+  <body class="text-ink antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
