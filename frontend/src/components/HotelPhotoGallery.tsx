@@ -216,6 +216,16 @@ export function HotelPhotoGallery({
     el?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
   }, [lightbox])
 
+  /** After API gallery replaces the seed, re-snap so horizontal swipe stays usable. */
+  useEffect(() => {
+    const el = mobileScrollerRef.current
+    if (!el || photos.length < 2) return
+    const w = el.clientWidth || 1
+    if (w < 2) return
+    const idx = Math.max(0, Math.min(mobileIdx, photos.length - 1))
+    el.scrollLeft = idx * w
+  }, [photos.length])
+
   const count = photos.length
   const showMosaic = count >= 3
   const mosaicSlots = photos.slice(0, 5)
@@ -275,10 +285,11 @@ export function HotelPhotoGallery({
         >
           <div
             ref={mobileScrollerRef}
-            className="absolute inset-0 flex overflow-x-auto snap-x snap-mandatory scrollbar-none overscroll-x-contain touch-pan-x"
+            className="absolute inset-0 z-0 flex overflow-x-auto snap-x snap-mandatory scrollbar-none overscroll-x-contain"
             style={{
               scrollSnapType: 'x mandatory',
               WebkitOverflowScrolling: 'touch',
+              touchAction: 'pan-x',
             }}
             onScroll={(e) => {
               const el = e.currentTarget
@@ -290,24 +301,31 @@ export function HotelPhotoGallery({
             }}
           >
             {heroSlides.map((p, i) => (
-              <button
+              <div
                 key={`${p.url}-hero-${i}`}
-                type="button"
-                className="relative h-full min-h-[280px] w-full min-w-full shrink-0 grow-0 basis-full snap-center snap-always focus:outline-none"
+                role="button"
+                tabIndex={0}
+                className="relative h-full min-h-[280px] w-full min-w-full shrink-0 grow-0 basis-full snap-center snap-always cursor-pointer select-none focus:outline-none"
                 onClick={() => openAt(i)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    openAt(i)
+                  }
+                }}
               >
                 <img
                   src={p.url}
                   alt={`${alt} ${i + 1}`}
-                  className="absolute inset-0 h-full w-full object-cover"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover"
                   loading={i === 0 ? 'eager' : 'lazy'}
                   draggable={false}
                 />
-              </button>
+              </div>
             ))}
           </div>
 
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#140c08]/95 via-[#1a100c]/55 to-black/20" />
+          <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-[#140c08]/95 via-[#1a100c]/55 to-black/20" />
 
           {heroSlides.length > 1 ? (
             <>
@@ -364,7 +382,8 @@ export function HotelPhotoGallery({
           ) : null}
 
           {overlay ? (
-            <div className="relative z-[1] mt-auto flex h-full min-h-[280px] w-full flex-col justify-end p-6 sm:p-7 pointer-events-none [&_button]:pointer-events-auto [&_a]:pointer-events-auto">
+            /* Bottom-anchored only — full-height overlay ate swipe gestures on loaded galleries */
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] flex w-full flex-col justify-end p-6 sm:p-7 [&_button]:pointer-events-auto [&_a]:pointer-events-auto">
               {overlay}
             </div>
           ) : bottomLeft ? (
@@ -380,8 +399,12 @@ export function HotelPhotoGallery({
       <div className={`relative sm:hidden ${embedded ? 'rounded-xl overflow-hidden' : ''}`}>
         <div
           ref={mobileScrollerRef}
-          className="flex w-full overflow-x-auto snap-x snap-mandatory scrollbar-none overscroll-x-contain touch-pan-x"
-          style={{ scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch' }}
+          className="flex w-full overflow-x-auto snap-x snap-mandatory scrollbar-none overscroll-x-contain"
+          style={{
+            scrollSnapType: 'x mandatory',
+            WebkitOverflowScrolling: 'touch',
+            touchAction: 'pan-x',
+          }}
           onScroll={(e) => {
             const el = e.currentTarget
             const w = el.clientWidth || 1
@@ -390,10 +413,11 @@ export function HotelPhotoGallery({
           }}
         >
           {mobileSlides.map((p, i) => (
-            <button
+            <div
               key={`${p.url}-${i}`}
-              type="button"
-              className={`relative shrink-0 grow-0 basis-full min-w-full w-full snap-center snap-always focus:outline-none ${
+              role="button"
+              tabIndex={0}
+              className={`relative shrink-0 grow-0 basis-full min-w-full w-full snap-center snap-always cursor-pointer select-none focus:outline-none ${
                 compact
                   ? 'aspect-[16/9] max-h-[180px]'
                   : embedded
@@ -401,15 +425,21 @@ export function HotelPhotoGallery({
                     : 'aspect-[5/4] max-h-[48vh]'
               }`}
               onClick={() => openAt(i)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  openAt(i)
+                }
+              }}
             >
               <img
                 src={p.url}
                 alt={`${alt} ${i + 1}`}
-                className="absolute inset-0 w-full h-full object-cover"
+                className="pointer-events-none absolute inset-0 w-full h-full object-cover"
                 loading={i === 0 ? 'eager' : 'lazy'}
                 draggable={false}
               />
-            </button>
+            </div>
           ))}
         </div>
 
