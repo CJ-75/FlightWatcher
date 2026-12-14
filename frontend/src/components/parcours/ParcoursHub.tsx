@@ -37,7 +37,7 @@ export function ParcoursHub() {
       <div
         role="tablist"
         aria-label="Pops ou séjours"
-        className="mb-5 lg:mb-7 flex w-full gap-5 lg:gap-8 border-b border-line"
+        className="mb-5 lg:mb-7 flex w-full gap-5 lg:gap-8 border-b border-[#E8CDB8]/80"
       >
         {(
           [
@@ -61,7 +61,7 @@ export function ParcoursHub() {
             >
               {s.label}
               {on ? (
-                <span className="absolute inset-x-0 -bottom-px h-[2.5px] rounded-full bg-ink" />
+                <span className="absolute inset-x-0 -bottom-px h-[2.5px] rounded-full bg-[#FF6B35]" />
               ) : null}
             </Link>
           )
