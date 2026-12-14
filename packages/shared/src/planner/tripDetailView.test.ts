@@ -93,12 +93,13 @@ describe('buildTripDetailView', () => {
       activitiesEnabled: true,
       restaurantsEnabled: true,
     })
+    // Restos stay off until hôtel is done — filtered out of tiles.
     expect(v.steps.map((s) => s.id)).toEqual([
       'flight',
       'hotel',
       'activities',
-      'restaurants',
     ])
-    expect(v.steps.find((s) => s.id === 'flight')?.state).toBe('done')
+    // Vol choisi ≠ réservé — pas encore « Fait » / vert.
+    expect(v.steps.find((s) => s.id === 'flight')?.state).toBe('current')
   })
 })

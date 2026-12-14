@@ -59,14 +59,12 @@ export function buildStayPipeline(opts: {
   /** Organizer chose « Pas de restaurant prévu » */
   restaurantsSkipped?: boolean
 }): StayPipelineStep[] {
-  // Choosing a flight (Planner accept / draft payload) completes Vol in green;
-  // booked_fw / external keep a stronger "Réservé" / "ailleurs" hint.
+  // Vol vert seulement si vraiment réservé (WayPop ou ailleurs).
+  // « Choisi » (selected_fw) reste en cours — pas encore réservé.
   const flightDone =
-    opts.flight === 'booked_fw' ||
-    opts.flight === 'external' ||
-    opts.flight === 'selected_fw'
-  const flightPartial = false
-  // Hôtel choisi (pas encore payé) = étape verte, comme le vol « Choisi ».
+    opts.flight === 'booked_fw' || opts.flight === 'external'
+  const flightPartial = opts.flight === 'selected_fw'
+  // Hôtel choisi (pas encore payé) = étape verte.
   const hotelDone =
     opts.hotel === 'booked' ||
     opts.hotel === 'external' ||

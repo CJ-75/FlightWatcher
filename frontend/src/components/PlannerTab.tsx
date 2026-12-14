@@ -1605,6 +1605,7 @@ function TripDetailView({
   const autoScanStarted = useRef(false)
   const leftForFlight = useRef(false)
   const leftForFlightAt = useRef(0)
+  const healedFalseExternalRef = useRef<string | null>(null)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -1867,13 +1868,13 @@ function TripDetailView({
   const externalHotel = Boolean(
     draftPayload.hotel_external || draftPayload.external_hotel,
   )
+  // Real WayPop confirmation only — never invent from pipeline/external
+  // (external is its own status; pipeline=booked also covers skip-flight).
   const flightBooked = Boolean(
     flightDraft?.flight_booked_at ||
       draftPayload.flight_booked ||
       draftPayload.flight_booked_at ||
-      (flightBookingStatus && FLIGHT_BOOKED_STATUSES.has(flightBookingStatus)) ||
-      workspace?.pipeline.flight === 'booked' ||
-      externalFlight,
+      (flightBookingStatus && FLIGHT_BOOKED_STATUSES.has(flightBookingStatus)),
   )
   const hotelBooked = Boolean(
     flightDraft?.hotel_booked_at ||
@@ -2692,6 +2693,12 @@ function TripDetailView({
     setSkippingFlight(true)
     setError(null)
     try {
+      // Mark intentional « vol ailleurs » so we don't heal it away on reload.
+      try {
+        await setWantFlags({ want_flight: false })
+      } catch {
+        /* continue — skip still useful */
+      }
       const draft = await getApiClient().skipPlannedTripFlight(tripId)
       setFlightDraft(draft)
       onToast('Vol ailleurs. Compose ton hôtel.')
@@ -2746,6 +2753,43 @@ function TripDetailView({
       setSkippingHotel(false)
     }
   }
+
+  // Heal false skip-flight left by the old hotel CTA (flight_external while
+  // want_flight was still on / unset). Intentional skip sets want_flight=false.
+  useEffect(() => {
+    if (!trip || !flightDraft) return
+    if (healedFalseExternalRef.current === tripId) return
+    const payload = (flightDraft.payload || {}) as Record<string, unknown>
+    if (!payload.flight_external && !payload.external_flight) return
+    const want = (trip.meta as { want_flight?: boolean } | null | undefined)
+      ?.want_flight
+    if (want === false) return
+    healedFalseExternalRef.current = tripId
+    let cancelled = false
+    void (async () => {
+      try {
+        await getApiClient().reopenPlannedTripFlight(tripId)
+      } catch {
+        /* ignore */
+      }
+      if (cancelled) return
+      setFlightDraft((prev) => {
+        if (!prev) return prev
+        const next = { ...(prev.payload || {}) } as Record<string, unknown>
+        delete next.flight_external
+        delete next.external_flight
+        const flight = {
+          ...((next.flight as Record<string, unknown> | undefined) || {}),
+        }
+        delete flight.external
+        next.flight = flight
+        return { ...prev, payload: next }
+      })
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [trip, tripId, flightDraft])
 
   // Pop → Planner : open hotel compose once a draft / accepted vol is ready.
   // Do not burn the flag early — otherwise a premature openReservation no-op
@@ -3469,13 +3513,15 @@ function TripDetailView({
     return formatTripDateRangeFr(out, ret)
   })()
   const flightStepStatus = resolveFlightStepStatus({
-    hasFlightPayload: Boolean(accepted || flightDraft),
-    flightBooked,
+    hasFlightPayload: Boolean(
+      accepted || draftFlight.origin_iata || externalFlight,
+    ),
+    flightBooked: flightBooked && !externalFlight,
     externalFlight,
   })
   const hotelStepStatus = resolveHotelStepStatus({
     hasHotel,
-    hotelBooked,
+    hotelBooked: hotelBooked && !externalHotel,
     externalHotel,
   })
   const airlineForCta = accepted

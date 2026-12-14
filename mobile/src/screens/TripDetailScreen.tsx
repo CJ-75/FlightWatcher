@@ -327,6 +327,7 @@ export function TripDetailScreen() {
   const leftForFlightNeedsAsk = useRef(false)
   /** Prevents double Alert (browser close + focus) for the same return. */
   const flightAskShownRef = useRef(false)
+  const healedFalseExternalRef = useRef<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -1283,14 +1284,13 @@ export function TripDetailScreen() {
     const externalHotel = Boolean(
       payload.hotel_external || payload.external_hotel,
     )
+    // Real WayPop confirmation only — not pipeline/external (skip-flight).
     const flightBooked = Boolean(
       flightDraft?.flight_booked_at ||
         payload.flight_booked ||
         payload.flight_booked_at ||
         status === 'user_confirmed' ||
-        status === 'partner_confirmed' ||
-        workspace?.pipeline.flight === 'booked' ||
-        externalFlight,
+        status === 'partner_confirmed',
     )
     const hotelBooked = Boolean(
       flightDraft?.hotel_booked_at ||
@@ -1530,6 +1530,12 @@ export function TripDetailScreen() {
     }
     setSkippingFlight(true)
     try {
+      // Intentional « vol ailleurs » — want_flight false so load heal won't undo it.
+      try {
+        await setWantFlags({ want_flight: false })
+      } catch {
+        /* continue */
+      }
       const draft = await getApi().skipPlannedTripFlight(tripId)
       const token = String(draft?.draft_token || '').trim()
       if (!token) throw new Error('Brouillon introuvable')
@@ -2223,6 +2229,42 @@ export function TripDetailScreen() {
     navigation.setParams({ autoScan: undefined })
     void scan()
   }, [autoScan, scan, navigation, fromPopSource, popFlightLinkOk])
+
+  // Heal false skip-flight (old hotel CTA) when want_flight isn't explicitly off.
+  useEffect(() => {
+    if (!trip || !flightDraft || useGuestPreview) return
+    if (healedFalseExternalRef.current === tripId) return
+    const payload = (flightDraft.payload || {}) as Record<string, unknown>
+    if (!payload.flight_external && !payload.external_flight) return
+    const want = (trip.meta as { want_flight?: boolean } | null | undefined)
+      ?.want_flight
+    if (want === false) return
+    healedFalseExternalRef.current = tripId
+    let cancelled = false
+    void (async () => {
+      try {
+        await getApi().reopenPlannedTripFlight(tripId)
+      } catch {
+        /* ignore */
+      }
+      if (cancelled) return
+      setFlightDraft((prev) => {
+        if (!prev) return prev
+        const next = { ...(prev.payload || {}) } as Record<string, unknown>
+        delete next.flight_external
+        delete next.external_flight
+        const flight = {
+          ...((next.flight as Record<string, unknown> | undefined) || {}),
+        }
+        delete flight.external
+        next.flight = flight
+        return { ...prev, payload: next }
+      })
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [trip, tripId, flightDraft, useGuestPreview])
 
   const setWantFlags = async (patch: {
     want_flight?: boolean
