@@ -1,8 +1,10 @@
 /**
  * Pages légales publiques — Privacy / CGU / Mentions.
  * Contenu soft-launch ; à faire valider juridiquement avant scale.
+ * Shell fixe : header + footer toujours visibles, scroll au milieu.
  */
 import { Link, useLocation } from 'react-router-dom'
+import { BrandWordmark } from '../components/BrandMark'
 import { SiteFooter } from '../components/SiteFooter'
 
 type DocId = 'privacy' | 'terms' | 'legal'
@@ -143,56 +145,83 @@ function docFromPath(pathname: string): DocId {
   return 'legal'
 }
 
+const LEGAL_TABS = [
+  { id: 'privacy' as const, to: '/privacy', label: 'Confidentialité' },
+  { id: 'terms' as const, to: '/terms', label: 'CGU' },
+  { id: 'legal' as const, to: '/legal', label: 'Mentions' },
+]
+
 export default function Legal() {
   const { pathname } = useLocation()
   const id = docFromPath(pathname)
   const doc = DOCS[id]
 
   return (
-    <div className="wp-footer-stick flex min-h-screen min-h-[100dvh] flex-col bg-[#FFF9F5]">
-      <div className="mx-auto w-full max-w-2xl flex-1 px-4 py-10 sm:py-14">
-        <Link to="/vols" className="text-sm font-bold text-[#E85A28]">
-          ← WayPop
-        </Link>
-        <p className="app-kicker mt-8 mb-2">Légal</p>
-        <h1 className="text-3xl font-extrabold text-ink tracking-tight">{doc.title}</h1>
-        <p className="mt-2 text-sm text-muted">Dernière mise à jour : {doc.updated}</p>
-
-        <nav className="mt-6 flex flex-wrap gap-3 text-sm font-semibold">
+    <div className="flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden bg-[#FFF9F5]">
+      <header className="shrink-0 border-b border-[#E8CDB8]/80 bg-[#FFF9F5]/95 backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <Link
-            to="/privacy"
-            className={id === 'privacy' ? 'text-primary-600' : 'text-muted hover:text-primary-600'}
+            to="/vols"
+            className="inline-flex items-center rounded-xl -ml-1 px-1 py-0.5 transition-opacity hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
+            aria-label="Retour à WayPop"
           >
-            Confidentialité
+            <BrandWordmark size="md" />
           </Link>
-          <Link
-            to="/terms"
-            className={id === 'terms' ? 'text-primary-600' : 'text-muted hover:text-primary-600'}
+          <nav
+            aria-label="Documents légaux"
+            className="flex shrink-0 items-center gap-1 rounded-full border border-[#E8CDB8]/90 bg-white/80 p-1"
           >
-            CGU
-          </Link>
-          <Link
-            to="/legal"
-            className={id === 'legal' ? 'text-primary-600' : 'text-muted hover:text-primary-600'}
-          >
-            Mentions légales
-          </Link>
-        </nav>
-
-        <div className="mt-10 space-y-8">
-          {doc.sections.map((s) => (
-            <section key={s.h} className="space-y-2">
-              <h2 className="text-lg font-extrabold text-ink">{s.h}</h2>
-              {s.p.map((para) => (
-                <p key={para.slice(0, 48)} className="text-sm text-ink-soft leading-relaxed">
-                  {para}
-                </p>
-              ))}
-            </section>
-          ))}
+            {LEGAL_TABS.map((tab) => {
+              const on = id === tab.id
+              return (
+                <Link
+                  key={tab.id}
+                  to={tab.to}
+                  className={`rounded-full px-2.5 py-1.5 text-[11px] font-bold tracking-tight no-underline transition-colors sm:px-3 sm:text-xs ${
+                    on
+                      ? 'bg-[#1A120E] text-white'
+                      : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  {tab.label}
+                </Link>
+              )
+            })}
+          </nav>
         </div>
+      </header>
+
+      <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 sm:py-10">
+          <p className="app-kicker mb-2">Légal</p>
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+            {doc.title}
+          </h1>
+          <p className="mt-2 text-sm text-muted">
+            Dernière mise à jour : {doc.updated}
+          </p>
+
+          <div className="mt-8 space-y-8 pb-4">
+            {doc.sections.map((s) => (
+              <section key={s.h} className="space-y-2">
+                <h2 className="text-lg font-extrabold text-ink">{s.h}</h2>
+                {s.p.map((para) => (
+                  <p
+                    key={para.slice(0, 48)}
+                    className="text-sm leading-relaxed text-ink-soft"
+                  >
+                    {para}
+                  </p>
+                ))}
+              </section>
+            ))}
+          </div>
+        </div>
+      </main>
+
+      <div className="shrink-0 border-t border-[#E8CDB8]/60 bg-[#FFF9F5]">
+        <SiteFooter />
       </div>
-      <SiteFooter />
     </div>
   )
 }
