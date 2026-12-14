@@ -12,6 +12,7 @@ import { BudgetSlider } from '../BudgetSlider'
 import { PassengerStepper } from '../PassengerStepper'
 import { FlexibleDatesSelector } from '../FlexibleDatesSelector'
 import { CityAirportSelect } from '../CityAirportSelect'
+import { CountryFlag } from '../CountryFlag'
 import {
   cityDisplayNameFr,
   encodeAirportCodes,
@@ -387,16 +388,23 @@ export function CreateTripModal({
                     />
                     {selectedCity ? (
                       <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-primary-50 border border-primary-100 px-3 py-2">
-                        <p className="text-sm font-bold text-ink">
-                          {selectedCity.city}
-                          <span className="text-muted font-medium">
-                            {' '}
-                            · {arrivalCodes.join(' · ')}
-                          </span>
-                        </p>
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <CountryFlag
+                            country={selectedCity.country}
+                            className="w-5 h-[13px] shrink-0"
+                            title={selectedCity.country}
+                          />
+                          <p className="text-sm font-bold text-ink truncate">
+                            {selectedCity.city}
+                            <span className="text-muted font-medium">
+                              {' '}
+                              · {arrivalCodes.join(' · ')}
+                            </span>
+                          </p>
+                        </div>
                         <button
                           type="button"
-                          className="text-xs font-bold text-primary-700"
+                          className="text-xs font-bold text-primary-700 shrink-0"
                           onClick={() => selectCity(null)}
                         >
                           Effacer
@@ -404,18 +412,35 @@ export function CreateTripModal({
                       </div>
                     ) : cityQuery.trim() && filteredCities.length > 0 ? (
                       <ul className="mt-2 max-h-48 overflow-y-auto rounded-2xl border border-line bg-white shadow-soft divide-y divide-line">
-                        {filteredCities.map((g) => (
-                          <li key={g.key}>
-                            <button
-                              type="button"
-                              onClick={() => selectCity(g)}
-                              className="w-full text-left px-3.5 py-2.5 hover:bg-primary-50"
-                            >
-                              <span className="font-bold text-ink text-sm">{g.city}</span>
-                              <span className="text-muted text-xs ml-2">{g.country}</span>
-                            </button>
-                          </li>
-                        ))}
+                        {filteredCities.map((g) => {
+                          const n = g.airports?.length ?? 0
+                          return (
+                            <li key={g.key}>
+                              <button
+                                type="button"
+                                onClick={() => selectCity(g)}
+                                className="w-full text-left px-3.5 py-2.5 hover:bg-primary-50 min-h-[52px]"
+                              >
+                                <div className="flex items-center gap-2.5">
+                                  <CountryFlag
+                                    country={g.country}
+                                    className="w-5 h-[13px] shrink-0"
+                                    title={g.country}
+                                  />
+                                  <div className="min-w-0 flex-1">
+                                    <div className="font-bold text-ink text-sm">
+                                      {g.city}
+                                    </div>
+                                    <div className="text-xs text-muted mt-0.5">
+                                      {n > 1 ? `${n} aéroports` : '1 aéroport'}
+                                      {g.country ? ` · ${g.country}` : ''}
+                                    </div>
+                                  </div>
+                                </div>
+                              </button>
+                            </li>
+                          )
+                        })}
                       </ul>
                     ) : null}
                     <p className="text-xs text-muted mt-1.5">
