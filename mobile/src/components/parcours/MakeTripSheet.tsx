@@ -295,7 +295,9 @@ export function MakeTripSheet({
               >
                 <View style={{ flex: 1 }}>
                   <Text style={styles.toggleTitle}>Trouver un vol</Text>
-                  <Text style={styles.toggleHint}>Départ + scan des prix</Text>
+                  {!wantFlight ? (
+                    <Text style={styles.toggleHint}>Activer pour chercher un vol</Text>
+                  ) : null}
                 </View>
                 <View
                   style={[
@@ -318,7 +320,9 @@ export function MakeTripSheet({
             >
               <View style={{ flex: 1 }}>
                 <Text style={styles.toggleTitle}>Trouver un hôtel</Text>
-                <Text style={styles.toggleHint}>Offres près du Pop</Text>
+                {!wantHotel ? (
+                  <Text style={styles.toggleHint}>Activer pour chercher un hôtel</Text>
+                ) : null}
               </View>
               <View
                 style={[styles.switchTrack, wantHotel && styles.switchTrackOn]}
