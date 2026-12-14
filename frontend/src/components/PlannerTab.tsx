@@ -116,6 +116,10 @@ import { CreateTripModal } from './planner/CreateTripModal'
 import { TripDetailPathChrome } from './planner/detail/TripDetailPathChrome'
 import { ProgrammePanel } from './planner/detail/ProgrammePanel'
 import { PathStepsTiles } from './planner/detail/PathStepsTiles'
+import {
+  ProposalCarousel,
+  ProposalCarouselSlide,
+} from './planner/detail/ProposalCarousel'
 import { TripOptInToggles } from './planner/detail/TripOptInToggles'
 import { ItineraryStepsTimeline } from './parcours/ItineraryStepsTimeline'
 import { LaunchPopSheet } from './parcours/LaunchPopSheet'
@@ -4000,24 +4004,26 @@ function TripDetailView({
                         })}
                       </div>
                     ) : null}
-                    <div
-                      className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 ${
-                        scanning ? 'opacity-70 pointer-events-none' : ''
-                      }`}
+                    <ProposalCarousel
+                      count={visiblePending.length}
+                      className={
+                        scanning ? 'opacity-70 pointer-events-none' : undefined
+                      }
                     >
                       {visiblePending.map((p) => (
-                        <ProposalCard
-                          key={p.id}
-                          proposal={p}
-                          passengers={pax}
-                          isOrganizer={!!isOrganizer}
-                          busy={acting === p.id || scanning}
-                          onAccept={() => void accept(p.id)}
-                          onReject={() => void reject(p.id)}
-                          t={t}
-                        />
+                        <ProposalCarouselSlide key={p.id}>
+                          <ProposalCard
+                            proposal={p}
+                            passengers={pax}
+                            isOrganizer={!!isOrganizer}
+                            busy={acting === p.id || scanning}
+                            onAccept={() => void accept(p.id)}
+                            onReject={() => void reject(p.id)}
+                            t={t}
+                          />
+                        </ProposalCarouselSlide>
                       ))}
-                    </div>
+                    </ProposalCarousel>
                     {scanEmpty && !scanning ? (
                       <div
                         className={`rounded-2xl border px-4 py-3 text-sm ${
@@ -5380,24 +5386,26 @@ function TripDetailView({
               </div>
             ) : null}
           </div>
-          <div
-            className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 ${
-              scanning ? 'opacity-70 pointer-events-none' : ''
-            }`}
+          <ProposalCarousel
+            count={visiblePending.length}
+            className={
+              scanning ? 'opacity-70 pointer-events-none' : undefined
+            }
           >
             {visiblePending.map((p) => (
-              <ProposalCard
-                key={p.id}
-                proposal={p}
-                passengers={pax}
-                isOrganizer={!!isOrganizer}
-                busy={acting === p.id || scanning}
-                onAccept={() => void accept(p.id)}
-                onReject={() => void reject(p.id)}
-                t={t}
-              />
+              <ProposalCarouselSlide key={p.id}>
+                <ProposalCard
+                  proposal={p}
+                  passengers={pax}
+                  isOrganizer={!!isOrganizer}
+                  busy={acting === p.id || scanning}
+                  onAccept={() => void accept(p.id)}
+                  onReject={() => void reject(p.id)}
+                  t={t}
+                />
+              </ProposalCarouselSlide>
             ))}
-          </div>
+          </ProposalCarousel>
           {canSkipFlight ? (
             <div className="rounded-3xl border border-line bg-white p-5 shadow-soft flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>

@@ -71,6 +71,7 @@ import { RelaunchDatesSheet } from '../components/RelaunchDatesSheet'
 import { FlexibleDatesModal } from '../components/FlexibleDatesModal'
 import { TripDetailPathChrome } from '../components/tripDetail/TripDetailPathChrome'
 import { PathStepsTiles } from '../components/tripDetail/PathStepsTiles'
+import { ProposalCarousel } from '../components/tripDetail/ProposalCarousel'
 import { TripOptInToggles } from '../components/tripDetail/TripOptInToggles'
 import { ParcoursDayHeader } from '../components/parcours/ParcoursDayHeader'
 import { ParcoursStepBlock } from '../components/parcours/ParcoursStepBlock'
@@ -2805,17 +2806,19 @@ export function TripDetailScreen() {
                       On vérifie les prix…
                     </Text>
                   ) : null}
-                  {pending.map((p) => (
-                    <ProposalBlock
-                      key={p.id}
-                      proposal={p}
-                      passengers={trip.passengers}
-                      isOrganizer={isOrganizer}
-                      busy={acting === p.id || scanning}
-                      onAccept={() => void accept(p.id)}
-                      onReject={() => void reject(p.id)}
-                    />
-                  ))}
+                  <ProposalCarousel count={pending.length}>
+                    {pending.map((p) => (
+                      <ProposalBlock
+                        key={p.id}
+                        proposal={p}
+                        passengers={trip.passengers}
+                        isOrganizer={isOrganizer}
+                        busy={acting === p.id || scanning}
+                        onAccept={() => void accept(p.id)}
+                        onReject={() => void reject(p.id)}
+                      />
+                    ))}
+                  </ProposalCarousel>
                   {scanEmpty && !scanning ? (
                     <View
                       style={[
@@ -4062,17 +4065,19 @@ export function TripDetailScreen() {
               On vérifie les prix…
             </Text>
           ) : null}
-          {pending.map((p) => (
-            <ProposalBlock
-              key={p.id}
-              proposal={p}
-              passengers={trip.passengers}
-              isOrganizer={isOrganizer}
-              busy={acting === p.id || scanning}
-              onAccept={() => void accept(p.id)}
-              onReject={() => void reject(p.id)}
-            />
-          ))}
+          <ProposalCarousel count={pending.length}>
+            {pending.map((p) => (
+              <ProposalBlock
+                key={p.id}
+                proposal={p}
+                passengers={trip.passengers}
+                isOrganizer={isOrganizer}
+                busy={acting === p.id || scanning}
+                onAccept={() => void accept(p.id)}
+                onReject={() => void reject(p.id)}
+              />
+            ))}
+          </ProposalCarousel>
           {reservationFlags.canSkipFlight && !useGuestPreview ? (
             <Pressable
               onPress={() => void skipFlight()}
