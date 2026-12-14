@@ -273,8 +273,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'planner.watch.banner.activeTitle': 'Surveillance en cours',
     'planner.watch.banner.activeBody':
       'On guette les vols sous {budget}€/pers et on prévient tout le monde à la moindre bonne affaire.',
-    'planner.accept': 'Choisir ce vol',
-    'planner.reject': 'Pas pour moi',
+    'planner.accept': 'Ajouter ce vol',
+    'planner.reject': 'Refuser',
     'planner.acceptUnavailable': 'Plus disponible',
     'planner.proposalsChecking': 'On vérifie les prix…',
     'planner.share': 'Partager le séjour',
@@ -861,8 +861,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'planner.watch.banner.activeTitle': 'Price watch is on',
     'planner.watch.banner.activeBody':
       'We’re watching for flights under €{budget}/person and will ping the group on a better deal.',
-    'planner.accept': 'Choose this flight',
-    'planner.reject': 'Not for me',
+    'planner.accept': 'Add this flight',
+    'planner.reject': 'Decline',
     'planner.acceptUnavailable': 'No longer available',
     'planner.proposalsChecking': 'Checking prices…',
     'planner.share': 'Share invite',

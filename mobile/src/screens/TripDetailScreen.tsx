@@ -4641,7 +4641,7 @@ function ProposalBlock({
                 ? '…'
                 : unavailable
                   ? 'Plus disponible'
-                  : 'Choisir ce vol',
+                  : 'Ajouter ce vol',
               onPress: onAccept,
               disabled: busy || unavailable,
             }
@@ -4650,7 +4650,7 @@ function ProposalBlock({
       secondaryAction={
         isOrganizer
           ? {
-              label: 'Pas pour moi',
+              label: 'Refuser',
               onPress: onReject,
               disabled: busy,
             }
