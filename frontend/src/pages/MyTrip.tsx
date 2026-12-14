@@ -33,6 +33,7 @@ import {
 } from '@waypop/shared'
 import { ActivityStepPanel } from '../components/ActivityStepPanel'
 import { ActivitySurfaceBanner } from '../components/ActivitySurfaceBanner'
+import { BrandWordmark } from '../components/BrandMark'
 import { StayCardShell } from '../components/StayCardShell'
 import { getApiClient } from '../utils/apiClient'
 import {
@@ -501,13 +502,13 @@ export default function MyTrip() {
       : from === 'planner'
         ? '/planner'
         : '/sejours'
-  const backLabel = plannerTripId
-    ? `← ${ACTIVITY_BACK_TO_PLANNER_FR}`
+  const backAriaLabel = plannerTripId
+    ? ACTIVITY_BACK_TO_PLANNER_FR
     : from === 'recherche' || from === 'vols'
-      ? '← Vols'
+      ? 'Retour aux vols'
       : from === 'planner'
-        ? `← ${ACTIVITY_BACK_TO_PLANNER_FR}`
-        : '← Séjours'
+        ? ACTIVITY_BACK_TO_PLANNER_FR
+        : 'Retour aux séjours'
 
   const closeCompose = useCallback(() => {
     setComposeOpen(false)
@@ -1569,7 +1570,7 @@ export default function MyTrip() {
     >
       <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
         <div
-          className={`max-w-[1500px] mx-auto h-14 flex items-center justify-between gap-3 ${
+          className={`relative max-w-[1500px] mx-auto h-14 flex items-center ${
             wantsCompose
               ? 'w-full px-3 sm:w-[92%] sm:px-4'
               : 'w-[92%] px-2 sm:px-4'
@@ -1577,12 +1578,29 @@ export default function MyTrip() {
         >
           <Link
             to={backHref}
-            className="text-sm font-bold text-slate-700 hover:text-primary-600 shrink-0 min-h-[44px] inline-flex items-center"
+            aria-label={backAriaLabel}
+            className="relative z-10 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
           >
-            {backLabel}
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden
+            >
+              <path
+                d="M15 5.5 8.5 12 15 18.5"
+                stroke="currentColor"
+                strokeWidth="2.25"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </Link>
-          <span className="text-sm font-extrabold text-ink tracking-tight">WayPop</span>
-          <span className="shrink-0 min-w-[4.5rem]" aria-hidden />
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <BrandWordmark size="sm" />
+          </div>
+          <span className="ml-auto inline-flex h-10 w-10 shrink-0" aria-hidden />
         </div>
       </header>
 
