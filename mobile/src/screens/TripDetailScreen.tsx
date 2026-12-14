@@ -61,6 +61,8 @@ import {
   PLANNER_RELAUNCH_ACTION_FR,
   PLANNER_RELAUNCH_CARD_FR,
   PLANNER_RELAUNCH_KICKER_FR,
+  PLANNER_FLIGHT_EXPIRED_ACTION_FR,
+  PLANNER_FLIGHT_EXPIRED_HINT_FR,
   plannerRelaunchTitleFr,
   type AddTripMemberRequest,
   type EnrichedTripResponse,
@@ -1264,7 +1266,10 @@ export function TripDetailScreen() {
   }
 
   const accepted = (trip?.proposals || []).find((p) => p.status === 'accepted')
-  const pending = (trip?.proposals || []).filter((p) => p.status === 'pending')
+  const pending = (trip?.proposals || []).filter(
+    (p) =>
+      p.status === 'pending' && !isProposalFlightPast(p.trip_data),
+  )
   const pax = Math.max(trip?.passengers || 1, (trip?.members || []).length || 1)
 
   const arrivalCode = parseAirportCodes(trip?.arrival_airport)[0] || ''
@@ -2551,11 +2556,16 @@ export function TripDetailScreen() {
       viewUser?.email?.split('@')[0] ||
       null
     : null
+  const acceptedFlightExpired = Boolean(
+    accepted?.trip_data &&
+      !reservationFlags.externalFlight &&
+      isProposalFlightPast(accepted.trip_data),
+  )
   const canRelaunch = Boolean(
     isOrganizer &&
-      detailPhase === 'past' &&
-      !reservationFlags.flightBooked &&
-      !reservationFlags.hotelBooked,
+      !reservationFlags.hotelBooked &&
+      (detailPhase === 'past' || acceptedFlightExpired) &&
+      (acceptedFlightExpired || !reservationFlags.flightBooked),
   )
 
   const pathView = buildTripDetailView({
@@ -2926,20 +2936,47 @@ export function TripDetailScreen() {
               {accepted?.trip_data &&
               !(reservationFlags.externalFlight && !wantFlightOpt) &&
               wantFlightOpt ? (
-                <MobileBoardingPass
-                  trip={sanitizeTripAirports(
-                    accepted.trip_data as EnrichedTripResponse,
-                  )}
-                  passengers={pax}
-                  pricePerPerson={stayParty.flightPp || stayParty.perPerson}
-                  priceCaption={partyPriceCaptionFr(pax, { kind: 'flight' })}
-                  flightBooked={
-                    reservationFlags.flightBooked &&
-                    !reservationFlags.externalFlight
-                  }
-                  bookingBusy={flightBookingBusy}
-                  onBook={() => void bookSelectedFlight()}
-                />
+                <View style={{ gap: 10 }}>
+                  <MobileBoardingPass
+                    trip={sanitizeTripAirports(
+                      accepted.trip_data as EnrichedTripResponse,
+                    )}
+                    passengers={pax}
+                    pricePerPerson={stayParty.flightPp || stayParty.perPerson}
+                    priceCaption={partyPriceCaptionFr(pax, { kind: 'flight' })}
+                    flightBooked={
+                      reservationFlags.flightBooked &&
+                      !reservationFlags.externalFlight
+                    }
+                    bookingBusy={flightBookingBusy}
+                    onBook={() => void bookSelectedFlight()}
+                  />
+                  {acceptedFlightExpired &&
+                  isOrganizer &&
+                  !reservationFlags.hotelBooked ? (
+                    <View
+                      style={[styles.empty, shadow.soft, styles.emptyBudget]}
+                    >
+                      <Text style={styles.emptyBody}>
+                        {PLANNER_FLIGHT_EXPIRED_HINT_FR}
+                      </Text>
+                      <Pressable
+                        onPress={() => setRelaunchOpen(true)}
+                        disabled={relaunching || scanning}
+                        style={[
+                          styles.emptyCta,
+                          (relaunching || scanning) && { opacity: 0.6 },
+                        ]}
+                      >
+                        <Text style={styles.emptyCtaText}>
+                          {relaunching
+                            ? 'Ouverture…'
+                            : PLANNER_FLIGHT_EXPIRED_ACTION_FR}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  ) : null}
+                </View>
               ) : null}
               {wantHotelOpt &&
               !(reservationFlags.externalHotel && !wantHotelOpt) ? (
@@ -3650,6 +3687,31 @@ export function TripDetailScreen() {
             onToggleModalities={() => setShowModalities((v) => !v)}
             onBook={() => void bookSelectedFlight()}
           />
+          {acceptedFlightExpired && isOrganizer && !reservationFlags.hotelBooked ? (
+            <View
+              style={[
+                styles.empty,
+                shadow.soft,
+                styles.emptyBudget,
+                { marginTop: 10 },
+              ]}
+            >
+              <Text style={styles.emptyBody}>
+                {PLANNER_FLIGHT_EXPIRED_HINT_FR}
+              </Text>
+              <Pressable
+                onPress={() => setRelaunchOpen(true)}
+                disabled={relaunching || scanning}
+                style={[styles.emptyCta, (relaunching || scanning) && { opacity: 0.6 }]}
+              >
+                <Text style={styles.emptyCtaText}>
+                  {relaunching
+                    ? 'Ouverture…'
+                    : PLANNER_FLIGHT_EXPIRED_ACTION_FR}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
           {isOrganizer &&
           !reservationFlags.flightBooked &&
           !reservationFlags.hotelBooked &&
@@ -4636,7 +4698,6 @@ function ProposalBlock({
   onAccept: () => void
   onReject: () => void
 }) {
-  const unavailable = isProposalFlightPast(proposal.trip_data)
   return (
     <DestinationCard
       trip={proposal.trip_data}
@@ -4645,13 +4706,9 @@ function ProposalBlock({
       primaryAction={
         isOrganizer
           ? {
-              label: busy
-                ? '…'
-                : unavailable
-                  ? 'Plus disponible'
-                  : 'Ajouter ce vol',
+              label: busy ? '…' : 'Ajouter ce vol',
               onPress: onAccept,
-              disabled: busy || unavailable,
+              disabled: busy,
             }
           : undefined
       }

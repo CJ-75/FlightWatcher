@@ -76,6 +76,10 @@ export const PLANNER_RELAUNCH_LEAD_FR =
 export const PLANNER_RELAUNCH_CONFIRM_FR = 'C’est parti — chercher des vols'
 export const PLANNER_RELAUNCH_CARD_FR =
   'Les dates sont derrière toi. Choisis-en de nouvelles et on te trouve les meilleurs prix.'
+/** Vol déjà choisi dont la date aller est passée */
+export const PLANNER_FLIGHT_EXPIRED_HINT_FR =
+  'Ces dates sont passées. Mets à jour le vol pour repartir.'
+export const PLANNER_FLIGHT_EXPIRED_ACTION_FR = 'Mettre à jour le vol'
 
 /** Title with destination when available. */
 export function plannerRelaunchTitleFr(city?: string | null): string {

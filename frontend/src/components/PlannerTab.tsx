@@ -89,6 +89,8 @@ import {
   PLANNER_RELAUNCH_CONFIRM_FR,
   PLANNER_RELAUNCH_KICKER_FR,
   PLANNER_RELAUNCH_LEAD_FR,
+  PLANNER_FLIGHT_EXPIRED_ACTION_FR,
+  PLANNER_FLIGHT_EXPIRED_HINT_FR,
   plannerRelaunchTitleFr,
   PLANNER_SHARE_ACTION_FR,
   PLANNER_SHARE_EYEBROW_FR,
@@ -1850,7 +1852,10 @@ function TripDetailView({
   ])
 
   const isOrganizer = trip?.organizer_id === userId
-  const pending = (trip?.proposals || []).filter((p) => p.status === 'pending')
+  const pending = (trip?.proposals || []).filter(
+    (p) =>
+      p.status === 'pending' && !isProposalFlightPast(p.trip_data),
+  )
   const accepted = (trip?.proposals || []).find((p) => p.status === 'accepted')
   const pax = Math.max(trip?.passengers || 1, (trip?.members || []).length || 1)
 
@@ -3539,11 +3544,17 @@ function TripDetailView({
   const detailPhase =
     workspace?.phase ||
     (trip.status === 'locked' ? 'flight_selected' : 'planning')
+  const acceptedFlightExpired = Boolean(
+    accepted?.trip_data &&
+      !externalFlight &&
+      isProposalFlightPast(accepted.trip_data),
+  )
+  // Dates passées (phase past ou vol choisi expiré) → maj vol / nouvelles dates.
   const canRelaunch = Boolean(
     isOrganizer &&
-      detailPhase === 'past' &&
-      !flightBooked &&
-      !hotelBooked,
+      !hotelBooked &&
+      (detailPhase === 'past' || acceptedFlightExpired) &&
+      (acceptedFlightExpired || !flightBooked),
   )
   const relaunchRangeLabel = (() => {
     const out = relaunchDatesDepart[0]?.date
@@ -4209,6 +4220,23 @@ function TripDetailView({
                   onConfirm={() => void confirmAirlineFlight()}
                   onDismissAsk={dismissFlightBookAsk}
                 />
+                {acceptedFlightExpired && isOrganizer && !hotelBooked ? (
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 space-y-3">
+                    <p className="text-sm font-semibold text-amber-950 leading-relaxed">
+                      {PLANNER_FLIGHT_EXPIRED_HINT_FR}
+                    </p>
+                    <button
+                      type="button"
+                      disabled={relaunching || scanning}
+                      onClick={openRelaunch}
+                      className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#FF6B35] px-4 py-2.5 text-sm font-extrabold text-white hover:bg-[#E85A28] disabled:opacity-60 sm:w-auto"
+                    >
+                      {relaunching
+                        ? 'Ouverture…'
+                        : PLANNER_FLIGHT_EXPIRED_ACTION_FR}
+                    </button>
+                  </div>
+                ) : null}
                 {isOrganizer &&
                 !flightBooked &&
                 !hotelBooked &&
@@ -5045,7 +5073,7 @@ function TripDetailView({
           <div className="space-y-3">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:items-stretch">
             {accepted && !externalFlight ? (
-              <div className="min-h-[280px] min-w-0 h-full">
+              <div className="min-h-[280px] min-w-0 h-full space-y-3">
                 <SelectedFlightBoardingPass
                   trip={sanitizeTripAirports(accepted.trip_data)}
                   passengers={pax}
@@ -5063,6 +5091,23 @@ function TripDetailView({
                   onConfirm={() => void confirmAirlineFlight()}
                   onDismissAsk={dismissFlightBookAsk}
                 />
+                {acceptedFlightExpired && isOrganizer && !hotelBooked ? (
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 space-y-3">
+                    <p className="text-sm font-semibold text-amber-950 leading-relaxed">
+                      {PLANNER_FLIGHT_EXPIRED_HINT_FR}
+                    </p>
+                    <button
+                      type="button"
+                      disabled={relaunching || scanning}
+                      onClick={openRelaunch}
+                      className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#FF6B35] px-4 py-2.5 text-sm font-extrabold text-white hover:bg-[#E85A28] disabled:opacity-60"
+                    >
+                      {relaunching
+                        ? 'Ouverture…'
+                        : PLANNER_FLIGHT_EXPIRED_ACTION_FR}
+                    </button>
+                  </div>
+                ) : null}
               </div>
             ) : null}
             {externalHotel ? (
@@ -6420,7 +6465,6 @@ function ProposalCard({
   onReject: () => void
   t: (k: string, vars?: Record<string, string | number>) => string
 }) {
-  const unavailable = isProposalFlightPast(proposal.trip_data)
   return (
     <DestinationCard
       trip={proposal.trip_data}
@@ -6429,11 +6473,9 @@ function ProposalCard({
       primaryAction={
         isOrganizer
           ? {
-              label: unavailable
-                ? t('planner.acceptUnavailable')
-                : t('planner.accept'),
+              label: t('planner.accept'),
               onClick: onAccept,
-              disabled: busy || unavailable,
+              disabled: busy,
             }
           : undefined
       }
