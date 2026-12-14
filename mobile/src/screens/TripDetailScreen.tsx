@@ -1278,19 +1278,30 @@ export function TripDetailScreen() {
         workspace?.flight_booking_status ||
         '',
     )
-    const externalFlight = Boolean(
-      payload.flight_external || payload.external_flight,
+    // Trust flight_external only when want_flight is explicitly false
+    // (Vol ailleurs / opt-out). Otherwise it's leftover bug seed → ignore.
+    const rawExternalFlight = Boolean(
+      payload.flight_external ||
+        payload.external_flight ||
+        flight.external,
     )
+    const wantFlightMeta = (
+      trip?.meta as { want_flight?: boolean } | null | undefined
+    )?.want_flight
+    const externalFlight =
+      rawExternalFlight && wantFlightMeta === false
+    const ignoreExternalSeed = rawExternalFlight && !externalFlight
     const externalHotel = Boolean(
       payload.hotel_external || payload.external_hotel,
     )
     // Real WayPop confirmation only — not pipeline/external (skip-flight).
     const flightBooked = Boolean(
-      flightDraft?.flight_booked_at ||
-        payload.flight_booked ||
-        payload.flight_booked_at ||
-        status === 'user_confirmed' ||
-        status === 'partner_confirmed',
+      !ignoreExternalSeed &&
+        (flightDraft?.flight_booked_at ||
+          payload.flight_booked ||
+          payload.flight_booked_at ||
+          status === 'user_confirmed' ||
+          status === 'partner_confirmed'),
     )
     const hotelBooked = Boolean(
       flightDraft?.hotel_booked_at ||
@@ -1318,6 +1329,8 @@ export function TripDetailScreen() {
     return {
       payload,
       flight,
+      rawExternalFlight,
+      ignoreExternalSeed,
       externalFlight,
       externalHotel,
       flightBooked,
@@ -1326,7 +1339,7 @@ export function TripDetailScreen() {
       canSkipFlight,
       canSkipHotel,
     }
-  }, [flightDraft, workspace])
+  }, [flightDraft, workspace, trip?.meta])
 
   const confirmComplete = () => {
     if (!trip) return
@@ -1368,15 +1381,20 @@ export function TripDetailScreen() {
       payload,
       externalFlight,
       externalHotel,
+      ignoreExternalSeed,
     } = reservationFlags
     const flightStep = resolveFlightStepStatus({
-      hasFlightPayload: Boolean(accepted || flight.origin_iata || externalFlight),
+      hasFlightPayload: Boolean(
+        accepted ||
+          (!ignoreExternalSeed && (flight.origin_iata || flight.booking_url)),
+      ),
       flightBooked: flightBooked && !externalFlight,
       externalFlight,
-      bookingUrl:
-        (flight.booking_url as string | undefined) ||
-        (payload.booking_url as string | undefined) ||
-        null,
+      bookingUrl: ignoreExternalSeed
+        ? null
+        : (flight.booking_url as string | undefined) ||
+          (payload.booking_url as string | undefined) ||
+          null,
     })
     const hotelStep = resolveHotelStepStatus({
       hasHotel,
@@ -2230,15 +2248,16 @@ export function TripDetailScreen() {
     void scan()
   }, [autoScan, scan, navigation, fromPopSource, popFlightLinkOk])
 
-  // Heal false skip-flight (old hotel CTA) when want_flight isn't explicitly off.
+  // Persist-heal false skip-flight flags (UI ignores unless want_flight === false).
   useEffect(() => {
     if (!trip || !flightDraft || useGuestPreview) return
     if (healedFalseExternalRef.current === tripId) return
-    const payload = (flightDraft.payload || {}) as Record<string, unknown>
-    if (!payload.flight_external && !payload.external_flight) return
-    const want = (trip.meta as { want_flight?: boolean } | null | undefined)
-      ?.want_flight
-    if (want === false) return
+    if (
+      !reservationFlags.rawExternalFlight ||
+      reservationFlags.externalFlight
+    ) {
+      return
+    }
     healedFalseExternalRef.current = tripId
     let cancelled = false
     void (async () => {
@@ -2264,7 +2283,14 @@ export function TripDetailScreen() {
     return () => {
       cancelled = true
     }
-  }, [trip, tripId, flightDraft, useGuestPreview])
+  }, [
+    trip,
+    tripId,
+    flightDraft,
+    useGuestPreview,
+    reservationFlags.rawExternalFlight,
+    reservationFlags.externalFlight,
+  ])
 
   const setWantFlags = async (patch: {
     want_flight?: boolean

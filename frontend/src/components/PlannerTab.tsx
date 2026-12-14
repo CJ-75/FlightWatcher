@@ -1862,19 +1862,29 @@ function TripDetailView({
     (draftPayload.flight_booking_status as FlightBookingStatus | undefined) ||
     workspace?.flight_booking_status ||
     null
-  const externalFlight = Boolean(
-    draftPayload.flight_external || draftPayload.external_flight,
+  // Draft may still carry flight_external from the old hotel-CTA bug. Trust it
+  // only when the user explicitly opted out (want_flight === false / Vol ailleurs).
+  const rawExternalFlight = Boolean(
+    draftPayload.flight_external ||
+      draftPayload.external_flight ||
+      draftFlight.external,
   )
+  const wantFlightMeta = (trip?.meta as { want_flight?: boolean } | null | undefined)
+    ?.want_flight
+  const externalFlight = rawExternalFlight && wantFlightMeta === false
+  const ignoreExternalSeed = rawExternalFlight && !externalFlight
   const externalHotel = Boolean(
     draftPayload.hotel_external || draftPayload.external_hotel,
   )
   // Real WayPop confirmation only — never invent from pipeline/external
   // (external is its own status; pipeline=booked also covers skip-flight).
   const flightBooked = Boolean(
-    flightDraft?.flight_booked_at ||
-      draftPayload.flight_booked ||
-      draftPayload.flight_booked_at ||
-      (flightBookingStatus && FLIGHT_BOOKED_STATUSES.has(flightBookingStatus)),
+    !ignoreExternalSeed &&
+      (flightDraft?.flight_booked_at ||
+        draftPayload.flight_booked ||
+        draftPayload.flight_booked_at ||
+        (flightBookingStatus &&
+          FLIGHT_BOOKED_STATUSES.has(flightBookingStatus))),
   )
   const hotelBooked = Boolean(
     flightDraft?.hotel_booked_at ||
@@ -1958,15 +1968,19 @@ function TripDetailView({
 
   const pipelineForUi = useMemo(() => {
     const flight = resolveFlightStepStatus({
+      // Seed drafts from skip-flight/hotel must not count as « Choisi ».
       hasFlightPayload: Boolean(
-        accepted || draftFlight.origin_iata || externalFlight,
+        accepted ||
+          (!ignoreExternalSeed &&
+            (draftFlight.origin_iata || draftFlight.booking_url)),
       ),
       flightBooked: flightBooked && !externalFlight,
       externalFlight,
-      bookingUrl:
-        (draftFlight.booking_url as string | undefined) ||
-        (draftPayload.booking_url as string | undefined) ||
-        null,
+      bookingUrl: ignoreExternalSeed
+        ? null
+        : (draftFlight.booking_url as string | undefined) ||
+          (draftPayload.booking_url as string | undefined) ||
+          null,
     })
     const hotel = resolveHotelStepStatus({
       hasHotel,
@@ -1999,6 +2013,7 @@ function TripDetailView({
     flightBooked,
     hasHotel,
     hotelBooked,
+    ignoreExternalSeed,
     plannerActivitiesEnabled,
   ])
 
@@ -2754,16 +2769,12 @@ function TripDetailView({
     }
   }
 
-  // Heal false skip-flight left by the old hotel CTA (flight_external while
-  // want_flight was still on / unset). Intentional skip sets want_flight=false.
+  // Persist-heal false skip-flight flags (UI already ignores them unless
+  // want_flight === false). Intentional « Vol ailleurs » sets want_flight false.
   useEffect(() => {
     if (!trip || !flightDraft) return
     if (healedFalseExternalRef.current === tripId) return
-    const payload = (flightDraft.payload || {}) as Record<string, unknown>
-    if (!payload.flight_external && !payload.external_flight) return
-    const want = (trip.meta as { want_flight?: boolean } | null | undefined)
-      ?.want_flight
-    if (want === false) return
+    if (!rawExternalFlight || externalFlight) return
     healedFalseExternalRef.current = tripId
     let cancelled = false
     void (async () => {
@@ -2789,7 +2800,7 @@ function TripDetailView({
     return () => {
       cancelled = true
     }
-  }, [trip, tripId, flightDraft])
+  }, [trip, tripId, flightDraft, rawExternalFlight, externalFlight])
 
   // Pop → Planner : open hotel compose once a draft / accepted vol is ready.
   // Do not burn the flag early — otherwise a premature openReservation no-op
@@ -3514,7 +3525,9 @@ function TripDetailView({
   })()
   const flightStepStatus = resolveFlightStepStatus({
     hasFlightPayload: Boolean(
-      accepted || draftFlight.origin_iata || externalFlight,
+      accepted ||
+        (!ignoreExternalSeed &&
+          (draftFlight.origin_iata || draftFlight.booking_url)),
     ),
     flightBooked: flightBooked && !externalFlight,
     externalFlight,
