@@ -250,13 +250,13 @@ export function CreateTripModal({
     >
       <button type="button" aria-label="Fermer" className="app-dialog-backdrop" onClick={onClose} />
       <div
-        className={`app-dialog-panel app-dialog-panel--card w-full overflow-hidden flex flex-col ${
+        className={`app-dialog-panel app-dialog-panel--card w-full overflow-hidden flex flex-col max-h-[min(90dvh,44rem)] ${
           step === 1 ? 'sm:max-w-lg' : 'app-dialog-xl'
         }`}
       >
         <div
-          className={`sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-white/95 backdrop-blur ${
-            step === 1 ? 'px-5 sm:px-6 py-4' : 'px-6 sm:px-8 py-4 sm:py-5'
+          className={`shrink-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-white ${
+            step === 1 ? 'px-5 sm:px-6 py-4' : 'px-5 sm:px-8 py-4 sm:py-5'
           }`}
         >
           <button
@@ -295,8 +295,8 @@ export function CreateTripModal({
         <div
           className={
             step === 1
-              ? 'px-5 sm:px-6 pt-5 pb-6 space-y-5 overflow-y-auto'
-              : 'flex-1 overflow-y-auto px-6 sm:px-8 py-6 space-y-6'
+              ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6 pt-5 pb-5 space-y-5'
+              : 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 sm:px-8 py-5 space-y-6'
           }
         >
           {step === 1 ? (
@@ -460,7 +460,7 @@ export function CreateTripModal({
 
                   <BudgetSlider value={budget} onChange={setBudget} />
 
-                  <div>
+                  <div className="relative z-0">
                     <p className="text-sm font-bold text-ink mb-2">Dates</p>
                     <div className="flex flex-wrap gap-2">
                       {PRESETS.map((p) => (
@@ -468,7 +468,7 @@ export function CreateTripModal({
                           key={p.id}
                           type="button"
                           onClick={() => onPreset(p.id)}
-                          className={`px-3.5 py-2 rounded-xl text-sm font-bold border transition-colors ${
+                          className={`relative z-0 px-3.5 py-2 rounded-xl text-sm font-bold border transition-colors ${
                             preset === p.id
                               ? 'bg-ink text-white border-ink'
                               : 'bg-white text-ink-soft border-line hover:bg-primary-50'
@@ -491,17 +491,6 @@ export function CreateTripModal({
                   </div>
                 </div>
               </div>
-
-              <div className="flex justify-end pt-1 border-t border-line">
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => void submit()}
-                  className="app-btn-primary rounded-2xl py-3.5 px-10 disabled:opacity-60 min-w-[200px] mt-4"
-                >
-                  {saving ? '…' : 'Créer'}
-                </button>
-              </div>
             </>
           )}
 
@@ -511,6 +500,19 @@ export function CreateTripModal({
             </p>
           ) : null}
         </div>
+
+        {step === 2 ? (
+          <div className="relative z-30 shrink-0 border-t border-line bg-white px-5 sm:px-8 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void submit()}
+              className="app-btn-primary relative z-30 mx-auto flex w-full max-w-md items-center justify-center rounded-2xl py-3.5 text-[15px] font-extrabold disabled:opacity-60"
+            >
+              {saving ? '…' : 'Créer'}
+            </button>
+          </div>
+        ) : null}
 
         {showFlexible ? (
           <div
