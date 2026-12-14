@@ -1686,8 +1686,9 @@ function TripDetailView({
     setEditPreset('flexible')
   }, [])
 
-  const load = useCallback(async (opts?: { silent?: boolean }) => {
+  const load = useCallback(async (opts?: { silent?: boolean; force?: boolean }) => {
     const silent = Boolean(opts?.silent)
+    const force = Boolean(opts?.force)
     if (!silent) setError(null)
     try {
       // Paint from hub cache immediately when coming from planner list.
@@ -1697,13 +1698,15 @@ function TripDetailView({
       if (peekedMatch) setWorkspace(peekedMatch)
 
       // Instant chrome from memory/disk/stub — then refresh.
+      // Skip stale early sync when forcing (e.g. post-scan) — it was resetting
+      // the budget slider back to an old cached budget_max.
       const early =
         peekPlannedTrip(tripId) ||
         hydratePlannedTrip(tripId) ||
         (peekedMatch
           ? stubPlannedTripFromWorkspace(tripId, peekedMatch)
           : null)
-      if (early) {
+      if (early && !force) {
         if (early.invite_token) setPlannedTripMemory(early)
         setTrip(early)
         syncEditFromTrip(early)
@@ -1711,7 +1714,7 @@ function TripDetailView({
       }
 
       // First paint: trip only — don't wait for workspaces / draft.
-      const detail = await getPlannedTripCached(tripId)
+      const detail = await getPlannedTripCached(tripId, { force })
       setTrip(detail)
       syncEditFromTrip(detail)
       if (!silent) setLoading(false)
@@ -1873,9 +1876,13 @@ function TripDetailView({
     ?.want_flight
   const externalFlight = rawExternalFlight && wantFlightMeta === false
   const ignoreExternalSeed = rawExternalFlight && !externalFlight
-  const externalHotel = Boolean(
+  const wantHotelMeta = (trip?.meta as { want_hotel?: boolean } | null | undefined)
+    ?.want_hotel
+  const rawExternalHotel = Boolean(
     draftPayload.hotel_external || draftPayload.external_hotel,
   )
+  // Same rule as vol : « ailleurs » only when opt-out is explicit.
+  const externalHotel = rawExternalHotel && wantHotelMeta === false
   // Real WayPop confirmation only — never invent from pipeline/external
   // (external is its own status; pipeline=booked also covers skip-flight).
   const flightBooked = Boolean(
@@ -1886,12 +1893,13 @@ function TripDetailView({
         (flightBookingStatus &&
           FLIGHT_BOOKED_STATUSES.has(flightBookingStatus))),
   )
+  const ignoreHotelExternalSeed = rawExternalHotel && !externalHotel
+  // Real hotel confirmation only — not pipeline / leftover external flags.
   const hotelBooked = Boolean(
-    flightDraft?.hotel_booked_at ||
-      draftPayload.hotel_booked ||
-      draftPayload.hotel_booked_at ||
-      externalHotel ||
-      workspace?.pipeline.hotel === 'booked',
+    !ignoreHotelExternalSeed &&
+      (flightDraft?.hotel_booked_at ||
+        draftPayload.hotel_booked ||
+        draftPayload.hotel_booked_at),
   )
   const hasHotel = Boolean(draftHotel || workspace?.hotel_booking_id)
   const hotelBookingId = String(
@@ -2490,34 +2498,37 @@ function TripDetailView({
         const updated = await getApiClient().updatePlannedTrip(tripId, {
           budget_max: nextBudget,
         })
-        setTrip((prev) =>
-          prev
-            ? {
-                ...prev,
-                ...updated,
-                budget_max: nextBudget,
-                proposals: prev.proposals,
-                members: prev.members,
-              }
-            : prev,
-        )
+        const merged = {
+          ...trip,
+          ...updated,
+          budget_max: nextBudget,
+          proposals: trip.proposals,
+          members: trip.members,
+        }
+        setTrip(merged)
+        setPlannedTripMemory(merged)
         setEditBudget(nextBudget)
       }
 
       const scanRes = await getApiClient().scanPlannedTrip(tripId)
       const proposals = scanRes.proposals || []
-      setTrip((prev) =>
-        prev
-          ? {
-              ...prev,
-              status: 'planning',
-              proposals,
-              proposals_count: proposals.length,
-            }
-          : prev,
-      )
-      // Resync en arrière-plan — ne pas bloquer l’UI (Search parity)
-      void load()
+      setTrip((prev) => {
+        if (!prev) return prev
+        const next = {
+          ...prev,
+          status: 'planning' as const,
+          proposals,
+          proposals_count: proposals.length,
+          budget_max: scanRes.budget_max ?? nextBudget ?? prev.budget_max,
+        }
+        setPlannedTripMemory(next)
+        return next
+      })
+      // Keep the slider on the budget that was actually scanned — do not jump
+      // to cheapest (button « Mettre X€ » handles that) nor to a stale cache.
+      setEditBudget(scanRes.budget_max ?? nextBudget)
+      // Resync en arrière-plan — force bypasses stale planned-trip cache.
+      void load({ silent: true, force: true })
       if (proposals.length === 0) {
         const budget =
           scanRes.budget_max ?? nextBudget ?? trip?.budget_max ?? 150
@@ -2527,9 +2538,6 @@ function TripDetailView({
           budget,
           cheapest,
         })
-        if (cheapest != null) {
-          setEditBudget(Math.min(1000, Math.max(budget, Math.ceil(cheapest / 10) * 10)))
-        }
       } else {
         setScanEmpty(null)
       }
@@ -2729,6 +2737,11 @@ function TripDetailView({
     if (!trip || skippingHotel) return
     setSkippingHotel(true)
     setError(null)
+    try {
+      await setWantFlags({ want_hotel: false })
+    } catch {
+      /* continue — skip still useful */
+    }
     const nowIso = new Date().toISOString()
     setFlightDraft((prev) => {
       const token = prev?.draft_token || workspace?.draft_token || ''

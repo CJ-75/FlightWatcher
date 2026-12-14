@@ -54,10 +54,12 @@ export function PathStepsTiles({ steps, onStepPress }: Props) {
   return (
     <div className="flex w-full gap-2 lg:gap-2.5">
       {steps.map((step) => {
-        const live = step.state === 'current'
         const done = step.state === 'done'
         const off = step.state === 'off'
-        const iconColor = live || done ? '#fff' : off ? '#C4B8AC' : '#6B5C50'
+        // upcoming (ex-gris) = même orange que current — à faire / choisir
+        const live =
+          step.state === 'current' || step.state === 'upcoming'
+        const iconColor = live || done ? '#fff' : '#C4B8AC'
         return (
           <button
             key={step.id}

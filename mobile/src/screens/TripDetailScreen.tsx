@@ -808,9 +808,9 @@ export function TripDetailScreen() {
         nextBudget !== trip.budget_max
       ) {
         await getApi().updatePlannedTrip(tripId, { budget_max: nextBudget })
-        setTrip((prev) =>
-          prev ? { ...prev, budget_max: nextBudget } : prev,
-        )
+        const merged = { ...trip, budget_max: nextBudget }
+        setTrip(merged)
+        setPlannedTripMemory(merged)
         setEditBudget(nextBudget)
       }
 
@@ -818,6 +818,7 @@ export function TripDetailScreen() {
         const updated = await scanGuestTrip(tripId)
         if (!updated) throw new Error('Voyage introuvable')
         setTrip(updated)
+        setPlannedTripMemory(updated)
         navigation.setOptions({ title: updated.name || 'Voyage' })
         if (!(updated.proposals || []).some((p) => p.status === 'pending')) {
           setScanEmpty({
@@ -830,33 +831,32 @@ export function TripDetailScreen() {
         // Live Search path on the API (same Ryanair+TP stack as /inspire).
         const scanRes = await getApi().scanPlannedTrip(tripId)
         const proposals = scanRes.proposals || []
+        const scannedBudget = scanRes.budget_max ?? nextBudget
         // Paint scan results, then resync full trip (accepted + draft) from DB.
-        setTrip((prev) =>
-          prev
-            ? {
-                ...prev,
-                status: 'planning',
-                proposals,
-                proposals_count: proposals.length,
-              }
-            : prev,
-        )
+        setTrip((prev) => {
+          if (!prev) return prev
+          const next = {
+            ...prev,
+            status: 'planning' as const,
+            proposals,
+            proposals_count: proposals.length,
+            budget_max: scannedBudget ?? prev.budget_max,
+          }
+          setPlannedTripMemory(next)
+          return next
+        })
+        // Keep slider on the budget that was scanned — « Mettre X€ » bumps it.
+        setEditBudget(scannedBudget)
         await load({ silent: true })
+        setEditBudget(scannedBudget)
         if (proposals.length === 0) {
-          const budget = scanRes.budget_max ?? nextBudget ?? 150
+          const budget = scannedBudget ?? 150
           const cheapest = scanRes.cheapest_found
           setScanEmpty({
             reason: scanRes.empty_reason === 'budget' ? 'budget' : 'no_flights',
             budget,
             cheapest,
           })
-          if (cheapest != null) {
-            setEditBudget(
-              Math.min(1000, Math.max(budget, Math.ceil(cheapest / 10) * 10)),
-            )
-          } else {
-            setEditBudget(budget)
-          }
         }
       }
     } catch (e) {
@@ -1291,9 +1291,13 @@ export function TripDetailScreen() {
     const externalFlight =
       rawExternalFlight && wantFlightMeta === false
     const ignoreExternalSeed = rawExternalFlight && !externalFlight
-    const externalHotel = Boolean(
+    const wantHotelMeta = (
+      trip?.meta as { want_hotel?: boolean } | null | undefined
+    )?.want_hotel
+    const rawExternalHotel = Boolean(
       payload.hotel_external || payload.external_hotel,
     )
+    const externalHotel = rawExternalHotel && wantHotelMeta === false
     // Real WayPop confirmation only — not pipeline/external (skip-flight).
     const flightBooked = Boolean(
       !ignoreExternalSeed &&
@@ -1303,12 +1307,13 @@ export function TripDetailScreen() {
           status === 'user_confirmed' ||
           status === 'partner_confirmed'),
     )
+    const ignoreHotelExternalSeed = rawExternalHotel && !externalHotel
+    // Real hotel confirmation only — same colours rule as vol.
     const hotelBooked = Boolean(
-      flightDraft?.hotel_booked_at ||
-        payload.hotel_booked ||
-        payload.hotel_booked_at ||
-        externalHotel ||
-        workspace?.pipeline.hotel === 'booked',
+      !ignoreHotelExternalSeed &&
+        (flightDraft?.hotel_booked_at ||
+          payload.hotel_booked ||
+          payload.hotel_booked_at),
     )
     const hasHotel = Boolean(
       flightDraft?.hotel ||
@@ -1579,6 +1584,11 @@ export function TripDetailScreen() {
       return
     }
     setSkippingHotel(true)
+    try {
+      await setWantFlags({ want_hotel: false })
+    } catch {
+      /* continue */
+    }
     const nowIso = new Date().toISOString()
     setFlightDraft((prev) => {
       const token = prev?.draft_token || workspace?.draft_token || ''

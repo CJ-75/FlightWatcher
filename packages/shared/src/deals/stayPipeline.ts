@@ -59,20 +59,17 @@ export function buildStayPipeline(opts: {
   /** Organizer chose « Pas de restaurant prévu » */
   restaurantsSkipped?: boolean
 }): StayPipelineStep[] {
-  // Vol vert seulement si vraiment réservé (WayPop ou ailleurs).
-  // « Choisi » (selected_fw) reste en cours — pas encore réservé.
+  // Vert seulement si vraiment réservé (WayPop ou ailleurs).
+  // « Choisi » reste en cours — pas encore réservé (vol et hôtel alignés).
   const flightDone =
     opts.flight === 'booked_fw' || opts.flight === 'external'
   const flightPartial = opts.flight === 'selected_fw'
-  // Hôtel choisi (pas encore payé) = étape verte.
   const hotelDone =
-    opts.hotel === 'booked' ||
-    opts.hotel === 'external' ||
-    opts.hotel === 'selected'
-  const hotelPartial = false
+    opts.hotel === 'booked' || opts.hotel === 'external'
+  const hotelPartial = opts.hotel === 'selected'
   const activitiesOn = Boolean(opts.activitiesEnabled)
   const restaurantsOn = Boolean(opts.restaurantsEnabled)
-  // Selected activities complete the step (green), same as Vol « Choisi ».
+  // Activités : sélection = done (pas de paiement WayPop sur cette étape).
   const activitiesDone =
     Boolean(opts.activitiesDone) || Boolean(opts.activitiesPartial)
   const activitiesPartial = Boolean(opts.activitiesPartial)

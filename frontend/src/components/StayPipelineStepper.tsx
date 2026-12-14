@@ -14,7 +14,9 @@ const RAIL = {
   fill: 'bg-gradient-to-r from-teal-700 via-teal-600 to-cyan-500',
   current: 'bg-teal-700 text-white shadow-md shadow-teal-900/20 ring-2 ring-teal-200',
   done: 'bg-[#A8D5BA] text-[#1F6B4A] ring-2 ring-[#D8EEE2]',
-  upcoming: 'bg-white text-slate-600 border border-slate-200 shadow-sm',
+  // Same orange as current — « à faire » n’est plus gris.
+  upcoming:
+    'bg-teal-700 text-white shadow-md shadow-teal-900/20 ring-2 ring-teal-200',
   off: 'bg-slate-50 text-slate-400 border border-dashed border-slate-200',
 }
 
@@ -173,13 +175,11 @@ function JourneyStepper({
                 <span
                   className={[
                     'text-[11px] sm:text-[12px] leading-tight px-0.5',
-                    isCurrent
-                      ? 'font-extrabold text-teal-900'
-                      : isDone
-                        ? 'font-bold text-slate-700'
-                        : isOff
-                          ? 'font-semibold text-slate-400'
-                          : 'font-bold text-slate-600',
+                    isDone
+                      ? 'font-bold text-slate-700'
+                      : isOff
+                        ? 'font-semibold text-slate-400'
+                        : 'font-extrabold text-teal-900',
                   ].join(' ')}
                 >
                   {s.label}
@@ -188,11 +188,11 @@ function JourneyStepper({
                   <span
                     className={[
                       'text-[10px] font-semibold leading-none max-w-full truncate px-0.5',
-                      isCurrent
-                        ? 'text-teal-700'
-                        : isDone
-                          ? 'text-emerald-700'
-                          : 'text-slate-400',
+                      isDone
+                        ? 'text-emerald-700'
+                        : isOff
+                          ? 'text-slate-400'
+                          : 'text-teal-700',
                     ].join(' ')}
                   >
                     {s.hint}
@@ -201,20 +201,20 @@ function JourneyStepper({
                   <span
                     className={[
                       'text-[10px] font-semibold leading-none',
-                      isCurrent
-                        ? 'text-teal-600'
-                        : isDone
-                          ? 'text-emerald-600'
-                          : 'text-slate-400',
+                      isDone
+                        ? 'text-emerald-600'
+                        : isOff
+                          ? 'text-slate-400'
+                          : 'text-teal-600',
                     ].join(' ')}
                   >
                     {isDone
                       ? 'Fait'
-                      : isCurrent
-                        ? 'Maintenant'
-                        : isOff
-                          ? 'Bientôt'
-                          : 'Ensuite'}
+                      : isOff
+                        ? 'Bientôt'
+                        : isCurrent
+                          ? 'Maintenant'
+                          : 'À faire'}
                   </span>
                 )}
               </motion.button>
@@ -299,17 +299,13 @@ function ClassicStepper({
                     }`,
                     isDone
                       ? 'bg-[#A8D5BA] text-[#1F6B4A] shadow-[0_0_0_1px_rgba(127,191,154,0.45)]'
-                      : isCurrent
+                      : isOff
                         ? dark
+                          ? 'bg-white/10 text-white/35 border border-dashed border-white/20'
+                          : 'bg-canvas text-ink-faint border border-dashed border-line-strong'
+                        : dark
                           ? 'bg-teal-500 text-white shadow-[0_8px_20px_rgba(13,148,136,0.35)]'
-                          : 'bg-teal-700 text-white shadow-soft'
-                        : isOff
-                          ? dark
-                            ? 'bg-white/10 text-white/35 border border-dashed border-white/20'
-                            : 'bg-canvas text-ink-faint border border-dashed border-line-strong'
-                          : dark
-                            ? 'bg-white/10 text-white/80 border border-white/15'
-                            : 'bg-white text-ink-soft border border-line-strong shadow-soft',
+                          : 'bg-teal-700 text-white shadow-soft',
                   ].join(' ')}
                 >
                   <StepGlyph id={s.id} className="w-4 h-4" />
@@ -320,18 +316,14 @@ function ClassicStepper({
                     dark
                       ? isOff
                         ? 'font-semibold text-white/35'
-                        : isCurrent
-                          ? 'font-extrabold text-white'
-                          : isDone
-                            ? 'font-bold text-white/80'
-                            : 'font-bold text-white/55'
-                      : isCurrent
-                        ? 'font-extrabold text-teal-900'
+                        : isDone
+                          ? 'font-bold text-white/80'
+                          : 'font-extrabold text-white'
+                      : isOff
+                        ? 'font-semibold text-ink-faint'
                         : isDone
                           ? 'font-bold text-ink-soft'
-                          : isOff
-                            ? 'font-semibold text-ink-faint'
-                            : 'font-bold text-ink-muted',
+                          : 'font-extrabold text-teal-900',
                   ].join(' ')}
                 >
                   {s.label}
@@ -341,16 +333,16 @@ function ClassicStepper({
                     className={[
                       'text-[10px] font-semibold leading-none',
                       dark
-                        ? isCurrent
-                          ? 'text-teal-200'
-                          : isDone
-                            ? 'text-emerald-300/90'
-                            : 'text-white/30'
-                        : isCurrent
-                          ? 'text-teal-700'
-                          : isDone
-                            ? 'text-emerald-700'
-                            : 'text-ink-faint',
+                        ? isDone
+                          ? 'text-emerald-300/90'
+                          : isOff
+                            ? 'text-white/30'
+                            : 'text-teal-200'
+                        : isDone
+                          ? 'text-emerald-700'
+                          : isOff
+                            ? 'text-ink-faint'
+                            : 'text-teal-700',
                     ].join(' ')}
                   >
                     {s.hint}

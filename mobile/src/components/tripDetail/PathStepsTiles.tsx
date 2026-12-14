@@ -75,10 +75,12 @@ export function PathStepsTiles({ steps, onStepPress }: Props) {
   return (
     <View style={styles.row}>
       {steps.map((step) => {
-        const live = step.state === 'current'
         const done = step.state === 'done'
         const off = step.state === 'off'
-        const iconColor = live || done ? '#fff' : off ? '#C4B8AC' : '#6B5C50'
+        // upcoming (ex-gris) = même orange que current
+        const live =
+          step.state === 'current' || step.state === 'upcoming'
+        const iconColor = live || done ? '#fff' : '#C4B8AC'
         return (
           <Pressable
             key={step.id}
