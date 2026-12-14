@@ -4140,13 +4140,23 @@ async def skip_hotel(trip_id: str, request: Request):
                     status_code=500, detail="Impossible de préparer le séjour"
                 )
     elif not draft_row:
-        # No flight chosen yet — seed an external-flight draft then mark hotel external.
+        # No flight chosen yet — seed a compose draft from trip dates, but do
+        # NOT mark flight_external (skip-hotel ≠ « vol déjà réservé ailleurs »).
         try:
             from deals.my_trips import create_draft
 
+            seed = _external_flight_payload(trip)
+            seed.pop("flight_external", None)
+            seed.pop("external_flight", None)
+            flight_blob = seed.get("flight")
+            if isinstance(flight_blob, dict):
+                flight_blob = dict(flight_blob)
+                flight_blob.pop("external", None)
+                seed["flight"] = flight_blob
+
             created = create_draft(
                 supabase,
-                payload=_external_flight_payload(trip),
+                payload=seed,
                 user_id=user_id,
                 source_planned_trip_id=trip_id,
                 source_kind="planner",

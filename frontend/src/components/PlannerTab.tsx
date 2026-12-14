@@ -2258,25 +2258,18 @@ function TripDetailView({
 
   const openReservation = (compose = false) => {
     if (hotelBusy) return
-    if (flightDraft?.draft_token) {
+    const token =
+      flightDraft?.draft_token || workspace?.draft_token || null
+    if (token) {
       // Draft already linked (accepted vol or explicit « vol ailleurs ») — never
       // auto-skipFlight here: that marks flight_external and looks « réservé ».
       navigate(
-        `/trip/${flightDraft.draft_token}${compose && !hotelBooked ? '?compose=1' : ''}`,
+        `/trip/${token}${compose && !hotelBooked ? '?compose=1' : ''}`,
       )
       return
     }
-    if (!accepted) {
-      // Require an accepted proposal OR an explicit skipFlight CTA — do not
-      // silently mark the flight as booked elsewhere when tapping Hôtel.
-      onToast(
-        'Choisis d’abord un vol, ou indique « Vol ailleurs » si tu as déjà un avion',
-      )
-      document
-        .getElementById('planner-flight-search')
-        ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      return
-    }
+    // No draft yet and no accepted vol → no-op (no toast / no skip-flight).
+    if (!accepted) return
     setHotelBusy(true)
     void getApiClient()
       .getOrCreateExecutionDraft(accepted.id)
@@ -2322,6 +2315,7 @@ function TripDetailView({
       if (accepted) void bookSelectedFlight()
       return
     }
+    // Activités : scroll only — never touch flight/hotel booking state.
     if (id === 'activities' && plannerActivitiesEnabled) {
       stayExtrasRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
@@ -2753,7 +2747,9 @@ function TripDetailView({
     }
   }
 
-  // Pop → Planner : open hotel compose once draft/skip ready
+  // Pop → Planner : open hotel compose once a draft / accepted vol is ready.
+  // Do not burn the flag early — otherwise a premature openReservation no-op
+  // loses the deep-link forever.
   useEffect(() => {
     let key = ''
     try {
@@ -2763,6 +2759,10 @@ function TripDetailView({
       return
     }
     if (!trip || hotelBusy) return
+    const ready =
+      Boolean(flightDraft?.draft_token || workspace?.draft_token) ||
+      Boolean(accepted)
+    if (!ready) return
     try {
       sessionStorage.removeItem(key)
     } catch {
@@ -2770,7 +2770,14 @@ function TripDetailView({
     }
     openReservation(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot land
-  }, [trip, tripId, hotelBusy])
+  }, [
+    trip,
+    tripId,
+    hotelBusy,
+    flightDraft?.draft_token,
+    workspace?.draft_token,
+    accepted,
+  ])
 
   const tripMeta = (trip?.meta || {}) as {
     want_flight?: boolean

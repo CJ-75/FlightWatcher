@@ -2112,8 +2112,8 @@ export function TripDetailScreen() {
       navigation.navigate('HotelCompose', { draftToken: token })
       return
     }
+    // Need an accepted vol to seed a draft — never auto-skipFlight / enableHotel.
     if (accepted) void addHotelFromTrip(accepted.trip_data, accepted.id)
-    else void enableHotelOpt()
   }
 
   const tripMeta = (trip?.meta || {}) as {
@@ -2324,13 +2324,8 @@ export function TripDetailScreen() {
         token = String(seeded?.draft_token || '').trim()
         if (token) setFlightDraft(seeded)
       }
-      if (!token) {
-        Alert.alert(
-          'Hôtel',
-          'Choisis d’abord un vol, ou indique « Vol ailleurs » si tu as déjà un avion.',
-        )
-        return
-      }
+      // No draft and no accepted vol → keep want_hotel on, stay put (no alert).
+      if (!token) return
       const draft = await getMyTripCached(token)
       const payload = {
         ...((draft?.payload || {}) as Record<string, unknown>),
@@ -2382,18 +2377,16 @@ export function TripDetailScreen() {
         reservationFlags.hotelBooked ||
         reservationFlags.externalHotel ||
         reservationFlags.hasHotel ||
-        workspace?.phase === 'booked'
+        workspace?.phase === 'booked' ||
+        reservationFlags.externalFlight ||
+        flightDraft?.draft_token ||
+        workspace?.draft_token
       ) {
         openMyHotel()
         return
       }
       if (accepted) void addHotelFromTrip(accepted.trip_data, accepted.id)
-      else {
-        Alert.alert(
-          'Hôtel',
-          'Choisis d’abord un vol (étape 1), ou tu pourras composer l’hôtel dès qu’un vol est accepté.',
-        )
-      }
+      // No accepted vol / draft yet → silent no-op (never auto-skipFlight).
       return
     }
     if (id === 'flight') {
@@ -2410,6 +2403,7 @@ export function TripDetailScreen() {
       else void scan()
       return
     }
+    // Activités : scroll only — never touch flight/hotel booking state.
     if (id === 'activities' && plannerActivitiesEnabled) {
       scrollRef.current?.scrollTo({
         y: Math.max(0, extrasOffsetY.current - 16),
