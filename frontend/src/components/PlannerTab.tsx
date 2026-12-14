@@ -1720,35 +1720,9 @@ function TripDetailView({
           (detail.proposals || []).find((p) => p.status === 'accepted')?.id ||
           null
 
-      const withWorkspaceBooked = (
-        draft: MyTripDraft,
-        matched: TravelWorkspace | null,
-      ): MyTripDraft => {
-          if (matched?.pipeline?.flight !== 'booked') return draft
-          const payload = (draft.payload || {}) as Record<string, unknown>
-          if (
-            draft.flight_booked_at ||
-            payload.flight_booked ||
-            draft.flight_booking_status === 'user_confirmed' ||
-            draft.flight_booking_status === 'partner_confirmed'
-          ) {
-            return draft
-          }
-          const now = new Date().toISOString()
-          return {
-            ...draft,
-            flight_booked_at: now,
-            flight_booking_status: 'user_confirmed',
-            payload: {
-              ...payload,
-              flight_booked: true,
-              flight_booked_at: now,
-              flight_booking_status: 'user_confirmed',
-            },
-          }
-        }
-
       // Secondary: workspace list + execution draft (non-blocking).
+      // Do not invent flight_booked from pipeline=booked (skip-flight /
+      // flight_external also yield booked and would look « réservé »).
       void (async () => {
         try {
           const workspaces = await listTravelWorkspacesCached({ force: false })
@@ -1756,17 +1730,12 @@ function TripDetailView({
             workspaces.find((item) => item.planned_trip_id === tripId) || null
           setWorkspace(matched)
         if (matched?.draft_token) {
-          setFlightDraft(
-            withWorkspaceBooked(
-              await getApiClient().getMyTrip(matched.draft_token),
-                matched,
-            ),
-          )
+          setFlightDraft(await getApiClient().getMyTrip(matched.draft_token))
         } else if (acceptedId) {
           try {
             const draft =
               await getApiClient().getOrCreateExecutionDraft(acceptedId)
-              setFlightDraft(withWorkspaceBooked(draft, matched))
+              setFlightDraft(draft)
           } catch {
             setFlightDraft((prev) => prev)
           }
@@ -2290,21 +2259,22 @@ function TripDetailView({
   const openReservation = (compose = false) => {
     if (hotelBusy) return
     if (flightDraft?.draft_token) {
+      // Draft already linked (accepted vol or explicit « vol ailleurs ») — never
+      // auto-skipFlight here: that marks flight_external and looks « réservé ».
       navigate(
         `/trip/${flightDraft.draft_token}${compose && !hotelBooked ? '?compose=1' : ''}`,
       )
       return
     }
-    if (externalFlight || !accepted) {
-      if (canSkipFlight) {
-        void skipFlight()
-        return
-      }
+    if (!accepted) {
+      // Require an accepted proposal OR an explicit skipFlight CTA — do not
+      // silently mark the flight as booked elsewhere when tapping Hôtel.
       onToast(
-        externalFlight
-          ? 'Impossible d’ouvrir le séjour. Réessaie.'
-          : 'Choisis d’abord un vol, ou indique que tu as déjà un avion',
+        'Choisis d’abord un vol, ou indique « Vol ailleurs » si tu as déjà un avion',
       )
+      document
+        .getElementById('planner-flight-search')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       return
     }
     setHotelBusy(true)

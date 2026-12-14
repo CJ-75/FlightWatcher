@@ -2317,13 +2317,18 @@ export function TripDetailScreen() {
           workspace?.draft_token ||
           '',
       ).trim()
-      if (!token) {
-        const seeded = await getApi().skipPlannedTripFlight(tripId)
+      // Never seed via skipPlannedTripFlight — that marks flight_external and
+      // looks like the vol is already reserved when returning to the planner.
+      if (!token && accepted?.id) {
+        const seeded = await getApi().getOrCreateExecutionDraft(accepted.id)
         token = String(seeded?.draft_token || '').trim()
         if (token) setFlightDraft(seeded)
       }
       if (!token) {
-        Alert.alert('Hôtel', 'Séjour pas encore prêt — réessaie.')
+        Alert.alert(
+          'Hôtel',
+          'Choisis d’abord un vol, ou indique « Vol ailleurs » si tu as déjà un avion.',
+        )
         return
       }
       const draft = await getMyTripCached(token)
