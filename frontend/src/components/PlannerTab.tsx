@@ -2500,6 +2500,30 @@ function TripDetailView({
         : prev,
     )
     try {
+      // Curseur budget (editBudget) → serveur avant scan, sinon « Scanner les prix »
+      // en haut rejoue l’ancien budget_max.
+      const nextBudget = Math.min(
+        1000,
+        Math.max(20, Math.round(editBudget / 10) * 10),
+      )
+      if (trip && nextBudget !== trip.budget_max) {
+        const updated = await getApiClient().updatePlannedTrip(tripId, {
+          budget_max: nextBudget,
+        })
+        setTrip((prev) =>
+          prev
+            ? {
+                ...prev,
+                ...updated,
+                budget_max: nextBudget,
+                proposals: prev.proposals,
+                members: prev.members,
+              }
+            : prev,
+        )
+        setEditBudget(nextBudget)
+      }
+
       const scanRes = await getApiClient().scanPlannedTrip(tripId)
       const proposals = scanRes.proposals || []
       setTrip((prev) =>
@@ -2515,7 +2539,8 @@ function TripDetailView({
       // Resync en arrière-plan — ne pas bloquer l’UI (Search parity)
       void load()
       if (proposals.length === 0) {
-        const budget = scanRes.budget_max ?? trip?.budget_max ?? 150
+        const budget =
+          scanRes.budget_max ?? nextBudget ?? trip?.budget_max ?? 150
         const cheapest = scanRes.cheapest_found
         setScanEmpty({
           reason: scanRes.empty_reason === 'budget' ? 'budget' : 'no_flights',
@@ -2533,7 +2558,7 @@ function TripDetailView({
     } finally {
       setScanning(false)
     }
-  }, [tripId, trip, popFlightLinkOk, load, t, onToast])
+  }, [tripId, trip, editBudget, popFlightLinkOk, load, t, onToast])
 
   const updateCriteriaAndScan = async () => {
     if (!trip) return

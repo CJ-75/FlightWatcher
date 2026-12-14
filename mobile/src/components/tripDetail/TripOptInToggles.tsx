@@ -47,11 +47,7 @@ export function TripOptInToggles({
       {flightVisible ? (
         <ToggleRow
           label="Vol"
-          hint={
-            wantFlight
-              ? 'Scan et réservation WayPop'
-              : 'Activer pour chercher un vol'
-          }
+          hint={wantFlight ? undefined : 'Activer pour chercher un vol'}
           checked={wantFlight}
           disabled={locked}
           onToggle={() =>
@@ -63,11 +59,7 @@ export function TripOptInToggles({
       ) : null}
       <ToggleRow
         label="Hôtel"
-        hint={
-          wantHotel
-            ? 'Compose près de la destination'
-            : 'Activer pour chercher un hôtel'
-        }
+        hint={wantHotel ? undefined : 'Activer pour chercher un hôtel'}
         checked={wantHotel}
         disabled={locked}
         onToggle={() =>
@@ -94,7 +86,7 @@ function ToggleRow({
   onToggle,
 }: {
   label: string
-  hint: string
+  hint?: string
   checked: boolean
   disabled?: boolean
   onToggle: () => void
@@ -113,7 +105,7 @@ function ToggleRow({
     >
       <View style={{ flex: 1 }}>
         <Text style={styles.rowTitle}>{label}</Text>
-        <Text style={styles.rowHint}>{hint}</Text>
+        {hint ? <Text style={styles.rowHint}>{hint}</Text> : null}
       </View>
       <View style={[styles.track, checked && styles.trackOn]}>
         <View style={[styles.thumb, checked && styles.thumbOn]} />

@@ -47,11 +47,7 @@ export function TripOptInToggles({
       {flightVisible ? (
         <ToggleRow
           label="Vol"
-          hint={
-            wantFlight
-              ? 'Scan et réservation WayPop'
-              : 'Activer pour chercher un vol'
-          }
+          hint={wantFlight ? undefined : 'Activer pour chercher un vol'}
           checked={wantFlight}
           disabled={locked}
           onToggle={() =>
@@ -63,11 +59,7 @@ export function TripOptInToggles({
       ) : null}
       <ToggleRow
         label="Hôtel"
-        hint={
-          wantHotel
-            ? 'Compose près de la destination'
-            : 'Activer pour chercher un hôtel'
-        }
+        hint={wantHotel ? undefined : 'Activer pour chercher un hôtel'}
         checked={wantHotel}
         disabled={locked}
         onToggle={() =>
@@ -94,7 +86,7 @@ function ToggleRow({
   onToggle,
 }: {
   label: string
-  hint: string
+  hint?: string
   checked: boolean
   disabled?: boolean
   onToggle: () => void
@@ -116,9 +108,11 @@ function ToggleRow({
         <span className="block text-sm font-extrabold text-[#1A120E]">
           {label}
         </span>
-        <span className="mt-0.5 block text-[12px] font-medium text-[#8A7B6E]">
-          {hint}
-        </span>
+        {hint ? (
+          <span className="mt-0.5 block text-[12px] font-medium text-[#8A7B6E]">
+            {hint}
+          </span>
+        ) : null}
       </span>
       <span
         className={`relative h-7 w-12 shrink-0 rounded-full transition ${
