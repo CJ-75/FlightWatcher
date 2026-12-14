@@ -622,21 +622,26 @@ def _run_trip_scan(supabase, trip: dict) -> dict:
     enriched.sort(key=lambda t: t.prix_total)
     top = enriched[:10]
 
-    supabase.table("trip_proposals").delete().eq("trip_id", trip_id).eq(
-        "status", "pending"
-    ).execute()
-
-    rows = [
-        {
-            "trip_id": trip_id,
-            "trip_data": _trip_data_json(t),
-            "status": "pending",
-        }
-        for t in top
-    ]
-
+    budget_max = int(trip.get("budget_max") or 200)
+    empty_reason = None
+    cheapest_found = None
+    kept_previous = False
     inserted: list = []
-    if rows:
+
+    if top:
+        # Replace pending only when we have fresh results to show.
+        supabase.table("trip_proposals").delete().eq("trip_id", trip_id).eq(
+            "status", "pending"
+        ).execute()
+
+        rows = [
+            {
+                "trip_id": trip_id,
+                "trip_data": _trip_data_json(t),
+                "status": "pending",
+            }
+            for t in top
+        ]
         res = supabase.table("trip_proposals").insert(rows).execute()
         inserted = list(res.data or [])
         if len(inserted) != len(rows):
@@ -654,21 +659,22 @@ def _run_trip_scan(supabase, trip: dict) -> dict:
                         f"{row.get('trip_data', {}).get('destination_code')}"
                     )
 
-        if top and not inserted:
+        if not inserted:
             raise HTTPException(
                 status_code=500,
                 detail="Scan OK mais enregistrement des propositions échoué",
             )
-
-    print(
-        f"✅ Planner scan {trip_id}: {len(inserted)} proposition(s) enregistrée(s) "
-        f"({num_requetes} req Ryanair)"
-    )
-
-    budget_max = int(trip.get("budget_max") or 200)
-    empty_reason = None
-    cheapest_found = None
-    if not inserted:
+    else:
+        # Keep last pending so the user can still decide (unless dates change).
+        existing = (
+            supabase.table("trip_proposals")
+            .select("*")
+            .eq("trip_id", trip_id)
+            .eq("status", "pending")
+            .execute()
+        )
+        inserted = list(existing.data or [])
+        kept_previous = bool(inserted)
         try:
             # Diagnostic léger (budget trop bas ?) — ne pas doubler le coût d’un inspire
             diag, n_diag = scanner_vols_api(
@@ -694,6 +700,12 @@ def _run_trip_scan(supabase, trip: dict) -> dict:
             print(f"⚠️ Diagnostic scan vide {trip_id}: {diag_err}")
             empty_reason = "no_flights"
 
+    print(
+        f"✅ Planner scan {trip_id}: {len(inserted)} proposition(s) "
+        f"{'(kept)' if kept_previous else 'enregistrée(s)'} "
+        f"({num_requetes} req Ryanair)"
+    )
+
     now = _utcnow().isoformat()
     supabase.table("planned_trips").update(
         {
@@ -706,7 +718,8 @@ def _run_trip_scan(supabase, trip: dict) -> dict:
     return {
         "proposals": inserted,
         "nombre_requetes": num_requetes,
-        "saved": len(inserted),
+        "saved": 0 if kept_previous else len(inserted),
+        "kept_previous": kept_previous,
         "budget_max": budget_max,
         "empty_reason": empty_reason,
         "cheapest_found": cheapest_found,

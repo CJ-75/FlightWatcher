@@ -99,6 +99,7 @@ import {
   sortHubWorkspaces,
   buildTripDetailView,
   computeTripPartyPrice,
+  isProposalFlightPast,
   displayLegFlightNumber,
   flightTicketBadgeFr,
   flightTicketKickerFr,
@@ -2477,16 +2478,8 @@ function TripDetailView({
     setScanEmpty(null)
     setError(null)
     setOriginFilter(null)
-    // Hide previous proposals immediately (parity with Search clear-on-search)
-    setTrip((prev) =>
-      prev
-        ? {
-            ...prev,
-            proposals: (prev.proposals || []).filter((p) => p.status !== 'pending'),
-            proposals_count: 0,
-          }
-        : prev,
-    )
+    // Keep previous pending cards visible while scanning so the user can
+    // still decide if the new scan finds nothing.
     try {
       // Curseur budget (editBudget) → serveur avant scan, sinon « Scanner les prix »
       // en haut rejoue l’ancien budget_max.
@@ -2512,13 +2505,24 @@ function TripDetailView({
 
       const scanRes = await getApiClient().scanPlannedTrip(tripId)
       const proposals = scanRes.proposals || []
+      const savedNew = Number(scanRes.saved ?? 0)
+      const keptPrevious = Boolean(scanRes.kept_previous)
       setTrip((prev) => {
         if (!prev) return prev
+        // Empty scan keeps prior pending (server + local); only replace when
+        // fresh proposals were saved.
+        const nextProposals =
+          savedNew > 0 || (!keptPrevious && proposals.length > 0)
+            ? proposals
+            : prev.proposals
+        const pendingCount = (nextProposals || []).filter(
+          (p) => p.status === 'pending',
+        ).length
         const next = {
           ...prev,
           status: 'planning' as const,
-          proposals,
-          proposals_count: proposals.length,
+          proposals: nextProposals,
+          proposals_count: pendingCount,
           budget_max: scanRes.budget_max ?? nextBudget ?? prev.budget_max,
         }
         setPlannedTripMemory(next)
@@ -2529,7 +2533,7 @@ function TripDetailView({
       setEditBudget(scanRes.budget_max ?? nextBudget)
       // Resync en arrière-plan — force bypasses stale planned-trip cache.
       void load({ silent: true, force: true })
-      if (proposals.length === 0) {
+      if (savedNew === 0 && scanRes.empty_reason) {
         const budget =
           scanRes.budget_max ?? nextBudget ?? trip?.budget_max ?? 150
         const cheapest = scanRes.cheapest_found
@@ -3917,7 +3921,7 @@ function TripDetailView({
                 onDisableHotel={disableHotelOpt}
               />
             ) : null}
-            {scanning ? (
+            {scanning && pending.length === 0 ? (
               <PlannerScanPanel
                 fromLabel={departureRouteLabel(reservationOrigin)}
                 toLabel={
@@ -3927,7 +3931,7 @@ function TripDetailView({
                 }
               />
             ) : null}
-            {!scanning && wantFlightOpt && !accepted && !externalFlight ? (
+            {wantFlightOpt && !accepted && !externalFlight ? (
               <div id="planner-flight-search" className="space-y-4">
                 {pending.length > 0 ? (
                   <section className="space-y-4">
@@ -3943,6 +3947,11 @@ function TripDetailView({
                             : ''}
                           )
                         </h3>
+                        {scanning ? (
+                          <p className="mt-1 text-sm font-semibold text-[#E85A28]">
+                            {t('planner.proposalsChecking')}
+                          </p>
+                        ) : null}
                       </div>
                       {isOrganizer ? (
                         <button
@@ -3991,20 +4000,44 @@ function TripDetailView({
                         })}
                       </div>
                     ) : null}
-                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                    <div
+                      className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 ${
+                        scanning ? 'opacity-70 pointer-events-none' : ''
+                      }`}
+                    >
                       {visiblePending.map((p) => (
                         <ProposalCard
                           key={p.id}
                           proposal={p}
                           passengers={pax}
                           isOrganizer={!!isOrganizer}
-                          busy={acting === p.id}
+                          busy={acting === p.id || scanning}
                           onAccept={() => void accept(p.id)}
                           onReject={() => void reject(p.id)}
                           t={t}
                         />
                       ))}
                     </div>
+                    {scanEmpty && !scanning ? (
+                      <div
+                        className={`rounded-2xl border px-4 py-3 text-sm ${
+                          scanEmpty.reason === 'budget'
+                            ? 'border-amber-200 bg-amber-50 text-amber-950'
+                            : 'border-line bg-canvas text-ink-soft'
+                        }`}
+                      >
+                        {scanEmpty.reason === 'budget'
+                          ? t('planner.scan.emptyBudget', {
+                              budget: scanEmpty.budget,
+                            })
+                          : t('planner.scan.emptyNone')}
+                        {scanEmpty.cheapest
+                          ? ` · ${t('planner.scan.emptyBudgetHint', {
+                              price: Math.ceil(scanEmpty.cheapest),
+                            })}`
+                          : ''}
+                      </div>
+                    ) : null}
                   </section>
                 ) : scanEmpty ? (
                   <div
@@ -5347,14 +5380,18 @@ function TripDetailView({
               </div>
             ) : null}
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          <div
+            className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 ${
+              scanning ? 'opacity-70 pointer-events-none' : ''
+            }`}
+          >
             {visiblePending.map((p) => (
               <ProposalCard
                 key={p.id}
                 proposal={p}
                 passengers={pax}
                 isOrganizer={!!isOrganizer}
-                busy={acting === p.id}
+                busy={acting === p.id || scanning}
                 onAccept={() => void accept(p.id)}
                 onReject={() => void reject(p.id)}
                 t={t}
@@ -6366,8 +6403,9 @@ function ProposalCard({
   busy: boolean
   onAccept: () => void
   onReject: () => void
-  t: (k: string) => string
+  t: (k: string, vars?: Record<string, string | number>) => string
 }) {
+  const unavailable = isProposalFlightPast(proposal.trip_data)
   return (
     <DestinationCard
       trip={proposal.trip_data}
@@ -6375,12 +6413,22 @@ function ProposalCard({
       onSaveFavorite={() => undefined}
       primaryAction={
         isOrganizer
-          ? { label: t('planner.accept'), onClick: onAccept, disabled: busy }
+          ? {
+              label: unavailable
+                ? t('planner.acceptUnavailable')
+                : t('planner.accept'),
+              onClick: onAccept,
+              disabled: busy || unavailable,
+            }
           : undefined
       }
       secondaryAction={
         isOrganizer
-          ? { label: t('planner.reject'), onClick: onReject, disabled: busy }
+          ? {
+              label: t('planner.reject'),
+              onClick: onReject,
+              disabled: busy,
+            }
           : undefined
       }
     />

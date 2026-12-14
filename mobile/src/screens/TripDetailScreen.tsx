@@ -57,6 +57,7 @@ import {
   plannedTripIsFromPop,
   arrivalCodesForCitySlug,
   resolveSourceItineraryId,
+  isProposalFlightPast,
   PLANNER_RELAUNCH_ACTION_FR,
   PLANNER_RELAUNCH_CARD_FR,
   PLANNER_RELAUNCH_KICKER_FR,
@@ -786,16 +787,7 @@ export function TripDetailScreen() {
     setScanning(true)
     setScanEmpty(null)
     setError(null)
-    // Clear previous pending proposals immediately (Search parity)
-    setTrip((prev) =>
-      prev
-        ? {
-            ...prev,
-            proposals: (prev.proposals || []).filter((p) => p.status !== 'pending'),
-            proposals_count: 0,
-          }
-        : prev,
-    )
+    // Keep previous pending cards while scanning — replace only if new results.
     try {
       // Curseur budget → serveur avant scan (parity web « Scanner les prix »)
       const nextBudget = Math.min(
@@ -826,20 +818,31 @@ export function TripDetailScreen() {
             budget: updated.budget_max || 150,
             cheapest: null,
           })
+        } else {
+          setScanEmpty(null)
         }
       } else {
         // Live Search path on the API (same Ryanair+TP stack as /inspire).
         const scanRes = await getApi().scanPlannedTrip(tripId)
         const proposals = scanRes.proposals || []
         const scannedBudget = scanRes.budget_max ?? nextBudget
+        const savedNew = Number(scanRes.saved ?? 0)
+        const keptPrevious = Boolean(scanRes.kept_previous)
         // Paint scan results, then resync full trip (accepted + draft) from DB.
         setTrip((prev) => {
           if (!prev) return prev
+          const nextProposals =
+            savedNew > 0 || (!keptPrevious && proposals.length > 0)
+              ? proposals
+              : prev.proposals
+          const pendingCount = (nextProposals || []).filter(
+            (p) => p.status === 'pending',
+          ).length
           const next = {
             ...prev,
             status: 'planning' as const,
-            proposals,
-            proposals_count: proposals.length,
+            proposals: nextProposals,
+            proposals_count: pendingCount,
             budget_max: scannedBudget ?? prev.budget_max,
           }
           setPlannedTripMemory(next)
@@ -849,7 +852,7 @@ export function TripDetailScreen() {
         setEditBudget(scannedBudget)
         await load({ silent: true })
         setEditBudget(scannedBudget)
-        if (proposals.length === 0) {
+        if (savedNew === 0 && scanRes.empty_reason) {
           const budget = scannedBudget ?? 150
           const cheapest = scanRes.cheapest_found
           setScanEmpty({
@@ -857,6 +860,8 @@ export function TripDetailScreen() {
             budget,
             cheapest,
           })
+        } else {
+          setScanEmpty(null)
         }
       }
     } catch (e) {
@@ -2763,7 +2768,7 @@ export function TripDetailScreen() {
                 steps={pathSteps}
                 onStepPress={(id) => onPipelineStep(id)}
               />
-              {wantFlightOpt && scanning ? (
+              {wantFlightOpt && scanning && pending.length === 0 ? (
                 <PlannerScanPanel
                   fromLabel={
                     trip.departure_airport
@@ -2778,8 +2783,8 @@ export function TripDetailScreen() {
                   compact
                 />
               ) : null}
-              {wantFlightOpt && !scanning && pending.length > 0 ? (
-                <View style={{ gap: 10 }}>
+              {wantFlightOpt && pending.length > 0 ? (
+                <View style={{ gap: 10, opacity: scanning ? 0.7 : 1 }}>
                   <Text
                     style={{
                       fontFamily: fonts.semibold,
@@ -2789,17 +2794,47 @@ export function TripDetailScreen() {
                   >
                     Choisir un vol ({pending.length})
                   </Text>
+                  {scanning ? (
+                    <Text
+                      style={{
+                        fontFamily: fonts.medium,
+                        fontSize: 13,
+                        color: colors.primaryDeep,
+                      }}
+                    >
+                      On vérifie les prix…
+                    </Text>
+                  ) : null}
                   {pending.map((p) => (
                     <ProposalBlock
                       key={p.id}
                       proposal={p}
                       passengers={trip.passengers}
                       isOrganizer={isOrganizer}
-                      busy={acting === p.id}
+                      busy={acting === p.id || scanning}
                       onAccept={() => void accept(p.id)}
                       onReject={() => void reject(p.id)}
                     />
                   ))}
+                  {scanEmpty && !scanning ? (
+                    <View
+                      style={[
+                        styles.empty,
+                        shadow.soft,
+                        scanEmpty.reason === 'budget' && styles.emptyBudget,
+                        { marginTop: 4 },
+                      ]}
+                    >
+                      <Text style={styles.emptyTitle}>
+                        {scanEmpty.reason === 'budget'
+                          ? `Rien de nouveau sous ${scanEmpty.budget} €/pers`
+                          : 'Pas de nouveau vol trouvé'}
+                      </Text>
+                      <Text style={styles.emptyBody}>
+                        Ta proposition reste affichée — choisis-la ou rescane.
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
               ) : null}
               {wantFlightOpt &&
@@ -4001,7 +4036,7 @@ export function TripDetailScreen() {
         onRemove={removeMember}
       />
 
-      {scanning ? (
+      {scanning && pending.length === 0 ? (
         <PlannerScanPanel
           fromLabel={departureRouteLabel(trip.departure_airport)}
           toLabel={
@@ -4012,16 +4047,28 @@ export function TripDetailScreen() {
         />
       ) : null}
 
-      {!scanning && pending.length > 0 ? (
-        <View style={styles.section}>
+      {pending.length > 0 ? (
+        <View style={[styles.section, scanning ? { opacity: 0.7 } : null]}>
           <Text style={styles.sectionTitle}>1 · Choisir un vol ({pending.length})</Text>
+          {scanning ? (
+            <Text
+              style={{
+                fontFamily: fonts.medium,
+                fontSize: 13,
+                color: colors.primaryDeep,
+                marginBottom: 8,
+              }}
+            >
+              On vérifie les prix…
+            </Text>
+          ) : null}
           {pending.map((p) => (
             <ProposalBlock
               key={p.id}
               proposal={p}
               passengers={trip.passengers}
               isOrganizer={isOrganizer}
-              busy={acting === p.id}
+              busy={acting === p.id || scanning}
               onAccept={() => void accept(p.id)}
               onReject={() => void reject(p.id)}
             />
@@ -4029,7 +4076,7 @@ export function TripDetailScreen() {
           {reservationFlags.canSkipFlight && !useGuestPreview ? (
             <Pressable
               onPress={() => void skipFlight()}
-              disabled={skippingFlight}
+              disabled={skippingFlight || scanning}
               style={styles.changeFlightBtn}
             >
               <Text style={styles.changeFlightText}>
@@ -4576,6 +4623,7 @@ function ProposalBlock({
   onAccept: () => void
   onReject: () => void
 }) {
+  const unavailable = isProposalFlightPast(proposal.trip_data)
   return (
     <DestinationCard
       trip={proposal.trip_data}
@@ -4583,12 +4631,24 @@ function ProposalBlock({
       showBook={false}
       primaryAction={
         isOrganizer
-          ? { label: busy ? '…' : 'Accepter', onPress: onAccept, disabled: busy }
+          ? {
+              label: busy
+                ? '…'
+                : unavailable
+                  ? 'Plus disponible'
+                  : 'Choisir ce vol',
+              onPress: onAccept,
+              disabled: busy || unavailable,
+            }
           : undefined
       }
       secondaryAction={
         isOrganizer
-          ? { label: 'Refuser', onPress: onReject, disabled: busy }
+          ? {
+              label: 'Pas pour moi',
+              onPress: onReject,
+              disabled: busy,
+            }
           : undefined
       }
     />
