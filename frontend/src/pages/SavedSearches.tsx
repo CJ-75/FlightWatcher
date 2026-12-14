@@ -116,8 +116,8 @@ export default function SavedSearches() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FFF9F5] text-ink">
-      <div className="mx-auto w-full max-w-2xl px-4 sm:px-6 py-6 sm:py-10 pb-16">
+    <div className="wp-footer-stick flex min-h-screen min-h-[100dvh] flex-col bg-[#FFF9F5] text-ink">
+      <div className="mx-auto w-full max-w-2xl flex-1 px-4 sm:px-6 py-6 sm:py-10 pb-16">
         <div className="mb-6 sm:mb-8">
           <button
             type="button"

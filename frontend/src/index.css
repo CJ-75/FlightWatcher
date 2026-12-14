@@ -122,18 +122,46 @@
   .app-shell {
     @apply relative min-h-screen;
     min-height: 100dvh;
-    /* overflow-x sur html/body force aussi le clip Y — orbs restent DANS le shell */
+    /* Sticky footer : bas de frame sur tous les onglets (contenu court) */
+    display: flex;
+    flex-direction: column;
     overflow: visible;
     /* Pull peach into notch / Dynamic Island */
     margin-top: calc(-1 * env(safe-area-inset-top, 0px));
     padding-top: env(safe-area-inset-top, 0px);
-    background: linear-gradient(
-      180deg,
-      #ffdcc8 0%,
-      #ffdcc8 calc(env(safe-area-inset-top, 0px) + 4.5rem),
-      #ffe8dc calc(32% + env(safe-area-inset-top, 0px)),
-      #fff9f5 100%
-    );
+    /* Orbs en radial-gradient = visibles même avec overflow-x:clip sur html/body */
+    background-image:
+      radial-gradient(
+        circle 110px at calc(100% - 12px) calc(env(safe-area-inset-top, 0px) + 72px),
+        rgba(255, 107, 53, 0.2),
+        transparent 72%
+      ),
+      radial-gradient(
+        circle 100px at 18px calc(env(safe-area-inset-top, 0px) + 250px),
+        rgba(255, 61, 107, 0.12),
+        transparent 72%
+      ),
+      linear-gradient(
+        180deg,
+        #ffdcc8 0%,
+        #ffdcc8 calc(env(safe-area-inset-top, 0px) + 4.5rem),
+        #ffe8dc calc(32% + env(safe-area-inset-top, 0px)),
+        #fff9f5 100%
+      );
+  }
+
+  .app-shell > .wp-site-footer,
+  .wp-footer-stick > .wp-site-footer {
+    margin-top: auto;
+    flex-shrink: 0;
+    width: 100%;
+  }
+
+  /* Mobile : laisser le dock remonter au-dessus du footer (useTabnavAboveFooter) */
+  @media (max-width: 639px) {
+    .app-shell > .wp-site-footer {
+      padding-bottom: 0.25rem;
+    }
   }
 
   /* Colonnes web : form lisible mobile → largeur desktop */
@@ -165,6 +193,17 @@
     @apply fixed inset-0 z-[500] flex items-end sm:items-center justify-center p-0 sm:p-6;
   }
 
+  /* Modales centrées (create planner, etc.) — pas de bottom-sheet */
+  .app-dialog-root.app-dialog-root--center {
+    align-items: center;
+    padding: 1rem;
+  }
+  @media (min-width: 640px) {
+    .app-dialog-root.app-dialog-root--center {
+      padding: 1.5rem;
+    }
+  }
+
   .app-dialog-backdrop {
     @apply absolute inset-0 bg-ink/45 backdrop-blur-[2px];
   }
@@ -172,6 +211,10 @@
   .app-dialog-panel {
     @apply relative z-10 w-full max-h-[92vh] overflow-y-auto bg-white
       rounded-t-3xl sm:rounded-3xl border border-line shadow-lift;
+  }
+
+  .app-dialog-panel--card {
+    @apply rounded-3xl shadow-lift max-h-[min(90vh,44rem)];
   }
 
   .app-dialog-md {
@@ -198,8 +241,7 @@
     display: none;
   }
 
-  /* Cercles pêche — ancrés dans le canvas (pas de top négatif :
-     overflow-x:clip sur html/body ⇒ overflow-y clip aussi) */
+  /* Pseudos gardés pour couche soft (sans top négatif / sans blur trop fort) */
   .app-shell::before,
   .app-shell::after {
     content: '';
@@ -207,24 +249,22 @@
     border-radius: 9999px;
     pointer-events: none;
     z-index: 0;
-    filter: blur(48px);
   }
 
-  /* Halo haut-droit : dans la bande pêche, sous le safe-area */
   .app-shell::before {
-    top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
-    right: -3rem;
-    width: 16rem;
-    height: 16rem;
-    background: rgba(255, 140, 90, 0.22);
+    top: calc(env(safe-area-inset-top, 0px) + 8px);
+    right: -24px;
+    width: 200px;
+    height: 200px;
+    background: rgba(255, 107, 53, 0.14);
   }
 
   .app-shell::after {
-    top: 14rem;
-    left: -5rem;
-    width: 14rem;
-    height: 14rem;
-    background: rgba(255, 176, 136, 0.2);
+    top: calc(env(safe-area-inset-top, 0px) + 170px);
+    left: -48px;
+    width: 180px;
+    height: 180px;
+    background: rgba(255, 61, 107, 0.1);
   }
 
   .app-shell > * {

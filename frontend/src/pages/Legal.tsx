@@ -149,8 +149,8 @@ export default function Legal() {
   const doc = DOCS[id]
 
   return (
-    <div className="min-h-screen bg-[#FFF9F5]">
-      <div className="max-w-2xl mx-auto px-4 py-10 sm:py-14">
+    <div className="wp-footer-stick flex min-h-screen min-h-[100dvh] flex-col bg-[#FFF9F5]">
+      <div className="mx-auto w-full max-w-2xl flex-1 px-4 py-10 sm:py-14">
         <Link to="/vols" className="text-sm font-bold text-[#E85A28]">
           ← WayPop
         </Link>

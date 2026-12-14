@@ -243,17 +243,15 @@ export function CreateTripModal({
 
   return createPortal(
     <div
-      className="app-dialog-root items-center"
+      className="app-dialog-root app-dialog-root--center"
       role="dialog"
       aria-modal="true"
       data-fw-overlay="create-trip"
     >
       <button type="button" aria-label="Fermer" className="app-dialog-backdrop" onClick={onClose} />
       <div
-        className={`app-dialog-panel w-full overflow-hidden flex flex-col ${
-          step === 1
-            ? 'sm:max-w-lg max-h-[90vh]'
-            : 'app-dialog-xl max-h-[92vh]'
+        className={`app-dialog-panel app-dialog-panel--card w-full overflow-hidden flex flex-col ${
+          step === 1 ? 'sm:max-w-lg' : 'app-dialog-xl'
         }`}
       >
         <div
@@ -516,7 +514,7 @@ export function CreateTripModal({
 
         {showFlexible ? (
           <div
-            className="app-dialog-root"
+            className="app-dialog-root app-dialog-root--center"
             role="dialog"
             aria-modal="true"
             data-fw-overlay="create-trip-flexible"
@@ -527,7 +525,7 @@ export function CreateTripModal({
               className="app-dialog-backdrop"
               onClick={() => setShowFlexible(false)}
             />
-            <div className="app-dialog-panel app-dialog-xl p-5 sm:p-8">
+            <div className="app-dialog-panel app-dialog-panel--card app-dialog-xl p-5 sm:p-8">
               <div className="flex items-center justify-between mb-4">
                 <h4 className="font-extrabold text-lg text-ink">Dates libres</h4>
                 <button

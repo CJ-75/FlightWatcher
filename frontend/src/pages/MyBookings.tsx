@@ -726,8 +726,8 @@ export default function MyBookings() {
   const confirmedCount = bookings.filter((b) => b.status === 'confirmed').length
 
   return (
-    <div className="min-h-screen bg-canvas">
-      <div className="max-w-3xl mx-auto px-4 py-8 sm:py-12">
+    <div className="wp-footer-stick flex min-h-screen min-h-[100dvh] flex-col bg-canvas">
+      <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:py-12">
         <div className="flex items-start justify-between gap-3 mb-6">
           <div>
             <p className="app-kicker mb-1">Compte</p>
