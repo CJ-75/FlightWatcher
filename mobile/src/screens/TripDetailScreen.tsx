@@ -832,10 +832,18 @@ export function TripDetailScreen() {
         // Paint scan results, then resync full trip (accepted + draft) from DB.
         setTrip((prev) => {
           if (!prev) return prev
+          // Fresh scan clears rejected locally too so refus can reappear.
+          const acceptedKeep = (prev.proposals || []).filter(
+            (p) => p.status === 'accepted',
+          )
           const nextProposals =
-            savedNew > 0 || (!keptPrevious && proposals.length > 0)
-              ? proposals
-              : prev.proposals
+            savedNew > 0
+              ? [...acceptedKeep, ...proposals]
+              : keptPrevious
+                ? prev.proposals
+                : proposals.length > 0
+                  ? [...acceptedKeep, ...proposals]
+                  : prev.proposals
           const pendingCount = (nextProposals || []).filter(
             (p) => p.status === 'pending',
           ).length

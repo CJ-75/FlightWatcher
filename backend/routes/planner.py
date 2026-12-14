@@ -629,9 +629,10 @@ def _run_trip_scan(supabase, trip: dict) -> dict:
     inserted: list = []
 
     if top:
-        # Replace pending only when we have fresh results to show.
-        supabase.table("trip_proposals").delete().eq("trip_id", trip_id).eq(
-            "status", "pending"
+        # Fresh results: clear pending + rejected so a previously refused
+        # flight can show up again on rescan. Keep accepted.
+        supabase.table("trip_proposals").delete().eq("trip_id", trip_id).in_(
+            "status", ["pending", "rejected"]
         ).execute()
 
         rows = [

@@ -2513,12 +2513,19 @@ function TripDetailView({
       const keptPrevious = Boolean(scanRes.kept_previous)
       setTrip((prev) => {
         if (!prev) return prev
-        // Empty scan keeps prior pending (server + local); only replace when
-        // fresh proposals were saved.
+        // Fresh scan drops local rejected too (server cleared them) so refus
+        // can reappear. Empty scan keeps prior pending.
+        const acceptedKeep = (prev.proposals || []).filter(
+          (p) => p.status === 'accepted',
+        )
         const nextProposals =
-          savedNew > 0 || (!keptPrevious && proposals.length > 0)
-            ? proposals
-            : prev.proposals
+          savedNew > 0
+            ? [...acceptedKeep, ...proposals]
+            : keptPrevious
+              ? prev.proposals
+              : proposals.length > 0
+                ? [...acceptedKeep, ...proposals]
+                : prev.proposals
         const pendingCount = (nextProposals || []).filter(
           (p) => p.status === 'pending',
         ).length
