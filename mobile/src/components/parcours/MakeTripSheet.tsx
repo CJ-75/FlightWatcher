@@ -264,13 +264,17 @@ export function MakeTripSheet({
   }
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         <View
           style={[
             styles.sheet,
-            { paddingBottom: Math.max(insets.bottom, 16) },
+            {
+              marginTop: Math.max(insets.top, 12),
+              marginBottom: Math.max(insets.bottom, 12),
+              maxHeight: '90%',
+            },
           ]}
         >
           <Text style={[styles.title, { marginTop: 8 }]}>Ajouter au Planner</Text>
@@ -439,16 +443,21 @@ export function MakeTripSheet({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
   },
   sheet: {
     backgroundColor: '#fff',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    borderRadius: 24,
     paddingHorizontal: spacing.xl,
-    paddingTop: 10,
+    paddingTop: 14,
+    paddingBottom: 16,
     gap: 10,
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
+    zIndex: 1,
   },
   title: { fontFamily: fonts.extrabold, fontSize: 20, color: colors.ink },
   sub: { fontFamily: fonts.medium, fontSize: 13, color: colors.muted, marginBottom: 8 },

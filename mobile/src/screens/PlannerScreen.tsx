@@ -833,15 +833,18 @@ function CreateTripModal({
   }
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.sheetRoot}>
+    <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
+      <View style={styles.centerRoot}>
         <Pressable style={styles.sheetBackdrop} onPress={onClose} accessibilityLabel="Fermer" />
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={[
-            styles.sheetPanel,
-            styles.sheetPanelTall,
-            { paddingBottom: Math.max(insets.bottom, 12) },
+            styles.centerCard,
+            {
+              maxHeight: '90%',
+              marginBottom: Math.max(insets.bottom, 12),
+              marginTop: Math.max(insets.top, 12),
+            },
           ]}
         >
           <View style={styles.modalHeader}>
@@ -915,113 +918,117 @@ function CreateTripModal({
               {error ? <Text style={styles.formError}>{error}</Text> : null}
             </ScrollView>
           ) : (
-            <ScrollView
-              contentContainerStyle={{ padding: spacing.xl, paddingBottom: 24, gap: 16 }}
-              keyboardShouldPersistTaps="handled"
-              style={{ maxHeight: '100%' }}
-            >
-              <View style={styles.nameSummary}>
-                <Text style={styles.nameSummaryKicker}>NOM DU VOYAGE</Text>
-                <Text style={styles.nameSummaryValue} numberOfLines={1}>
-                  {name.trim() || '—'}
-                </Text>
-              </View>
-
-              <View>
-                <Text style={styles.fieldLabel}>Départ</Text>
-                <CityAirportPicker airports={airports} value={departure} onChange={setDeparture} />
-              </View>
-
-              <View>
-                <Text style={styles.fieldLabel}>Arrivée (optionnel)</Text>
-                <CityPicker
-                  airports={arrivalAirports}
-                  valueKey={arrivalCityKey}
-                  onChange={(group) => {
-                    if (!group) {
-                      setArrivalCityKey('')
-                      setArrivalCodes([])
-                      return
-                    }
-                    setArrivalCityKey(group.key)
-                    setArrivalCodes(group.airports.map((a) => a.code))
-                    if (!name.trim()) {
-                      setName(`Weekend ${group.city}`)
-                    }
-                  }}
-                />
-              </View>
-
-              {partyMode === 'groupe' ? (
-                <PassengerStepper
-                  value={passengers}
-                  onChange={setPassengers}
-                  min={partyModeMinPassengers('groupe')}
-                  max={partyModeMaxPassengers('groupe')}
-                  label="Taille du groupe"
-                />
-              ) : (
-                <View style={styles.partySummary}>
-                  <Text style={styles.partySummaryTitle}>
-                    {partyMode ? partyModeKickerFr(partyMode) : 'Voyageurs'}
-                  </Text>
-                  <Text style={styles.partySummaryBody}>
-                    {partyMode ? partyModeCreateHintFr(partyMode) : `${passengers} place(s)`}
-                  </Text>
-                </View>
-              )}
-
-              <Pressable
-                style={styles.directRow}
-                onPress={() => setDirectOnly((v) => !v)}
-                hitSlop={8}
+            <>
+              <ScrollView
+                contentContainerStyle={{ padding: spacing.xl, paddingBottom: 16, gap: 16 }}
+                keyboardShouldPersistTaps="handled"
+                style={{ flexGrow: 1, flexShrink: 1 }}
               >
-                <View style={[styles.directBox, directOnly && styles.directBoxOn]}>
-                  {directOnly ? <Text style={styles.directCheck}>✓</Text> : null}
-                </View>
-                <Text style={styles.directLabel}>Vols directs uniquement</Text>
-              </Pressable>
-
-              <BudgetSlider value={budget} onChange={setBudget} />
-
-              <View>
-                <Text style={styles.fieldLabel}>Dates</Text>
-                <View style={styles.presetRow}>
-                  {PRESETS.map((p) => (
-                    <Pressable
-                      key={p.id}
-                      onPress={() => {
-                        setPreset(p.id)
-                        if (p.id === 'flexible') setShowFlexible(true)
-                      }}
-                      style={[styles.presetChip, preset === p.id && styles.presetChipOn]}
-                    >
-                      <Text
-                        style={[
-                          styles.presetChipText,
-                          preset === p.id && styles.presetChipTextOn,
-                        ]}
-                      >
-                        {p.label}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-                {dates.dates_depart[0] && dates.dates_retour[0] ? (
-                  <Text style={styles.datesHint}>
-                    {formatTripDateRangeFr(
-                      dates.dates_depart[0].date,
-                      dates.dates_retour[dates.dates_retour.length - 1].date,
-                    )}
+                <View style={styles.nameSummary}>
+                  <Text style={styles.nameSummaryKicker}>NOM DU VOYAGE</Text>
+                  <Text style={styles.nameSummaryValue} numberOfLines={1}>
+                    {name.trim() || '—'}
                   </Text>
-                ) : (
-                  <Text style={styles.datesHint}>Choisis tes dates libres</Text>
-                )}
-              </View>
+                </View>
 
-              <Button label="Créer" onPress={() => void submit()} loading={saving} />
-              {error ? <Text style={styles.formError}>{error}</Text> : null}
-            </ScrollView>
+                <View>
+                  <Text style={styles.fieldLabel}>Départ</Text>
+                  <CityAirportPicker airports={airports} value={departure} onChange={setDeparture} />
+                </View>
+
+                <View>
+                  <Text style={styles.fieldLabel}>Arrivée (optionnel)</Text>
+                  <CityPicker
+                    airports={arrivalAirports}
+                    valueKey={arrivalCityKey}
+                    onChange={(group) => {
+                      if (!group) {
+                        setArrivalCityKey('')
+                        setArrivalCodes([])
+                        return
+                      }
+                      setArrivalCityKey(group.key)
+                      setArrivalCodes(group.airports.map((a) => a.code))
+                      if (!name.trim()) {
+                        setName(`Weekend ${group.city}`)
+                      }
+                    }}
+                  />
+                </View>
+
+                {partyMode === 'groupe' ? (
+                  <PassengerStepper
+                    value={passengers}
+                    onChange={setPassengers}
+                    min={partyModeMinPassengers('groupe')}
+                    max={partyModeMaxPassengers('groupe')}
+                    label="Taille du groupe"
+                  />
+                ) : (
+                  <View style={styles.partySummary}>
+                    <Text style={styles.partySummaryTitle}>
+                      {partyMode ? partyModeKickerFr(partyMode) : 'Voyageurs'}
+                    </Text>
+                    <Text style={styles.partySummaryBody}>
+                      {partyMode ? partyModeCreateHintFr(partyMode) : `${passengers} place(s)`}
+                    </Text>
+                  </View>
+                )}
+
+                <Pressable
+                  style={styles.directRow}
+                  onPress={() => setDirectOnly((v) => !v)}
+                  hitSlop={8}
+                >
+                  <View style={[styles.directBox, directOnly && styles.directBoxOn]}>
+                    {directOnly ? <Text style={styles.directCheck}>✓</Text> : null}
+                  </View>
+                  <Text style={styles.directLabel}>Vols directs uniquement</Text>
+                </Pressable>
+
+                <BudgetSlider value={budget} onChange={setBudget} />
+
+                <View>
+                  <Text style={styles.fieldLabel}>Dates</Text>
+                  <View style={styles.presetRow}>
+                    {PRESETS.map((p) => (
+                      <Pressable
+                        key={p.id}
+                        onPress={() => {
+                          setPreset(p.id)
+                          if (p.id === 'flexible') setShowFlexible(true)
+                        }}
+                        style={[styles.presetChip, preset === p.id && styles.presetChipOn]}
+                      >
+                        <Text
+                          style={[
+                            styles.presetChipText,
+                            preset === p.id && styles.presetChipTextOn,
+                          ]}
+                        >
+                          {p.label}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                  {dates.dates_depart[0] && dates.dates_retour[0] ? (
+                    <Text style={styles.datesHint}>
+                      {formatTripDateRangeFr(
+                        dates.dates_depart[0].date,
+                        dates.dates_retour[dates.dates_retour.length - 1].date,
+                      )}
+                    </Text>
+                  ) : (
+                    <Text style={styles.datesHint}>Choisis tes dates libres</Text>
+                  )}
+                </View>
+
+                {error ? <Text style={styles.formError}>{error}</Text> : null}
+              </ScrollView>
+              <View style={styles.createFooter}>
+                <Button label="Créer" onPress={() => void submit()} loading={saving} />
+              </View>
+            </>
           )}
 
           <FlexibleDatesModal
@@ -1456,24 +1463,32 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,107,53,0.35)',
     color: '#FFE8DC',
   },
-  sheetRoot: {
+  centerRoot: {
     flex: 1,
-    justifyContent: 'flex-end',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
   },
   sheetBackdrop: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(15, 23, 42, 0.45)',
   },
-  sheetPanel: {
+  centerCard: {
     width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
     backgroundColor: colors.canvas,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
+    borderRadius: 24,
     overflow: 'hidden',
+    zIndex: 1,
   },
-  sheetPanelTall: {
-    maxHeight: '92%',
-    minHeight: '58%',
+  createFooter: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.line,
+    backgroundColor: '#fff',
+    paddingHorizontal: spacing.xl,
+    paddingTop: 12,
+    paddingBottom: 12,
+    zIndex: 2,
   },
   modalHeader: {
     flexDirection: 'row',

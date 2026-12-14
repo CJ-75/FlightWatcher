@@ -796,6 +796,23 @@ export function TripDetailScreen() {
         : prev,
     )
     try {
+      // Curseur budget → serveur avant scan (parity web « Scanner les prix »)
+      const nextBudget = Math.min(
+        1000,
+        Math.max(20, Math.round(editBudget / 10) * 10),
+      )
+      if (
+        !useGuestPreview &&
+        trip &&
+        nextBudget !== trip.budget_max
+      ) {
+        await getApi().updatePlannedTrip(tripId, { budget_max: nextBudget })
+        setTrip((prev) =>
+          prev ? { ...prev, budget_max: nextBudget } : prev,
+        )
+        setEditBudget(nextBudget)
+      }
+
       if (useGuestPreview) {
         const updated = await scanGuestTrip(tripId)
         if (!updated) throw new Error('Voyage introuvable')
@@ -825,7 +842,7 @@ export function TripDetailScreen() {
         )
         await load({ silent: true })
         if (proposals.length === 0) {
-          const budget = scanRes.budget_max ?? 150
+          const budget = scanRes.budget_max ?? nextBudget ?? 150
           const cheapest = scanRes.cheapest_found
           setScanEmpty({
             reason: scanRes.empty_reason === 'budget' ? 'budget' : 'no_flights',
@@ -847,7 +864,7 @@ export function TripDetailScreen() {
     } finally {
       setScanning(false)
     }
-  }, [tripId, trip, popFlightLinkOk, useGuestPreview, load, navigation])
+  }, [tripId, trip, editBudget, popFlightLinkOk, useGuestPreview, load, navigation])
 
   const saveEditedDates = useCallback(
     async (dates: FlexibleDates) => {
