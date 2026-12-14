@@ -443,9 +443,6 @@ export function CreateTripModal({
                         })}
                       </ul>
                     ) : null}
-                    <p className="text-xs text-muted mt-1.5">
-                      Laisse vide pour t’inspirer (scan inspire).
-                    </p>
                   </div>
                 </div>
 
