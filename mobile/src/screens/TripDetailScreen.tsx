@@ -54,16 +54,20 @@ import {
   partyPriceCaptionFr,
   partyPriceSuffixFr,
   trackTripDetailViewed,
+  trackPlannerScan,
   plannedTripIsFromPop,
   arrivalCodesForCitySlug,
   resolveSourceItineraryId,
   isProposalFlightPast,
+  mergeProposalsAfterScan,
   PLANNER_RELAUNCH_ACTION_FR,
   PLANNER_RELAUNCH_CARD_FR,
   PLANNER_RELAUNCH_KICKER_FR,
   PLANNER_FLIGHT_EXPIRED_ACTION_FR,
   PLANNER_FLIGHT_EXPIRED_HINT_FR,
+  PLANNER_FLIGHT_EXPIRED_HINT_HOTEL_FR,
   plannerRelaunchTitleFr,
+  translate,
   type AddTripMemberRequest,
   type EnrichedTripResponse,
   type FlexibleDates,
@@ -208,6 +212,8 @@ export function TripDetailScreen() {
     __DEV__ && String(tripId || '').startsWith('dev-trip-')
   const useGuestPreview = isLocalDevTrip || (__DEV__ && isGuest)
   const autoScan = Boolean(route.params.autoScan)
+  const autoRelaunch = Boolean(route.params.autoRelaunch)
+  const relaunchAutoOpened = useRef(false)
   const fromParcours = Boolean(route.params.fromParcours)
   const autoScanStarted = useRef(false)
 
@@ -332,6 +338,44 @@ export function TripDetailScreen() {
   /** Prevents double Alert (browser close + focus) for the same return. */
   const flightAskShownRef = useRef(false)
   const healedFalseExternalRef = useRef<string | null>(null)
+  const budgetPersistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  )
+
+  const onBudgetChange = useCallback(
+    (value: number) => {
+      setEditBudget(value)
+      if (!trip || useGuestPreview) return
+      if (budgetPersistTimerRef.current) {
+        clearTimeout(budgetPersistTimerRef.current)
+      }
+      budgetPersistTimerRef.current = setTimeout(() => {
+        const next = Math.min(1000, Math.max(20, Math.round(value / 10) * 10))
+        if (next === trip.budget_max) {
+          setEditBudget(next)
+          return
+        }
+        void getApi()
+          .updatePlannedTrip(tripId, { budget_max: next })
+          .then(() => {
+            const merged = { ...trip, budget_max: next }
+            setTrip(merged)
+            setPlannedTripMemory(merged)
+            setEditBudget(next)
+          })
+          .catch(() => undefined)
+      }, 600)
+    },
+    [trip, tripId, useGuestPreview],
+  )
+
+  useEffect(() => {
+    return () => {
+      if (budgetPersistTimerRef.current) {
+        clearTimeout(budgetPersistTimerRef.current)
+      }
+    }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -831,21 +875,17 @@ export function TripDetailScreen() {
         const scannedBudget = scanRes.budget_max ?? nextBudget
         const savedNew = Number(scanRes.saved ?? 0)
         const keptPrevious = Boolean(scanRes.kept_previous)
+        const clearedRejected = Number(scanRes.cleared_rejected ?? 0)
         // Paint scan results, then resync full trip (accepted + draft) from DB.
         setTrip((prev) => {
           if (!prev) return prev
           // Fresh scan clears rejected locally too so refus can reappear.
-          const acceptedKeep = (prev.proposals || []).filter(
-            (p) => p.status === 'accepted',
-          )
-          const nextProposals =
-            savedNew > 0
-              ? [...acceptedKeep, ...proposals]
-              : keptPrevious
-                ? prev.proposals
-                : proposals.length > 0
-                  ? [...acceptedKeep, ...proposals]
-                  : prev.proposals
+          const nextProposals = mergeProposalsAfterScan({
+            previous: prev.proposals || [],
+            scanned: proposals,
+            savedNew,
+            keptPrevious,
+          })
           const pendingCount = (nextProposals || []).filter(
             (p) => p.status === 'pending',
           ).length
@@ -863,6 +903,18 @@ export function TripDetailScreen() {
         setEditBudget(scannedBudget)
         await load({ silent: true })
         setEditBudget(scannedBudget)
+        void trackPlannerScan(
+          (body) => getApi().trackActivityEvent(body),
+          {
+            tripId,
+            platform: Platform.OS === 'ios' ? 'ios' : 'android',
+            saved: savedNew,
+            keptPrevious,
+            emptyReason: scanRes.empty_reason,
+            clearedRejected,
+            cheapestFound: scanRes.cheapest_found,
+          },
+        )
         if (savedNew === 0 && scanRes.empty_reason) {
           const budget = scannedBudget ?? 150
           const cheapest = scanRes.cheapest_found
@@ -2563,10 +2615,21 @@ export function TripDetailScreen() {
   )
   const canRelaunch = Boolean(
     isOrganizer &&
-      !reservationFlags.hotelBooked &&
       (detailPhase === 'past' || acceptedFlightExpired) &&
-      (acceptedFlightExpired || !reservationFlags.flightBooked),
+      (acceptedFlightExpired ||
+        (!reservationFlags.flightBooked && !reservationFlags.hotelBooked)),
   )
+  const expiredFlightHint = reservationFlags.hotelBooked
+    ? PLANNER_FLIGHT_EXPIRED_HINT_HOTEL_FR
+    : PLANNER_FLIGHT_EXPIRED_HINT_FR
+
+  useEffect(() => {
+    if (relaunchAutoOpened.current || loading || !trip) return
+    if (!autoRelaunch || !canRelaunch) return
+    relaunchAutoOpened.current = true
+    setRelaunchOpen(true)
+    navigation.setParams({ autoRelaunch: undefined })
+  }, [autoRelaunch, canRelaunch, loading, trip, navigation])
 
   const pathView = buildTripDetailView({
     phase: detailPhase,
@@ -2814,15 +2877,53 @@ export function TripDetailScreen() {
                     Choisir un vol ({pending.length})
                   </Text>
                   {scanning ? (
-                    <Text
+                    <View
                       style={{
-                        fontFamily: fonts.medium,
-                        fontSize: 13,
-                        color: colors.primaryDeep,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
                       }}
                     >
-                      On vérifie les prix…
-                    </Text>
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 6,
+                          backgroundColor: colors.primarySoft,
+                          paddingHorizontal: 10,
+                          paddingVertical: 5,
+                          borderRadius: 999,
+                        }}
+                      >
+                        <View
+                          style={{
+                            width: 6,
+                            height: 6,
+                            borderRadius: 3,
+                            backgroundColor: colors.primary,
+                          }}
+                        />
+                        <Text
+                          style={{
+                            fontFamily: fonts.bold,
+                            fontSize: 11,
+                            color: colors.primaryDeep,
+                          }}
+                        >
+                          Mise à jour…
+                        </Text>
+                      </View>
+                      <Text
+                        style={{
+                          fontFamily: fonts.medium,
+                          fontSize: 13,
+                          color: colors.primaryDeep,
+                        }}
+                      >
+                        On vérifie les prix…
+                      </Text>
+                    </View>
                   ) : null}
                   <ProposalCarousel count={pending.length}>
                     {pending.map((p) => (
@@ -2951,14 +3052,12 @@ export function TripDetailScreen() {
                     bookingBusy={flightBookingBusy}
                     onBook={() => void bookSelectedFlight()}
                   />
-                  {acceptedFlightExpired &&
-                  isOrganizer &&
-                  !reservationFlags.hotelBooked ? (
+                  {acceptedFlightExpired && isOrganizer ? (
                     <View
                       style={[styles.empty, shadow.soft, styles.emptyBudget]}
                     >
                       <Text style={styles.emptyBody}>
-                        {PLANNER_FLIGHT_EXPIRED_HINT_FR}
+                        {expiredFlightHint}
                       </Text>
                       <Pressable
                         onPress={() => setRelaunchOpen(true)}
@@ -3687,7 +3786,7 @@ export function TripDetailScreen() {
             onToggleModalities={() => setShowModalities((v) => !v)}
             onBook={() => void bookSelectedFlight()}
           />
-          {acceptedFlightExpired && isOrganizer && !reservationFlags.hotelBooked ? (
+          {acceptedFlightExpired && isOrganizer ? (
             <View
               style={[
                 styles.empty,
@@ -3696,9 +3795,7 @@ export function TripDetailScreen() {
                 { marginTop: 10 },
               ]}
             >
-              <Text style={styles.emptyBody}>
-                {PLANNER_FLIGHT_EXPIRED_HINT_FR}
-              </Text>
+              <Text style={styles.emptyBody}>{expiredFlightHint}</Text>
               <Pressable
                 onPress={() => setRelaunchOpen(true)}
                 disabled={relaunching || scanning}
@@ -3747,14 +3844,18 @@ export function TripDetailScreen() {
                 </Text>
                 <View style={styles.budgetRow}>
                   <Pressable
-                    onPress={() => setEditBudget((v) => Math.max(20, v - 10))}
+                    onPress={() =>
+                      onBudgetChange(Math.max(20, editBudget - 10))
+                    }
                     style={styles.budgetBtn}
                   >
                     <Text style={styles.budgetBtnText}>−</Text>
                   </Pressable>
                   <Text style={styles.budgetValue}>{editBudget} €</Text>
                   <Pressable
-                    onPress={() => setEditBudget((v) => Math.min(1000, v + 10))}
+                    onPress={() =>
+                      onBudgetChange(Math.min(1000, editBudget + 10))
+                    }
                     style={styles.budgetBtn}
                   >
                     <Text style={styles.budgetBtnText}>+</Text>
@@ -4203,7 +4304,7 @@ export function TripDetailScreen() {
                     .map((v) => (
                       <Pressable
                         key={v}
-                        onPress={() => setEditBudget(v)}
+                        onPress={() => onBudgetChange(v)}
                         style={[
                           styles.budgetChip,
                           editBudget === v && styles.budgetChipOn,
@@ -4698,6 +4799,7 @@ function ProposalBlock({
   onAccept: () => void
   onReject: () => void
 }) {
+  const t = (key: string) => translate('fr', key as never)
   return (
     <DestinationCard
       trip={proposal.trip_data}
@@ -4706,7 +4808,7 @@ function ProposalBlock({
       primaryAction={
         isOrganizer
           ? {
-              label: busy ? '…' : 'Ajouter ce vol',
+              label: busy ? '…' : t('planner.accept'),
               onPress: onAccept,
               disabled: busy,
             }
@@ -4715,7 +4817,7 @@ function ProposalBlock({
       secondaryAction={
         isOrganizer
           ? {
-              label: 'Refuser',
+              label: t('planner.reject'),
               onPress: onReject,
               disabled: busy,
             }

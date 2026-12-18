@@ -343,7 +343,10 @@ export function PlannerScreen() {
           })
           .catch(() => undefined)
       }
-      navigation.navigate('TripDetail', { tripId })
+      navigation.navigate('TripDetail', {
+        tripId,
+        autoRelaunch: Boolean(workspace.capabilities?.can_relaunch),
+      })
       return
     }
     // Séjour perso → promote to planner (vol + hôtel), pas TripSummary.

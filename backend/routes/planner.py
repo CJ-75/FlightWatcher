@@ -628,9 +628,22 @@ def _run_trip_scan(supabase, trip: dict) -> dict:
     kept_previous = False
     inserted: list = []
 
+    cleared_rejected = 0
     if top:
         # Fresh results: clear pending + rejected so a previously refused
         # flight can show up again on rescan. Keep accepted.
+        try:
+            rej = (
+                supabase.table("trip_proposals")
+                .select("id")
+                .eq("trip_id", trip_id)
+                .eq("status", "rejected")
+                .execute()
+            )
+            cleared_rejected = len(rej.data or [])
+        except Exception as rej_err:
+            print(f"⚠️ Count rejected {trip_id}: {rej_err}")
+            cleared_rejected = 0
         supabase.table("trip_proposals").delete().eq("trip_id", trip_id).in_(
             "status", ["pending", "rejected"]
         ).execute()
@@ -666,7 +679,7 @@ def _run_trip_scan(supabase, trip: dict) -> dict:
                 detail="Scan OK mais enregistrement des propositions échoué",
             )
     else:
-        # Keep last pending so the user can still decide (unless dates change).
+        # Keep last pending so the user can still decide (drop expired ones).
         existing = (
             supabase.table("trip_proposals")
             .select("*")
@@ -674,7 +687,10 @@ def _run_trip_scan(supabase, trip: dict) -> dict:
             .eq("status", "pending")
             .execute()
         )
-        inserted = list(existing.data or [])
+        inserted = _purge_expired_pending_proposals(
+            supabase, trip_id, list(existing.data or [])
+        )
+        inserted = [p for p in inserted if p.get("status") == "pending"]
         kept_previous = bool(inserted)
         try:
             # Diagnostic léger (budget trop bas ?) — ne pas doubler le coût d’un inspire
@@ -701,9 +717,11 @@ def _run_trip_scan(supabase, trip: dict) -> dict:
             print(f"⚠️ Diagnostic scan vide {trip_id}: {diag_err}")
             empty_reason = "no_flights"
 
+    saved_count = 0 if kept_previous else len(inserted)
     print(
-        f"✅ Planner scan {trip_id}: {len(inserted)} proposition(s) "
-        f"{'(kept)' if kept_previous else 'enregistrée(s)'} "
+        f"✅ Planner scan {trip_id}: saved={saved_count} kept={int(kept_previous)} "
+        f"empty={empty_reason or '-'} cleared_rejected={cleared_rejected} "
+        f"revived={int(cleared_rejected > 0 and saved_count > 0)} "
         f"({num_requetes} req Ryanair)"
     )
 
@@ -719,8 +737,9 @@ def _run_trip_scan(supabase, trip: dict) -> dict:
     return {
         "proposals": inserted,
         "nombre_requetes": num_requetes,
-        "saved": 0 if kept_previous else len(inserted),
+        "saved": saved_count,
         "kept_previous": kept_previous,
+        "cleared_rejected": cleared_rejected,
         "budget_max": budget_max,
         "empty_reason": empty_reason,
         "cheapest_found": cheapest_found,
@@ -1427,6 +1446,64 @@ def _trip_dates(
         (trip.get("dates_retour") or [{}])[-1].get("date")
     )
     return out_date, ret_date
+
+
+def _proposal_outbound_past(proposal: dict, *, today: Optional[str] = None) -> bool:
+    """True when the proposal's outbound calendar day is before today (UTC date)."""
+    day = today or _date10(_utcnow().date().isoformat())
+    if not day:
+        return False
+    trip_data = proposal.get("trip_data") or {}
+    out = _date10((trip_data.get("aller") or {}).get("departureTime"))
+    if not out:
+        return False
+    return out < day
+
+
+def _purge_expired_pending_proposals(
+    supabase, trip_id: str, proposals: Optional[list] = None
+) -> list:
+    """
+    Delete pending/rejected proposals whose outbound date is past.
+    Keeps accepted. Returns the filtered proposal list when provided.
+    """
+    rows = list(proposals or [])
+    if proposals is None:
+        fetched = (
+            supabase.table("trip_proposals")
+            .select("*")
+            .eq("trip_id", trip_id)
+            .execute()
+        )
+        rows = list(fetched.data or [])
+    today = _date10(_utcnow().date().isoformat()) or ""
+    expired_ids: list[str] = []
+    kept: list = []
+    for p in rows:
+        status = str(p.get("status") or "")
+        if status == "accepted":
+            kept.append(p)
+            continue
+        if status in ("pending", "rejected") and _proposal_outbound_past(
+            p, today=today
+        ):
+            pid = str(p.get("id") or "").strip()
+            if pid:
+                expired_ids.append(pid)
+            continue
+        kept.append(p)
+    if expired_ids:
+        try:
+            supabase.table("trip_proposals").delete().in_(
+                "id", expired_ids
+            ).execute()
+            print(
+                f"🧹 Purged {len(expired_ids)} expired proposal(s) on trip {trip_id}"
+            )
+        except Exception as exc:
+            print(f"⚠️ purge expired proposals {trip_id}: {exc}")
+            return rows
+    return kept
 
 
 def _draft_dest_iatas(draft: dict) -> set:
@@ -3079,13 +3156,15 @@ async def get_trip(trip_id: str, request: Request):
         .eq("trip_id", trip_id)
         .execute()
     )
-    trip = _row_to_trip(row, proposals_count=len(proposals.data or []))
+    props = _purge_expired_pending_proposals(
+        supabase, trip_id, list(proposals.data or [])
+    )
+    trip = _row_to_trip(row, proposals_count=len(props))
     accepted = next(
-        (p for p in (proposals.data or []) if p.get("status") == "accepted"),
+        (p for p in props if p.get("status") == "accepted"),
         None,
     )
     trip["accepted_proposal"] = accepted
-    props = list(proposals.data or [])
 
     def _prop_sort_key(p: dict):
         status_rank = {"accepted": 0, "pending": 1, "rejected": 2}.get(

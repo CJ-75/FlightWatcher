@@ -102,4 +102,29 @@ describe('buildTripDetailView', () => {
     // Vol choisi ≠ réservé — pas encore « Fait » / vert.
     expect(v.steps.find((s) => s.id === 'flight')?.state).toBe('current')
   })
+
+  it('past + canRelaunch → CTA Relancer ce séjour', () => {
+    const v = buildTripDetailView({
+      phase: 'past',
+      role: 'organizer',
+      canRelaunch: true,
+      flightBooked: false,
+      hotelBooked: false,
+    })
+    expect(v.primary).toEqual({
+      id: 'relaunch_dates',
+      label: 'Relancer ce séjour',
+    })
+  })
+
+  it('past without relaunch stays on programme', () => {
+    const v = buildTripDetailView({
+      phase: 'past',
+      role: 'organizer',
+      canRelaunch: false,
+      flightBooked: true,
+      hotelBooked: true,
+    })
+    expect(v.primary.id).toBe('view_programme')
+  })
 })

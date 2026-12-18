@@ -71,6 +71,8 @@ export type RootStackParamList = {
     tripId: string
     /** Création → lancer le scan immédiatement */
     autoScan?: boolean
+    /** Hub Passés → ouvrir le sheet « Relancer ce séjour » */
+    autoRelaunch?: boolean
     /** Ouvert depuis « En faire mon voyage » (retour → parcours) */
     fromParcours?: boolean
   }

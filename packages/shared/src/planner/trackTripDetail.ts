@@ -90,4 +90,36 @@ export async function trackTripTabViewed(
   ).catch(() => undefined)
 }
 
+/** Scan / rescan outcomes — empty budget, kept pending, revive after reject. */
+export async function trackPlannerScan(
+  track: TripDetailTrackFn,
+  opts: {
+    tripId: string
+    platform?: 'web' | 'ios' | 'android'
+    saved: number
+    keptPrevious: boolean
+    emptyReason?: string | null
+    clearedRejected?: number
+    cheapestFound?: number | null
+  },
+): Promise<void> {
+  await track(
+    tripDetailEventPayload({
+      event: 'planner_scan',
+      tripId: opts.tripId,
+      variant: 'v2',
+      platform: opts.platform,
+      meta: {
+        saved: opts.saved,
+        kept_previous: opts.keptPrevious,
+        empty_reason: opts.emptyReason || null,
+        cleared_rejected: opts.clearedRejected ?? 0,
+        cheapest_found: opts.cheapestFound ?? null,
+        revived_rejected:
+          (opts.clearedRejected ?? 0) > 0 && opts.saved > 0,
+      },
+    }),
+  ).catch(() => undefined)
+}
+
 export { TRIP_DETAIL_EVENTS }

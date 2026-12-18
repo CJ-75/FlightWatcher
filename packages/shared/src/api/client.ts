@@ -1170,6 +1170,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
           nombre_requetes: number
           saved?: number
           kept_previous?: boolean
+          cleared_rejected?: number
           budget_max?: number
           empty_reason?: 'budget' | 'no_flights' | null
           cheapest_found?: number | null
@@ -1201,6 +1202,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
         nombre_requetes: number
         saved?: number
         kept_previous?: boolean
+        cleared_rejected?: number
         budget_max?: number
         empty_reason?: 'budget' | 'no_flights' | null
         cheapest_found?: number | null

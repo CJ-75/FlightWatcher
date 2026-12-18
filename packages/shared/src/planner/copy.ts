@@ -64,12 +64,12 @@ export const PLANNER_PHASE_ACTION_FR: Record<TravelWorkspacePhase, string> = {
   flight_selected: 'Choisir mon hôtel',
   composing: 'Reprendre',
   booked: 'Ouvrir le séjour',
-  past: 'Repartir',
+  past: 'Relancer ce séjour',
 }
 
 /** Hub / detail — completed without booking (default path for most trips) */
 export const PLANNER_RELAUNCH_KICKER_FR = 'Prêt pour la suite'
-export const PLANNER_RELAUNCH_ACTION_FR = 'Choisir de nouvelles dates'
+export const PLANNER_RELAUNCH_ACTION_FR = 'Relancer ce séjour'
 export const PLANNER_RELAUNCH_TITLE_FR = 'Et si on repartait ?'
 export const PLANNER_RELAUNCH_LEAD_FR =
   'Ce week-end, le prochain, la semaine suivante… on relance toute la recherche.'
@@ -79,6 +79,8 @@ export const PLANNER_RELAUNCH_CARD_FR =
 /** Vol déjà choisi dont la date aller est passée */
 export const PLANNER_FLIGHT_EXPIRED_HINT_FR =
   'Ces dates sont passées. Mets à jour le vol pour repartir.'
+export const PLANNER_FLIGHT_EXPIRED_HINT_HOTEL_FR =
+  'Ces dates sont passées. Tu peux mettre à jour le vol — ton hôtel reste en place si tu le gardes.'
 export const PLANNER_FLIGHT_EXPIRED_ACTION_FR = 'Mettre à jour le vol'
 
 /** Title with destination when available. */

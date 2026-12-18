@@ -91,6 +91,7 @@ import {
   PLANNER_RELAUNCH_LEAD_FR,
   PLANNER_FLIGHT_EXPIRED_ACTION_FR,
   PLANNER_FLIGHT_EXPIRED_HINT_FR,
+  PLANNER_FLIGHT_EXPIRED_HINT_HOTEL_FR,
   plannerRelaunchTitleFr,
   PLANNER_SHARE_ACTION_FR,
   PLANNER_SHARE_EYEBROW_FR,
@@ -102,11 +103,13 @@ import {
   buildTripDetailView,
   computeTripPartyPrice,
   isProposalFlightPast,
+  mergeProposalsAfterScan,
   displayLegFlightNumber,
   flightTicketBadgeFr,
   flightTicketKickerFr,
   partyPriceCaptionFr,
   partyPriceSuffixFr,
+  trackPlannerScan,
   trackTripDetailViewed,
   type CityAirportGroup,
   type FlightBookingStatus,
@@ -1258,7 +1261,12 @@ export function PlannerTab() {
   const openWorkspace = useCallback(
     (workspace: TravelWorkspace) => {
       if (workspace.planned_trip_id) {
-        navigate(`/planner/${encodeURIComponent(workspace.planned_trip_id)}`)
+        const relaunchQ = workspace.capabilities?.can_relaunch
+          ? '?relaunch=1'
+          : ''
+        navigate(
+          `/planner/${encodeURIComponent(workspace.planned_trip_id)}${relaunchQ}`,
+        )
         return
       }
       // Séjour perso → promote to planner (vol + hôtel préchargés), not /trip.
@@ -1613,6 +1621,9 @@ function TripDetailView({
   const leftForFlight = useRef(false)
   const leftForFlightAt = useRef(0)
   const healedFalseExternalRef = useRef<string | null>(null)
+  const budgetPersistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  )
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -1685,12 +1696,64 @@ function TripDetailView({
   }, [trip?.organizer_id])
 
   const syncEditFromTrip = useCallback((detail: PlannedTripDetail) => {
+    if (budgetPersistTimerRef.current) {
+      clearTimeout(budgetPersistTimerRef.current)
+      budgetPersistTimerRef.current = null
+    }
     setEditBudget(detail.budget_max || 150)
     setEditPassengers(Math.max(1, detail.passengers || 1))
     setEditDirect(Boolean(detail.direct))
     setEditDatesDepart(detail.dates_depart || [])
     setEditDatesRetour(detail.dates_retour || [])
     setEditPreset('flexible')
+  }, [])
+
+  /** Slider → persist budget_max (debounced) so reload keeps the value. */
+  const onBudgetChange = useCallback(
+    (value: number) => {
+      setEditBudget(value)
+      if (!tripId || !trip) return
+      if (trip.organizer_id !== userId) return
+      if (budgetPersistTimerRef.current) {
+        clearTimeout(budgetPersistTimerRef.current)
+      }
+      budgetPersistTimerRef.current = setTimeout(() => {
+        const next = Math.min(1000, Math.max(20, Math.round(value / 10) * 10))
+        if (next === trip.budget_max) {
+          setEditBudget(next)
+          return
+        }
+        void getApiClient()
+          .updatePlannedTrip(tripId, { budget_max: next })
+          .then((updated) => {
+            setTrip((prev) => {
+              if (!prev) return prev
+              const merged = {
+                ...prev,
+                ...updated,
+                budget_max: next,
+                proposals: prev.proposals,
+                members: prev.members,
+              }
+              setPlannedTripMemory(merged)
+              return merged
+            })
+            setEditBudget(next)
+          })
+          .catch(() => {
+            /* keep local slider; scan will still push budget */
+          })
+      }, 600)
+    },
+    [trip, tripId, userId],
+  )
+
+  useEffect(() => {
+    return () => {
+      if (budgetPersistTimerRef.current) {
+        clearTimeout(budgetPersistTimerRef.current)
+      }
+    }
   }, [])
 
   const load = useCallback(async (opts?: { silent?: boolean; force?: boolean }) => {
@@ -2516,21 +2579,17 @@ function TripDetailView({
       const proposals = scanRes.proposals || []
       const savedNew = Number(scanRes.saved ?? 0)
       const keptPrevious = Boolean(scanRes.kept_previous)
+      const clearedRejected = Number(scanRes.cleared_rejected ?? 0)
       setTrip((prev) => {
         if (!prev) return prev
         // Fresh scan drops local rejected too (server cleared them) so refus
         // can reappear. Empty scan keeps prior pending.
-        const acceptedKeep = (prev.proposals || []).filter(
-          (p) => p.status === 'accepted',
-        )
-        const nextProposals =
-          savedNew > 0
-            ? [...acceptedKeep, ...proposals]
-            : keptPrevious
-              ? prev.proposals
-              : proposals.length > 0
-                ? [...acceptedKeep, ...proposals]
-                : prev.proposals
+        const nextProposals = mergeProposalsAfterScan({
+          previous: prev.proposals || [],
+          scanned: proposals,
+          savedNew,
+          keptPrevious,
+        })
         const pendingCount = (nextProposals || []).filter(
           (p) => p.status === 'pending',
         ).length
@@ -2549,6 +2608,18 @@ function TripDetailView({
       setEditBudget(scanRes.budget_max ?? nextBudget)
       // Resync en arrière-plan — force bypasses stale planned-trip cache.
       void load({ silent: true, force: true })
+      void trackPlannerScan(
+        (body) => getApiClient().trackActivityEvent(body),
+        {
+          tripId,
+          platform: 'web',
+          saved: savedNew,
+          keptPrevious,
+          emptyReason: scanRes.empty_reason,
+          clearedRejected,
+          cheapestFound: scanRes.cheapest_found,
+        },
+      )
       if (savedNew === 0 && scanRes.empty_reason) {
         const budget =
           scanRes.budget_max ?? nextBudget ?? trip?.budget_max ?? 150
@@ -3550,12 +3621,15 @@ function TripDetailView({
       isProposalFlightPast(accepted.trip_data),
   )
   // Dates passées (phase past ou vol choisi expiré) → maj vol / nouvelles dates.
+  // Hôtel déjà booké : on laisse quand même maj le vol (hôtel conservé).
   const canRelaunch = Boolean(
     isOrganizer &&
-      !hotelBooked &&
       (detailPhase === 'past' || acceptedFlightExpired) &&
-      (acceptedFlightExpired || !flightBooked),
+      (acceptedFlightExpired || (!flightBooked && !hotelBooked)),
   )
+  const expiredFlightHint = hotelBooked
+    ? PLANNER_FLIGHT_EXPIRED_HINT_HOTEL_FR
+    : PLANNER_FLIGHT_EXPIRED_HINT_FR
   const relaunchRangeLabel = (() => {
     const out = relaunchDatesDepart[0]?.date
     const ret = relaunchDatesRetour[relaunchDatesRetour.length - 1]?.date
@@ -3970,8 +4044,17 @@ function TripDetailView({
                           )
                         </h3>
                         {scanning ? (
-                          <p className="mt-1 text-sm font-semibold text-[#E85A28]">
+                          <p className="mt-1 inline-flex items-center gap-2 text-sm font-semibold text-[#E85A28]">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF3EC] px-2.5 py-1 text-xs font-bold text-[#E85A28] ring-1 ring-[#FFD8C4]">
+                              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#FF6B35]" />
+                              Mise à jour…
+                            </span>
                             {t('planner.proposalsChecking')}
+                          </p>
+                        ) : null}
+                        {!scanning && scanEmpty ? (
+                          <p className="mt-1 text-sm text-ink-soft">
+                            {t('planner.proposalsKept')}
                           </p>
                         ) : null}
                       </div>
@@ -4099,7 +4182,7 @@ function TripDetailView({
                       <div className="mt-6 space-y-4">
                         <BudgetSlider
                           value={editBudget}
-                          onChange={setEditBudget}
+                          onChange={onBudgetChange}
                         />
                         {suggestedBudget &&
                         suggestedBudget > scanEmpty.budget ? (
@@ -4220,10 +4303,10 @@ function TripDetailView({
                   onConfirm={() => void confirmAirlineFlight()}
                   onDismissAsk={dismissFlightBookAsk}
                 />
-                {acceptedFlightExpired && isOrganizer && !hotelBooked ? (
+                {acceptedFlightExpired && isOrganizer ? (
                   <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 space-y-3">
                     <p className="text-sm font-semibold text-amber-950 leading-relaxed">
-                      {PLANNER_FLIGHT_EXPIRED_HINT_FR}
+                      {expiredFlightHint}
                     </p>
                     <button
                       type="button"
@@ -4272,7 +4355,7 @@ function TripDetailView({
                           </p>
                           <BudgetSlider
                             value={editBudget}
-                            onChange={setEditBudget}
+                            onChange={onBudgetChange}
                           />
                         </div>
                         <PassengerStepper
@@ -4721,7 +4804,7 @@ function TripDetailView({
                   <p className="text-xs font-bold uppercase tracking-wide text-muted mb-2">
                     Budget max / pers.
                   </p>
-                  <BudgetSlider value={editBudget} onChange={setEditBudget} />
+                  <BudgetSlider value={editBudget} onChange={onBudgetChange} />
                 </div>
                 <PassengerStepper
                   value={editPassengers}
@@ -5091,10 +5174,10 @@ function TripDetailView({
                   onConfirm={() => void confirmAirlineFlight()}
                   onDismissAsk={dismissFlightBookAsk}
                 />
-                {acceptedFlightExpired && isOrganizer && !hotelBooked ? (
+                {acceptedFlightExpired && isOrganizer ? (
                   <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 space-y-3">
                     <p className="text-sm font-semibold text-amber-950 leading-relaxed">
-                      {PLANNER_FLIGHT_EXPIRED_HINT_FR}
+                      {expiredFlightHint}
                     </p>
                     <button
                       type="button"
@@ -5320,7 +5403,7 @@ function TripDetailView({
                     <p className="text-xs font-bold uppercase tracking-wide text-muted mb-2">
                       Budget max / pers.
                     </p>
-                    <BudgetSlider value={editBudget} onChange={setEditBudget} />
+                    <BudgetSlider value={editBudget} onChange={onBudgetChange} />
                   </div>
                   <div>
                     <PassengerStepper
@@ -5544,7 +5627,7 @@ function TripDetailView({
                     {t('planner.scan.useCheapest', { price: suggestedBudget })}
                   </button>
                 ) : null}
-                <BudgetSlider value={editBudget} onChange={setEditBudget} />
+                <BudgetSlider value={editBudget} onChange={onBudgetChange} />
                 <button
                   type="button"
                   disabled={scanning || savingCriteria}
@@ -5974,7 +6057,7 @@ function TripDetailView({
                   <p className="text-xs font-bold uppercase tracking-wide text-muted mb-2">
                     Budget max / pers.
                   </p>
-                  <BudgetSlider value={editBudget} onChange={setEditBudget} />
+                  <BudgetSlider value={editBudget} onChange={onBudgetChange} />
                 </div>
                 <PassengerStepper
                   value={editPassengers}
