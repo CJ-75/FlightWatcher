@@ -42,7 +42,9 @@ import { peekCachedAirports, subscribeAirports } from '../lib/airportsCache'
 import { getApi } from '../lib/client'
 import { beginInspireLive, publishInspireLive } from '../lib/inspireLive'
 import type { MainTabParamList, RootStackParamList } from '../navigation/types'
-import { AccountAvatarButton } from '../components/AccountAvatarButton'
+import { HeaderActions } from '../components/HeaderActions'
+import { useI18n } from '../context/I18nContext'
+import { getAppLanguage } from '../lib/i18n'
 import { BrandWordmark } from '../components/BrandMark'
 import { CityAirportPicker } from '../components/CityAirportPicker'
 import { BudgetSlider } from '../components/BudgetSlider'
@@ -62,6 +64,7 @@ const PRESETS: { id: DatePresetId; label: string; hint: string }[] = [
 const LOADING_MESSAGES = ['On scanne les vols…', 'On croise les prix…', 'Presque là…']
 
 export function SearchScreen() {
+  useI18n()
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
   const route = useRoute<RouteProp<MainTabParamList, 'Search'>>()
   const insets = useSafeAreaInsets()
@@ -319,7 +322,7 @@ export function SearchScreen() {
   const onSearch = async () => {
     setError(null)
     if (!originCodes.length || !isValidAirport) {
-      setError(translate('fr', 'search.departureError') || 'Choisis une ville / aéroport valide')
+      setError(translate(getAppLanguage(), 'search.departureError') || 'Choisis une ville / aéroport valide')
       return
     }
     if (activeDates.dates_depart.length === 0 || activeDates.dates_retour.length === 0) {
@@ -393,7 +396,7 @@ export function SearchScreen() {
           request,
           (ev) => {
             if (ev.type === 'error') {
-              streamError = ev.message || translate('fr', 'app.error')
+              streamError = ev.message || translate(getAppLanguage(), 'app.error')
               return
             }
             if (ev.type === 'batch' && Array.isArray(ev.resultats) && ev.resultats.length) {
@@ -463,7 +466,7 @@ export function SearchScreen() {
           'La recherche a pris trop de temps. Vérifie que le backend tourne (python run.py), ou réduis les dates.',
         )
       } else {
-        setError(raw || translate('fr', 'app.error'))
+        setError(raw || translate(getAppLanguage(), 'app.error'))
       }
       setLoading(false)
     }
@@ -529,7 +532,7 @@ export function SearchScreen() {
                 <BrandWordmark size={compact ? 'sm' : 'md'} />
               </View>
             </Pressable>
-            <AccountAvatarButton />
+            <HeaderActions />
           </View>
           <Text style={[styles.hero, compact && styles.heroCompact]} numberOfLines={1}>
             Où tu <Text style={styles.heroAccent}>pars</Text>

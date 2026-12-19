@@ -44,11 +44,9 @@ import {
   ACTIVITY_EMPTY_RETRY_FR,
   ACTIVITY_EMPTY_SEE_SEJOURS_FR,
   ACTIVITY_EMPTY_TITLE_FR,
+  tripItemsErrorLabelFr,
   ACTIVITY_EMPTY_UNKNOWN_CITY_BODY_FR,
   ACTIVITY_EMPTY_UNKNOWN_CITY_TITLE_FR,
-  ACTIVITY_PAGE_KICKER_FR,
-  ACTIVITY_PAGE_SUBTITLE_FR,
-  ACTIVITY_PAGE_TITLE_FR,
   ACTIVITY_KEEP_ADDING_FR,
   ACTIVITY_NO_PLANNER_TO_ADD_FR,
   ACTIVITY_SEARCH_PLACEHOLDER_CITY_FR,
@@ -75,6 +73,7 @@ import {
   type TravelWorkspace,
 } from '@waypop/shared'
 import { useAuth } from '../context/AuthContext'
+import { useI18n } from '../context/I18nContext'
 import { getGuestTrip, listGuestTrips } from '../dev/guestPreview'
 import { auth, getApi } from '../lib/client'
 import {
@@ -319,6 +318,7 @@ function refineActiveTripFromPlanned(
 }
 
 export function ActivitiesScreen() {
+  const { t } = useI18n()
   const insets = useSafeAreaInsets()
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
   const route = useRoute<RouteProp<MainTabParamList, 'Activities'>>()
@@ -1005,14 +1005,14 @@ export function ActivitiesScreen() {
             String(res.error || '').includes('401') ||
             String(res.error || '').includes('UNAUTHORIZED')
               ? 'Catalogue activités indisponible'
-              : res.error || 'Chargement impossible'
+              : tripItemsErrorLabelFr(res.error) || 'Chargement impossible'
           throw new Error(msg)
         }
         setCitySoon(false)
         setItems(Array.isArray(res.items) ? res.items : [])
       } catch (e) {
         if (gen !== loadGen.current) return
-        setError(e instanceof Error ? e.message : 'Erreur')
+        setError(tripItemsErrorLabelFr(e instanceof Error ? e.message : 'Erreur'))
         if (!warm?.items?.length) setItems([])
       } finally {
         if (gen === loadGen.current) {
@@ -1257,9 +1257,9 @@ export function ActivitiesScreen() {
         ListHeaderComponent={
           <View style={styles.header}>
             <TabScreenHeader
-              kicker={ACTIVITY_PAGE_KICKER_FR}
-              title={ACTIVITY_PAGE_TITLE_FR}
-              subtitle={ACTIVITY_PAGE_SUBTITLE_FR}
+              kicker={t('activities.kicker')}
+              title={t('activities.title')}
+              subtitle={t('activities.subtitle')}
             />
 
             {!viewUser ? (

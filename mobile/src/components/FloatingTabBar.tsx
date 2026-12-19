@@ -2,18 +2,19 @@ import React, { useMemo } from 'react'
 import { View, Text, Pressable, StyleSheet, Platform } from 'react-native'
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useI18n } from '../context/I18nContext'
 import { colors, fonts } from '../theme'
 import { DealsTabIcon, TabBarIcon } from './TabIcons'
 
 /** Ordre UI — Explorer (hub Parcours/Séjours) au centre. */
 const TAB_ORDER = ['Search', 'Activities', 'Deals', 'Planner', 'Favorites'] as const
 
-const LABELS: Record<string, string> = {
-  Search: 'Vols',
-  Activities: 'Activités',
-  Deals: 'Explorer',
-  Planner: 'Planner',
-  Favorites: 'Favoris',
+const LABEL_KEYS: Record<string, string> = {
+  Search: 'nav.search',
+  Activities: 'nav.activities',
+  Deals: 'nav.deals',
+  Planner: 'nav.planner',
+  Favorites: 'nav.favorites',
 }
 
 /**
@@ -28,6 +29,7 @@ export const FLOATING_TAB_MARGIN = 18
 
 export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets()
+  const { t } = useI18n()
   const bottom = Math.max(insets.bottom, 10)
 
   const tabs = useMemo(() => {
@@ -50,7 +52,7 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
       <View style={styles.bar}>
         {tabs.map(({ route, index }) => {
           const focused = state.index === index
-          const label = LABELS[route.name] || route.name
+          const label = LABEL_KEYS[route.name] ? t(LABEL_KEYS[route.name]) : route.name
           const isCenter = route.name === 'Deals'
 
           const onPress = () => {

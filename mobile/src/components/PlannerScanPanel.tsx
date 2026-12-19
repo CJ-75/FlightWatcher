@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { View, Text, StyleSheet, Animated, Easing } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
-import { translate } from '@waypop/shared'
+import { useI18n } from '../context/I18nContext'
 import { colors, fonts, radius, shadow } from '../theme'
 
 const STATUS_KEYS = [
@@ -28,7 +28,7 @@ export function PlannerScanPanel({
   const pulse = useRef(new Animated.Value(0)).current
   const fade = useRef(new Animated.Value(1)).current
   const [statusIdx, setStatusIdx] = useState(0)
-  const t = (key: string) => translate('fr', key as never)
+  const { t } = useI18n()
 
   useEffect(() => {
     const planeLoop = Animated.loop(

@@ -15,8 +15,10 @@ import {
   useScrollToTop,
 } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { isAdminAccountEmail, translate } from '@waypop/shared'
+import { isAdminAccountEmail } from '@waypop/shared'
 import { useAuth } from '../context/AuthContext'
+import { useI18n } from '../context/I18nContext'
+import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { useOnboardingGate } from '../context/OnboardingGateContext'
 import { DEV_INVITE_TOKEN } from '../dev/guestPreview'
 import { apiBase, getApi, getWebOrigin } from '../lib/client'
@@ -80,6 +82,7 @@ function MenuRow({
 }
 
 export function ProfileScreen() {
+  const { t } = useI18n()
   const {
     viewUser,
     signOut,
@@ -148,12 +151,11 @@ export function ProfileScreen() {
   }
 
   if (!viewUser) {
-    const t = (key: string) => translate('fr', key as never)
     return (
       <GuestAuthLanding
         insetsTop={insets.top}
         insetsBottom={insets.bottom}
-        kicker="COMPTE"
+        kicker={t('profile.kicker')}
         title={t('profile.guest.title')}
         lead={t('profile.guest.lead')}
         steps={[
@@ -234,11 +236,14 @@ export function ProfileScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.kicker}>COMPTE</Text>
-        <Text style={styles.title}>{translate('fr', 'profile.title')}</Text>
-        <Text style={styles.subtitle}>
-          Réservations, favoris et réglages : tout ton voyage au même endroit.
-        </Text>
+        <View style={styles.profileTop}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={styles.kicker}>{t('profile.kicker')}</Text>
+            <Text style={styles.title}>{t('profile.title')}</Text>
+          </View>
+          <LanguageSwitcher />
+        </View>
+        <Text style={styles.subtitle}>{t('profile.subtitle')}</Text>
 
         <View style={[styles.identity, shadow.soft]}>
           <View style={styles.identityRow}>
@@ -269,31 +274,31 @@ export function ProfileScreen() {
               ) : null}
               {isGuest ? (
                 <View style={styles.guestPill}>
-                  <Text style={styles.guestPillText}>Aperçu Expo</Text>
+                  <Text style={styles.guestPillText}>{t('profile.guestPreview')}</Text>
                 </View>
               ) : (
                 <View style={styles.okPill}>
-                  <Text style={styles.okPillText}>Connecté</Text>
+                  <Text style={styles.okPillText}>{t('profile.connected')}</Text>
                 </View>
               )}
             </View>
           </View>
         </View>
 
-        <Text style={styles.sectionLabel}>Mon voyage</Text>
+        <Text style={styles.sectionLabel}>{t('profile.section.trip')}</Text>
         <View style={[styles.menuGroup, shadow.soft]}>
           <MenuRow
             glyph="♥"
             tone="rose"
-            title="Favoris"
-            subtitle="Séjours, vols et activités likés"
+            title={t('profile.menu.favorites')}
+            subtitle={t('profile.menu.favoritesSub')}
             onPress={openFavorites}
           />
           <View style={styles.menuDivider} />
           <MenuRow
             tone="warm"
-            title="Recherches sauvegardées"
-            subtitle="Relancer une recherche de vols"
+            title={t('profile.menu.saved')}
+            subtitle={t('profile.menu.savedSub')}
             onPress={openSavedSearches}
             icon={<SearchTabIcon size={20} color={colors.primary} />}
           />
@@ -301,29 +306,29 @@ export function ProfileScreen() {
           <MenuRow
             glyph="✈"
             tone="warm"
-            title="Mes réservations"
-            subtitle="Confirmations vol & hôtel"
+            title={t('profile.menu.bookings')}
+            subtitle={t('profile.menu.bookingsSub')}
             onPress={openBookings}
           />
         </View>
 
         {!isGuest ? (
           <>
-            <Text style={styles.sectionLabel}>Compte</Text>
+            <Text style={styles.sectionLabel}>{t('profile.section.account')}</Text>
             <View style={[styles.menuGroup, shadow.soft]}>
               <MenuRow
                 glyph="🔔"
                 tone="warm"
-                title="Notifications"
-                subtitle="Groupe et Pops"
+                title={t('profile.menu.notifications')}
+                subtitle={t('profile.menu.notificationsSub')}
                 onPress={openNotifications}
               />
               <View style={styles.menuDivider} />
               <MenuRow
                 glyph="🔒"
                 tone="warm"
-                title={translate('fr', 'auth.security.title')}
-                subtitle="Google, Apple et mot de passe"
+                title={t('auth.security.title')}
+                subtitle={t('profile.menu.securitySub')}
                 onPress={openSecurity}
               />
               {isAdminAccountEmail(viewUser.email) ? (
@@ -439,8 +444,8 @@ export function ProfileScreen() {
         >
           <Text style={styles.signOutText}>
             {signingOut
-              ? translate('fr', 'auth.signOutProgress')
-              : translate('fr', 'auth.signOut')}
+              ? t('auth.signOutProgress')
+              : t('auth.signOut')}
           </Text>
         </Pressable>
       </ScrollView>
@@ -450,6 +455,13 @@ export function ProfileScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
+  profileTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginBottom: 4,
+  },
   kicker: {
     fontFamily: fonts.bold,
     fontSize: 11,

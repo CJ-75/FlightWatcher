@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAuth } from '../context/AuthContext'
 import { AppleLogoIcon } from '../components/AppleLogoIcon'
 import { BrandWordmark } from '../components/BrandMark'
+import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { GoogleGIcon, prefetchGoogleG } from '../components/GoogleGIcon'
 import { getWebOrigin } from '../lib/client'
 import { colors, fonts } from '../theme'
@@ -172,8 +173,13 @@ export function LoginScreen() {
             },
           ]}
         >
-          <BrandWordmark size="xl" tone="white" />
-          <View style={styles.brandRule} />
+          <View style={styles.brandRow}>
+            <View>
+              <BrandWordmark size="xl" tone="white" />
+              <View style={styles.brandRule} />
+            </View>
+            <LanguageSwitcher tone="dark" />
+          </View>
 
           <View style={styles.spacer} />
 
@@ -292,6 +298,12 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     paddingHorizontal: 26,
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 12,
   },
   brandRule: {
     marginTop: 10,

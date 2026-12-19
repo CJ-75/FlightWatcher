@@ -10,6 +10,7 @@ import {
 import { useNavigation } from '@react-navigation/native'
 import type { NavigationProp } from '@react-navigation/native'
 import { useAuth } from '../context/AuthContext'
+import { useI18n } from '../context/I18nContext'
 import { colors, fonts } from '../theme'
 import type { MainTabParamList } from '../navigation/types'
 
@@ -23,6 +24,7 @@ export function AccountAvatarButton({
   size?: number
 }) {
   const { viewUser } = useAuth()
+  const { t } = useI18n()
   const navigation = useNavigation<NavigationProp<MainTabParamList>>()
   const [failed, setFailed] = useState(false)
 
@@ -50,7 +52,7 @@ export function AccountAvatarButton({
     <Pressable
       onPress={() => navigation.navigate('Profile')}
       accessibilityRole="button"
-      accessibilityLabel="Mon compte"
+      accessibilityLabel={t('profile.accountA11y')}
       hitSlop={8}
       style={({ pressed }) => [
         styles.halo,

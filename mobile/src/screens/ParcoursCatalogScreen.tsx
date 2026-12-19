@@ -39,7 +39,7 @@ import { tabScreenHeaderStyles } from '../components/TabScreenHeader'
 import { ItineraryCard } from '../components/parcours/ItineraryCard'
 import { ScreenBackground } from '../components/ScreenBackground'
 import type { RootStackParamList } from '../navigation/types'
-import { getAppLanguage, t } from '../lib/i18n'
+import { useI18n } from '../context/I18nContext'
 import { colors, fonts, shadow, spacing } from '../theme'
 
 const CITY_LS = 'fw_parcours_city'
@@ -60,6 +60,7 @@ export function ParcoursCatalogScreen({
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>()
   const { user, isGuest } = useAuth()
+  const { language, t } = useI18n()
   const localScrollRef = useRef<ScrollView>(null)
   const scrollRef = scrollRefProp ?? localScrollRef
   useScrollToTop(
@@ -178,7 +179,6 @@ export function ParcoursCatalogScreen({
       .catch(() => {})
   }, [loading, city, items.length, occasion])
 
-  const language = getAppLanguage()
   const rows = useMemo(
     () =>
       buildParcoursFeed(items, {

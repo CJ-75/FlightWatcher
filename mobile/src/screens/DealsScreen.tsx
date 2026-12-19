@@ -31,7 +31,7 @@ import {
   mergeDealOccasionChips,
   parseAirportCodes,
 } from '@waypop/shared'
-import { t } from '../lib/i18n'
+import { useI18n } from '../context/I18nContext'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { peekCachedAirports, subscribeAirports } from '../lib/airportsCache'
 import { apiBase, getApi } from '../lib/client'
@@ -110,6 +110,7 @@ export function DealsScreen({
   const insets = useSafeAreaInsets()
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
   const { viewUser, signInWithGoogle } = useAuth()
+  const { t } = useI18n()
   const [loginLoading, setLoginLoading] = useState(false)
   const { isLiked, toggleLike, refresh: refreshLikes } = useLikedDeals()
   const [deals, setDeals] = useState<TravelDeal[]>(() => dealsMemoryCache ?? [])

@@ -67,7 +67,6 @@ import {
   PLANNER_FLIGHT_EXPIRED_HINT_FR,
   PLANNER_FLIGHT_EXPIRED_HINT_HOTEL_FR,
   plannerRelaunchTitleFr,
-  translate,
   type AddTripMemberRequest,
   type EnrichedTripResponse,
   type FlexibleDates,
@@ -85,6 +84,7 @@ import { LaunchPopSheet } from '../components/parcours/LaunchPopSheet'
 import { ActivityStepPanel } from '../components/ActivityStepPanel'
 import { HotelPhotoGallery } from '../components/HotelPhotoGallery'
 import { getApi, plannerInviteUrl } from '../lib/client'
+import { useI18n } from '../context/I18nContext'
 import {
   invalidateTravelWorkspacesCache,
   listTravelWorkspacesCached,
@@ -202,6 +202,7 @@ function departureRouteLabel(value: string | null | undefined): string {
 }
 
 export function TripDetailScreen() {
+  useI18n()
   const insets = useSafeAreaInsets()
   const route = useRoute<RouteProp<RootStackParamList, 'TripDetail'>>()
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
@@ -4799,7 +4800,7 @@ function ProposalBlock({
   onAccept: () => void
   onReject: () => void
 }) {
-  const t = (key: string) => translate('fr', key as never)
+  const { t } = useI18n()
   return (
     <DestinationCard
       trip={proposal.trip_data}

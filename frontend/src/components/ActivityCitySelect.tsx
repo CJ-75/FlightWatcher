@@ -377,7 +377,7 @@ export function ActivityCitySelect({ valueSlug, valueLabel, onChange }: Props) {
                     setQuery('')
                     setOpen(false)
                   }}
-                  className={`w-full text-left px-3 py-2 hover:bg-primary-50 transition-colors min-h-[40px] ${
+                  className={`w-full text-left px-3 py-2 hover:bg-primary-50 transition-colors min-h-[48px] ${
                     active ? 'bg-primary-100' : ''
                   }`}
                 >
@@ -388,14 +388,16 @@ export function ActivityCitySelect({ valueSlug, valueLabel, onChange }: Props) {
                       className={FLAG_CLASS}
                       title={c.country}
                     />
-                    <span className="min-w-0 truncate text-sm font-medium text-ink">
-                      {c.label}
-                    </span>
-                    {c.country ? (
-                      <span className="shrink-0 text-xs font-medium text-muted">
-                        · {c.country}
-                      </span>
-                    ) : null}
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-medium text-ink">
+                        {c.label}
+                      </div>
+                      {c.country ? (
+                        <div className="truncate text-xs font-medium text-muted">
+                          {c.country}
+                        </div>
+                      ) : null}
+                    </div>
                   </div>
                 </button>
               )
@@ -427,7 +429,7 @@ export function ActivityCitySelect({ valueSlug, valueLabel, onChange }: Props) {
           aria-label="Ville"
           aria-expanded={open}
           autoComplete="off"
-          className={`w-full py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-primary-500 focus:ring-2 focus:ring-primary-200 hover:border-slate-300 min-h-[40px] pr-3 ${
+          className={`w-full py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-primary-500 focus:ring-2 focus:ring-primary-200 hover:border-slate-300 min-h-[48px] pr-3 ${
             showSelectedFlag || showAnimatedPlaceholder || (!open && selected)
               ? 'pl-8'
               : 'pl-3'
@@ -447,10 +449,14 @@ export function ActivityCitySelect({ valueSlug, valueLabel, onChange }: Props) {
                 title={selected.country}
               />
             ) : null}
-            <span className="min-w-0 truncate text-sm font-medium text-ink">
-              {selected.label}
+            <span className="min-w-0 flex flex-col justify-center leading-tight">
+              <span className="truncate text-sm font-medium text-ink">
+                {selected.label}
+              </span>
               {selected.country ? (
-                <span className="font-medium text-muted"> · {selected.country}</span>
+                <span className="truncate text-xs font-medium text-muted">
+                  {selected.country}
+                </span>
               ) : null}
             </span>
           </div>
@@ -468,12 +474,16 @@ export function ActivityCitySelect({ valueSlug, valueLabel, onChange }: Props) {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                className="inline-flex items-center gap-2 text-sm text-slate-400 font-medium"
+                className="inline-flex items-center gap-2"
               >
                 <CountryFlag country={placeholder.country} className={FLAG_CLASS} />
-                {placeholder.city}
-                <span className="font-medium text-slate-400">
-                  · {placeholder.country}
+                <span className="flex flex-col leading-tight">
+                  <span className="text-sm text-slate-400 font-medium">
+                    {placeholder.city}
+                  </span>
+                  <span className="text-xs font-medium text-slate-400">
+                    {placeholder.country}
+                  </span>
                 </span>
               </motion.span>
             </AnimatePresence>

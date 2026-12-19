@@ -28,6 +28,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import type { RootStackParamList } from '../navigation/types'
 import { getApi } from '../lib/client'
 import { useAuth } from '../context/AuthContext'
+import { useI18n } from '../context/I18nContext'
+import { getAppLanguage } from '../lib/i18n'
 import { DestinationCard } from '../components/DestinationCard'
 import { SaveSearchModal } from '../components/SaveSearchModal'
 import { RouletteModal } from '../components/RouletteModal'
@@ -56,6 +58,7 @@ const PRESET_LABELS: Record<string, string> = {
 }
 
 export function ResultsScreen({ route, navigation }: Props) {
+  useI18n()
   const searchInfo = route.params.searchInfo
   const insets = useSafeAreaInsets()
   const { user, isGuest } = useAuth()
@@ -434,7 +437,7 @@ export function ResultsScreen({ route, navigation }: Props) {
         }
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text style={styles.title}>{translate('fr', 'results.title')}</Text>
+            <Text style={styles.title}>{translate(getAppLanguage(), 'results.title')}</Text>
             <Text style={styles.count}>
               {visibleTrips.length} destination{visibleTrips.length > 1 ? 's' : ''}
               {visibleTrips.length !== trips.length ? ` / ${trips.length}` : ''}
@@ -539,9 +542,9 @@ export function ResultsScreen({ route, navigation }: Props) {
         }
         ListEmptyComponent={
           <View style={styles.emptyWrap}>
-            <Text style={styles.empty}>{translate('fr', 'results.noResults')}</Text>
+            <Text style={styles.empty}>{translate(getAppLanguage(), 'results.noResults')}</Text>
             <Text style={styles.emptyHint}>
-              {translate('fr', 'results.noResultsHint')}
+              {translate(getAppLanguage(), 'results.noResultsHint')}
             </Text>
             <Pressable
               onPress={() => {
@@ -554,7 +557,7 @@ export function ResultsScreen({ route, navigation }: Props) {
               style={[styles.actionBtn, styles.actionPrimary, styles.emptyCta]}
             >
               <Text style={[styles.actionText, styles.actionTextPrimary]}>
-                {translate('fr', 'results.editBudget')}
+                {translate(getAppLanguage(), 'results.editBudget')}
               </Text>
             </Pressable>
           </View>

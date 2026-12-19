@@ -4,6 +4,7 @@ import type { TravelDeal } from '@waypop/shared'
 import { translate } from '@waypop/shared'
 import { getApi } from '../lib/client'
 import { useAuth } from '../context/AuthContext'
+import { getAppLanguage } from '../lib/i18n'
 import {
   likeGuestDeal,
   listGuestLikedDealIds,
@@ -40,7 +41,7 @@ export function useLikedDeals() {
   const toggleLike = useCallback(
     async (deal: TravelDeal) => {
       if (!user && !(__DEV__ && isGuest)) {
-        Alert.alert('Connexion requise', translate('fr', 'deals.loginRequired'))
+        Alert.alert('Connexion requise', translate(getAppLanguage(), 'deals.loginRequired'))
         return
       }
 

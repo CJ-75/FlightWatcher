@@ -29,7 +29,7 @@ import {
   subscribeParcoursCreateSession,
 } from '../lib/parcoursCreateSession'
 import type { RootStackParamList } from '../navigation/types'
-import { t } from '../lib/i18n'
+import { useI18n } from '../context/I18nContext'
 import { colors, fonts, spacing } from '../theme'
 
 const FAB_SIZE = 44
@@ -49,6 +49,7 @@ export function ParcoursHubScreen() {
   const insets = useSafeAreaInsets()
   const { width: windowWidth } = useWindowDimensions()
   const { user } = useAuth()
+  const { t } = useI18n()
   const canCreate = canCreateParcoursOnDevice(user?.email)
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>()

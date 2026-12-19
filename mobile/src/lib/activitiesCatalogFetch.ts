@@ -1,6 +1,7 @@
 /**
  * Catalogue activités public — parité web (pas de JWT / getSession).
  */
+import { tripItemsErrorLabelFr } from '@waypop/shared'
 import { apiBase } from './client'
 import type { CityActivitiesResult } from './activitiesCache'
 
@@ -34,9 +35,9 @@ export async function fetchCityActivitiesPublic(
       items: [],
       error: aborted
         ? 'Délai dépassé — réessaie'
-        : e instanceof Error
-          ? e.message
-          : 'Erreur',
+        : tripItemsErrorLabelFr(
+            e instanceof Error ? e.message : 'Erreur',
+          ),
     }
   } finally {
     if (timer != null) clearTimeout(timer)

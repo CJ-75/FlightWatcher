@@ -16,6 +16,7 @@ import {
   Sora_800ExtraBold,
 } from '@expo-google-fonts/sora'
 import { AuthProvider, useAuth } from './src/context/AuthContext'
+import { I18nProvider, useI18n } from './src/context/I18nContext'
 import { subscribeParcoursCatalogReady } from './src/lib/parcoursCache'
 import { scheduleActivitiesWarmup } from './src/lib/activitiesWarmup'
 import { AuthSheetHost } from './src/components/onboarding/AuthSheetHost'
@@ -188,6 +189,7 @@ const NotFoundScreen = lazyScreen(() =>
 function MainTabs() {
   const insets = useSafeAreaInsets()
   const { user, isGuest } = useAuth()
+  const { t } = useI18n()
   const tabClearance =
     FLOATING_TAB_HEIGHT + FLOATING_TAB_MARGIN + Math.max(insets.bottom, 10)
   const [activitiesUiEnabled, setActivitiesUiEnabled] = useState(true)
@@ -261,13 +263,13 @@ function MainTabs() {
       <Tab.Screen
         name="Search"
         component={SearchScreen}
-        options={{ title: 'Vols', headerShown: false }}
+        options={{ title: t('nav.search'), headerShown: false }}
       />
       <Tab.Screen
         name="Activities"
         component={ActivitiesScreen}
         options={{
-          title: 'Activités',
+          title: t('nav.activities'),
           headerShown: false,
           href: activitiesUiEnabled ? undefined : null,
         }}
@@ -275,23 +277,23 @@ function MainTabs() {
       <Tab.Screen
         name="Deals"
         component={ParcoursHubScreen}
-        options={{ title: 'Explorer', headerShown: false }}
+        options={{ title: t('nav.deals'), headerShown: false }}
       />
       <Tab.Screen
         name="Planner"
         component={PlannerScreen}
-        options={{ title: 'Planner', headerShown: false }}
+        options={{ title: t('nav.planner'), headerShown: false }}
       />
       <Tab.Screen
         name="Favorites"
         component={FavoritesScreen}
-        options={{ title: 'Favoris', headerShown: false }}
+        options={{ title: t('nav.favorites'), headerShown: false }}
       />
       <Tab.Screen
         name="Profile"
         component={ProfileScreen}
         options={{
-          title: 'Profil',
+          title: t('profile.title'),
           headerShown: false,
           // Compte via avatar haut-droite — pas dans la tab bar
           href: null,
@@ -303,6 +305,7 @@ function MainTabs() {
 
 function RootNavigator() {
   const { user, loading, isGuest } = useAuth()
+  const { t } = useI18n()
   const pendingInviteHandled = React.useRef(false)
   const { forceOnboarding, clearForceOnboarding } = useOnboardingGate()
   const [needsOnboarding, setNeedsOnboarding] = React.useState<boolean | null>(
@@ -415,12 +418,12 @@ function RootNavigator() {
           <Stack.Screen
             name="Results"
             component={ResultsScreen}
-            options={stackHeaderOptions('Résultats')}
+            options={stackHeaderOptions(t('results.title'))}
           />
           <Stack.Screen
             name="DealDetail"
             component={DealDetailScreen}
-            options={stackHeaderOptions('Séjour')}
+            options={stackHeaderOptions(t('nav.stack.stay'))}
           />
           <Stack.Screen
             name="TripDetail"
@@ -430,17 +433,17 @@ function RootNavigator() {
           <Stack.Screen
             name="Security"
             component={SecurityScreen}
-            options={stackHeaderOptions('Sécurité')}
+            options={stackHeaderOptions(t('auth.security.title'))}
           />
           <Stack.Screen
             name="Notifications"
             component={NotificationsScreen}
-            options={stackHeaderOptions('Notifications')}
+            options={stackHeaderOptions(t('nav.stack.notifications'))}
           />
           <Stack.Screen
             name="SavedSearches"
             component={SavedSearchesScreen}
-            options={stackHeaderOptions('Recherches')}
+            options={stackHeaderOptions(t('nav.stack.saved'))}
           />
           <Stack.Screen
             name="Bookings"
@@ -450,22 +453,22 @@ function RootNavigator() {
           <Stack.Screen
             name="HotelCompose"
             component={HotelComposeScreen}
-            options={stackHeaderOptions('Choisir un hôtel')}
+            options={stackHeaderOptions(t('nav.stack.hotel'))}
           />
           <Stack.Screen
             name="TripSummary"
             component={TripSummaryScreen}
-            options={stackHeaderOptions('Mon voyage')}
+            options={stackHeaderOptions(t('nav.stack.myTrip'))}
           />
           <Stack.Screen
             name="PlannerInvite"
             component={PlannerInviteScreen}
-            options={stackHeaderOptions('Invitation')}
+            options={stackHeaderOptions(t('nav.stack.invite'))}
           />
           <Stack.Screen
             name="DealCheckout"
             component={DealCheckoutScreen}
-            options={stackHeaderOptions('Payer l’hôtel')}
+            options={stackHeaderOptions(t('nav.stack.payHotel'))}
           />
           <Stack.Screen
             name="HotelPayWebView"
@@ -529,7 +532,7 @@ function RootNavigator() {
           <Stack.Screen
             name="PlannerInvite"
             component={PlannerInviteScreen}
-            options={stackHeaderOptions('Invitation')}
+            options={stackHeaderOptions(t('nav.stack.invite'))}
           />
           <Stack.Screen
             name="NotFound"
@@ -609,6 +612,7 @@ export default function App() {
 
   return (
     <SafeAreaProvider onLayout={onLayoutRoot}>
+      <I18nProvider>
       <AuthProvider>
         <OnboardingGateProvider>
           <AuthSheetHost>
@@ -623,6 +627,7 @@ export default function App() {
           </AuthSheetHost>
         </OnboardingGateProvider>
       </AuthProvider>
+      </I18nProvider>
     </SafeAreaProvider>
   )
 }

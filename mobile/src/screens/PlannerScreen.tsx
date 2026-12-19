@@ -37,12 +37,8 @@ import {
   partyModeKickerFr,
   partyModeMaxPassengers,
   partyModeMinPassengers,
-  translate,
   PLANNER_HUB_TABS,
   PLANNER_HUB_EMPTY_FR,
-  PLANNER_HUB_KICKER_FR,
-  PLANNER_HUB_SUBTITLE_FR,
-  PLANNER_HUB_TITLE_FR,
   sortHubWorkspaces,
   PLANNER_NEW_STAY_FR,
   type DatePresetId,
@@ -50,6 +46,7 @@ import {
   type PartyMode,
   type PlannerHubFilter,
 } from '@waypop/shared'
+import { useI18n } from '../context/I18nContext'
 import { peekCachedAirports, subscribeAirports } from '../lib/airportsCache'
 import { getApi } from '../lib/client'
 import {
@@ -163,6 +160,7 @@ function filterVisibleWorkspaces(list: TravelWorkspace[]): TravelWorkspace[] {
 }
 
 export function PlannerScreen() {
+  const { t } = useI18n()
   const insets = useSafeAreaInsets()
   const { viewUser, isGuest } = useAuth()
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
@@ -439,12 +437,12 @@ export function PlannerScreen() {
           ListHeaderComponent={
             <View style={styles.header}>
               <TabScreenHeader
-                kicker={PLANNER_HUB_KICKER_FR}
-                title={PLANNER_HUB_TITLE_FR}
-                subtitle={PLANNER_HUB_SUBTITLE_FR}
+                kicker={t('planner.hub.kicker')}
+                title={t('planner.hub.title')}
+                subtitle={t('planner.hub.subtitle')}
               >
                 <View style={styles.hubTabs}>
-                  {PLANNER_HUB_TABS.map(({ key, labelFr }) => (
+                  {PLANNER_HUB_TABS.map(({ key, labelKey }) => (
                     <Pressable
                       key={key}
                       onPress={() => setFilter(key)}
@@ -456,7 +454,7 @@ export function PlannerScreen() {
                           filter === key && styles.hubTabTextActive,
                         ]}
                       >
-                        {labelFr}
+                        {t(labelKey)}
                         {showSkeleton ? '' : ` · ${counts[key]}`}
                       </Text>
                     </Pressable>
@@ -500,10 +498,10 @@ export function PlannerScreen() {
                   ) : (
                     <>
                       <Text style={styles.emptyTitle}>
-                        {PLANNER_HUB_EMPTY_FR[filter].title}
+                        {t(`planner.empty.${filter}Title`)}
                       </Text>
                       <Text style={styles.emptyBody}>
-                        {PLANNER_HUB_EMPTY_FR[filter].body}
+                        {t(`planner.empty.${filter}Body`)}
                       </Text>
                       {PLANNER_HUB_EMPTY_FR[filter].cta ? (
                         <Pressable
@@ -517,7 +515,7 @@ export function PlannerScreen() {
                           ]}
                         >
                           <Text style={styles.emptyCtaText}>
-                            {PLANNER_HUB_EMPTY_FR[filter].cta || PLANNER_NEW_STAY_FR}
+                            {t('planner.create')}
                           </Text>
                         </Pressable>
                       ) : null}
@@ -585,8 +583,8 @@ function PlannerGuestLanding({
   insetsBottom: number
 }) {
   const { signInWithGoogle } = useAuth()
+  const { t } = useI18n()
   const [loginLoading, setLoginLoading] = useState(false)
-  const t = (key: string) => translate('fr', key as never)
 
   const onLogin = async () => {
     setLoginLoading(true)
@@ -599,7 +597,7 @@ function PlannerGuestLanding({
     <GuestAuthLanding
       insetsTop={insetsTop}
       insetsBottom={insetsBottom}
-      kicker="PLANNER"
+      kicker={t('nav.planner').toUpperCase()}
       title={t('planner.guest.title')}
       lead={t('planner.guest.lead')}
       steps={[

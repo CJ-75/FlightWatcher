@@ -14,6 +14,7 @@ import {
 } from 'react-native'
 import { ScreenBackground } from './ScreenBackground'
 import { GoogleGIcon } from './GoogleGIcon'
+import { LanguageSwitcher } from './LanguageSwitcher'
 import { colors, fonts, shadow } from '../theme'
 
 export type GuestAuthStep = { title: string; detail: string }
@@ -78,6 +79,9 @@ export function GuestAuthLanding({
         contentContainerStyle={[styles.content, contentStyle]}
         showsVerticalScrollIndicator={false}
       >
+        <View style={styles.langRow}>
+          <LanguageSwitcher />
+        </View>
         <Text style={[styles.kicker, { color: accentColor }]}>{kicker}</Text>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.lead}>{lead}</Text>
@@ -145,6 +149,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 22,
     paddingVertical: 28,
+  },
+  langRow: {
+    alignItems: 'flex-end',
+    marginBottom: 12,
   },
   kicker: {
     fontFamily: fonts.extrabold,

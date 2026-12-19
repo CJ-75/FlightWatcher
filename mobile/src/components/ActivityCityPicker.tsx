@@ -388,10 +388,12 @@ export function ActivityCityPicker({
           <View style={styles.rowBody}>
             <Text style={styles.rowCity} numberOfLines={1}>
               {item.label}
-              {item.country ? (
-                <Text style={styles.rowMetaInline}> · {item.country}</Text>
-              ) : null}
             </Text>
+            {item.country ? (
+              <Text style={styles.rowMeta} numberOfLines={1}>
+                {item.country}
+              </Text>
+            ) : null}
           </View>
           {active ? <Text style={styles.check}>✓</Text> : null}
         </TouchableOpacity>
@@ -430,17 +432,25 @@ export function ActivityCityPicker({
         )}
         <View style={styles.triggerBody}>
           {showPlaceholder ? (
-            <Text style={styles.triggerPlaceholder} numberOfLines={1}>
-              {placeholder.city}
-              <Text style={styles.triggerCountry}> · {placeholder.country}</Text>
-            </Text>
+            <>
+              <Text style={styles.triggerPlaceholder} numberOfLines={1}>
+                {placeholder.city}
+              </Text>
+              <Text style={styles.triggerCountry} numberOfLines={1}>
+                {placeholder.country}
+              </Text>
+            </>
           ) : (
-            <Text style={styles.triggerTitle} numberOfLines={1}>
-              {selected?.label}
+            <>
+              <Text style={styles.triggerTitle} numberOfLines={1}>
+                {selected?.label}
+              </Text>
               {selected?.country ? (
-                <Text style={styles.triggerCountry}> · {selected.country}</Text>
+                <Text style={styles.triggerCountry} numberOfLines={1}>
+                  {selected.country}
+                </Text>
               ) : null}
-            </Text>
+            </>
           )}
         </View>
         <Text style={styles.chevron}>›</Text>
@@ -536,8 +546,8 @@ export function ActivityCityPicker({
               windowSize={11}
               renderItem={renderCity}
               getItemLayout={(_data, index) => ({
-                length: 48,
-                offset: 48 * index,
+                length: 52,
+                offset: 52 * index,
                 index,
               })}
               contentContainerStyle={styles.listContent}
@@ -570,7 +580,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.line,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingVertical: 8,
     gap: 8,
     ...shadow.soft,
   },
@@ -594,8 +604,9 @@ const styles = StyleSheet.create({
   },
   triggerCountry: {
     fontFamily: fonts.medium,
-    fontSize: 13,
+    fontSize: 12,
     color: colors.muted,
+    marginTop: 1,
   },
   chevron: { fontSize: 16, color: colors.faint, fontFamily: fonts.semibold },
   sheet: { flex: 1, backgroundColor: colors.canvas, paddingHorizontal: 16 },
@@ -647,7 +658,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 48,
+    height: 52,
     paddingHorizontal: 4,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.line,
@@ -656,10 +667,11 @@ const styles = StyleSheet.create({
   rowActive: { backgroundColor: colors.primarySoft },
   rowBody: { flex: 1, minWidth: 0 },
   rowCity: { fontFamily: fonts.medium, fontSize: 14, color: colors.ink },
-  rowMetaInline: {
+  rowMeta: {
     fontFamily: fonts.medium,
-    fontSize: 13,
+    fontSize: 12,
     color: colors.muted,
+    marginTop: 1,
   },
   check: { fontFamily: fonts.bold, fontSize: 14, color: colors.primary },
   empty: {

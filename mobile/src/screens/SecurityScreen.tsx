@@ -19,6 +19,8 @@ import {
   userOauthProviderLabel,
 } from '@waypop/shared'
 import { useAuth } from '../context/AuthContext'
+import { useI18n } from '../context/I18nContext'
+import { getAppLanguage } from '../lib/i18n'
 import { getApi } from '../lib/client'
 import { AppleLogoIcon } from '../components/AppleLogoIcon'
 import { GoogleGIcon } from '../components/GoogleGIcon'
@@ -27,6 +29,7 @@ import { ScreenBackground } from '../components/ScreenBackground'
 import { colors, fonts, shadow, spacing, type } from '../theme'
 
 export function SecurityScreen() {
+  const { language } = useI18n()
   const insets = useSafeAreaInsets()
   const { user, viewUser, isGuest, signOut } = useAuth()
   const needsPasswordSetup = userNeedsPasswordSetup(user)
@@ -44,33 +47,33 @@ export function SecurityScreen() {
 
   const signInHint = useMemo(() => {
     if (oauthId && hasPassword) {
-      return translate('fr', 'auth.security.signInHintMixed', {
+      return translate(getAppLanguage(), 'auth.security.signInHintMixed', {
         provider: oauthProvider,
       })
     }
     if (oauthId) {
-      return translate('fr', 'auth.security.signInHintOauth', {
+      return translate(getAppLanguage(), 'auth.security.signInHintOauth', {
         provider: oauthProvider,
       })
     }
-    return translate('fr', 'auth.security.signInHintEmail')
-  }, [oauthId, hasPassword, oauthProvider])
+    return translate(getAppLanguage(), 'auth.security.signInHintEmail')
+  }, [oauthId, hasPassword, oauthProvider, language])
 
   const onDeleteAccount = () => {
     if (isGuest) {
       Alert.alert(
-        translate('fr', 'auth.security.deleteTitle'),
+        translate(getAppLanguage(), 'auth.security.deleteTitle'),
         'Connexion requise pour supprimer un compte.',
       )
       return
     }
     Alert.alert(
-      translate('fr', 'auth.security.deleteTitle'),
-      translate('fr', 'auth.security.deletePopup'),
+      translate(getAppLanguage(), 'auth.security.deleteTitle'),
+      translate(getAppLanguage(), 'auth.security.deletePopup'),
       [
         { text: 'Annuler', style: 'cancel' },
         {
-          text: translate('fr', 'auth.security.deleteButton'),
+          text: translate(getAppLanguage(), 'auth.security.deleteButton'),
           style: 'destructive',
           onPress: () => {
             void (async () => {
@@ -79,15 +82,15 @@ export function SecurityScreen() {
                 await getApi().deleteAccount({ confirm: 'SUPPRIMER' })
                 await signOut()
                 Alert.alert(
-                  translate('fr', 'auth.security.deleteDone'),
+                  translate(getAppLanguage(), 'auth.security.deleteDone'),
                   'Le compte a été supprimé.',
                 )
               } catch (e) {
                 Alert.alert(
-                  translate('fr', 'auth.security.deleteTitle'),
+                  translate(getAppLanguage(), 'auth.security.deleteTitle'),
                   e instanceof Error
                     ? e.message
-                    : translate('fr', 'auth.security.deleteError'),
+                    : translate(getAppLanguage(), 'auth.security.deleteError'),
                 )
               } finally {
                 setDeleting(false)
@@ -102,7 +105,7 @@ export function SecurityScreen() {
   const submit = async () => {
     if (isGuest) {
       Alert.alert(
-        translate('fr', 'auth.security.title'),
+        translate(getAppLanguage(), 'auth.security.title'),
         'Connexion requise pour gérer le mot de passe.',
       )
       return
@@ -110,11 +113,11 @@ export function SecurityScreen() {
     setFeedback(null)
     setError(null)
     if (newPassword.length < 8) {
-      setError(translate('fr', 'auth.security.passwordTooShort'))
+      setError(translate(getAppLanguage(), 'auth.security.passwordTooShort'))
       return
     }
     if (newPassword !== confirm) {
-      setError(translate('fr', 'auth.security.passwordMismatch'))
+      setError(translate(getAppLanguage(), 'auth.security.passwordMismatch'))
       return
     }
     setBusy(true)
@@ -123,17 +126,17 @@ export function SecurityScreen() {
         current_password: needsPasswordSetup ? '' : currentPassword,
         new_password: newPassword,
       })
-      const message = translate('fr', 'auth.security.passwordUpdated')
+      const message = translate(getAppLanguage(), 'auth.security.passwordUpdated')
       setFeedback(message)
       setCurrentPassword('')
       setNewPassword('')
       setConfirm('')
-      Alert.alert(translate('fr', 'auth.security.title'), message)
+      Alert.alert(translate(getAppLanguage(), 'auth.security.title'), message)
     } catch (e) {
       const message =
-        e instanceof Error ? e.message : translate('fr', 'auth.security.changeError')
+        e instanceof Error ? e.message : translate(getAppLanguage(), 'auth.security.changeError')
       setError(message)
-      Alert.alert(translate('fr', 'auth.security.title'), message)
+      Alert.alert(translate(getAppLanguage(), 'auth.security.title'), message)
     } finally {
       setBusy(false)
     }
@@ -158,20 +161,20 @@ export function SecurityScreen() {
         >
           <View>
             <Text style={styles.kicker}>
-              {translate('fr', 'auth.security.title')}
+              {translate(getAppLanguage(), 'auth.security.title')}
             </Text>
             <Text style={styles.title}>
-              {translate('fr', 'auth.security.pageTitle')}
+              {translate(getAppLanguage(), 'auth.security.pageTitle')}
             </Text>
             <Text style={styles.subtitle}>
-              {translate('fr', 'auth.security.subtitle')}
+              {translate(getAppLanguage(), 'auth.security.subtitle')}
             </Text>
           </View>
 
           {/* Connexion — Google / Apple / email */}
           <View style={[styles.card, shadow.soft]}>
             <Text style={styles.sectionEyebrow}>
-              {translate('fr', 'auth.security.signInSection')}
+              {translate(getAppLanguage(), 'auth.security.signInSection')}
             </Text>
             <View style={styles.providerRow}>
               <View style={styles.providerBadge}>
@@ -186,10 +189,10 @@ export function SecurityScreen() {
               <View style={styles.providerCopy}>
                 <Text style={styles.providerTitle}>
                   {oauthId
-                    ? translate('fr', 'auth.security.signInWith', {
+                    ? translate(getAppLanguage(), 'auth.security.signInWith', {
                         provider: oauthProvider,
                       })
-                    : translate('fr', 'auth.security.signInEmail')}
+                    : translate(getAppLanguage(), 'auth.security.signInEmail')}
                 </Text>
                 {viewUser?.email ? (
                   <Text style={styles.providerEmail} numberOfLines={1}>
@@ -200,7 +203,7 @@ export function SecurityScreen() {
               {oauthId ? (
                 <View style={styles.okChip}>
                   <Text style={styles.okChipText}>
-                    {translate('fr', 'auth.security.active')}
+                    {translate(getAppLanguage(), 'auth.security.active')}
                   </Text>
                 </View>
               ) : null}
@@ -212,7 +215,7 @@ export function SecurityScreen() {
           <View style={[styles.card, shadow.soft]}>
             <Text style={styles.cardTitle}>
               {translate(
-                'fr',
+                getAppLanguage(),
                 needsPasswordSetup
                   ? 'auth.security.setPassword'
                   : 'auth.security.changePassword',
@@ -220,10 +223,10 @@ export function SecurityScreen() {
             </Text>
             <Text style={styles.cardHint}>
               {needsPasswordSetup
-                ? translate('fr', 'auth.security.setPasswordHint', {
+                ? translate(getAppLanguage(), 'auth.security.setPasswordHint', {
                     provider: oauthProvider,
                   })
-                : translate('fr', 'auth.security.changePasswordHint')}
+                : translate(getAppLanguage(), 'auth.security.changePasswordHint')}
             </Text>
 
             {needsPasswordSetup && !showPasswordForm ? (
@@ -235,7 +238,7 @@ export function SecurityScreen() {
                 ]}
               >
                 <Text style={styles.secondaryCtaText}>
-                  {translate('fr', 'auth.security.setPassword')}
+                  {translate(getAppLanguage(), 'auth.security.setPassword')}
                 </Text>
               </Pressable>
             ) : (
@@ -243,7 +246,7 @@ export function SecurityScreen() {
                 {!needsPasswordSetup ? (
                   <>
                     <Text style={styles.label}>
-                      {translate('fr', 'auth.security.currentPassword')}
+                      {translate(getAppLanguage(), 'auth.security.currentPassword')}
                     </Text>
                     <TextInput
                       style={styles.input}
@@ -259,7 +262,7 @@ export function SecurityScreen() {
                 ) : null}
 
                 <Text style={styles.label}>
-                  {translate('fr', 'auth.security.newPassword')}
+                  {translate(getAppLanguage(), 'auth.security.newPassword')}
                 </Text>
                 <TextInput
                   style={styles.input}
@@ -273,7 +276,7 @@ export function SecurityScreen() {
                 />
 
                 <Text style={styles.label}>
-                  {translate('fr', 'auth.security.confirmPassword')}
+                  {translate(getAppLanguage(), 'auth.security.confirmPassword')}
                 </Text>
                 <TextInput
                   style={styles.input}
@@ -289,8 +292,8 @@ export function SecurityScreen() {
                 <Button
                   label={
                     busy
-                      ? translate('fr', 'auth.security.saving')
-                      : translate('fr', 'auth.security.savePassword')
+                      ? translate(getAppLanguage(), 'auth.security.saving')
+                      : translate(getAppLanguage(), 'auth.security.savePassword')
                   }
                   onPress={() => void submit()}
                   loading={busy}
@@ -308,13 +311,13 @@ export function SecurityScreen() {
           {/* Suppression — zone séparée, bouton pleine largeur */}
           <View style={styles.dangerCard}>
             <Text style={styles.dangerEyebrow}>
-              {translate('fr', 'auth.security.dangerZone')}
+              {translate(getAppLanguage(), 'auth.security.dangerZone')}
             </Text>
             <Text style={styles.dangerTitle}>
-              {translate('fr', 'auth.security.deleteTitle')}
+              {translate(getAppLanguage(), 'auth.security.deleteTitle')}
             </Text>
             <Text style={styles.dangerHint}>
-              {translate('fr', 'auth.security.deleteHint')}
+              {translate(getAppLanguage(), 'auth.security.deleteHint')}
             </Text>
             <Pressable
               onPress={onDeleteAccount}
@@ -325,12 +328,12 @@ export function SecurityScreen() {
                 deleting && { opacity: 0.55 },
               ]}
               accessibilityRole="button"
-              accessibilityLabel={translate('fr', 'auth.security.deleteButton')}
+              accessibilityLabel={translate(getAppLanguage(), 'auth.security.deleteButton')}
             >
               <Text style={styles.deleteBtnText}>
                 {deleting
-                  ? translate('fr', 'auth.security.deleteBusy')
-                  : translate('fr', 'auth.security.deleteButton')}
+                  ? translate(getAppLanguage(), 'auth.security.deleteBusy')
+                  : translate(getAppLanguage(), 'auth.security.deleteButton')}
               </Text>
             </Pressable>
           </View>

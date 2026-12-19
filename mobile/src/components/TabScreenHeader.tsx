@@ -1,6 +1,6 @@
 import React from 'react'
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
-import { AccountAvatarButton } from './AccountAvatarButton'
+import { HeaderActions } from './HeaderActions'
 import { colors, fonts } from '../theme'
 
 type Props = {
@@ -32,7 +32,7 @@ export function TabScreenHeader({
           <Text style={styles.kicker}>{kicker}</Text>
           <Text style={styles.title}>{title}</Text>
         </View>
-        {right === null ? null : right !== undefined ? right : <AccountAvatarButton />}
+        {right === null ? null : right !== undefined ? right : <HeaderActions />}
       </View>
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       {children}

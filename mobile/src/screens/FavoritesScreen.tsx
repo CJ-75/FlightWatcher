@@ -37,6 +37,8 @@ import {
   translate,
 } from '@waypop/shared'
 import { getApi } from '../lib/client'
+import { useI18n } from '../context/I18nContext'
+import { getAppLanguage } from '../lib/i18n'
 import {
   prefetchDealDetail,
   rememberDealPreview,
@@ -190,6 +192,7 @@ import type { RootStackParamList } from '../navigation/types'
 import { colors, fonts, radius, shadow, spacing } from '../theme'
 
 export function FavoritesScreen() {
+  useI18n()
   const insets = useSafeAreaInsets()
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
   const { viewUser, signInWithGoogle, isGuest } = useAuth()
@@ -371,7 +374,7 @@ export function FavoritesScreen() {
             setError(
               hardError instanceof Error
                 ? hardError.message
-                : translate('fr', 'favorites.empty'),
+                : translate(getAppLanguage(), 'favorites.empty'),
             )
           }
         } catch (e) {
@@ -380,7 +383,7 @@ export function FavoritesScreen() {
             setError(
               e instanceof Error
                 ? e.message
-                : translate('fr', 'favorites.empty'),
+                : translate(getAppLanguage(), 'favorites.empty'),
             )
           }
         } finally {
@@ -818,9 +821,9 @@ export function FavoritesScreen() {
         ListHeaderComponent={
           <View style={styles.header}>
             <TabScreenHeader
-              kicker="FAVORIS"
-              title={translate('fr', 'favorites.title')}
-              subtitle={translate('fr', 'favorites.subtitle')}
+              kicker={translate(getAppLanguage(), 'nav.favorites').toUpperCase()}
+              title={translate(getAppLanguage(), 'favorites.title')}
+              subtitle={translate(getAppLanguage(), 'favorites.subtitle')}
             >
               <View style={styles.hubTabs}>
                 {COLLECTIONS.map(({ id, labelKey }) => {
@@ -838,7 +841,7 @@ export function FavoritesScreen() {
                         style={[styles.hubTabText, on && styles.hubTabTextActive]}
                         numberOfLines={1}
                       >
-                        {translate('fr', labelKey)}
+                        {translate(getAppLanguage(), labelKey)}
                         {showSkeleton ? '' : ` · ${n}`}
                       </Text>
                     </Pressable>
@@ -865,7 +868,7 @@ export function FavoritesScreen() {
                             style={[styles.sortLabel, on && styles.sortLabelOn]}
                           >
                             {translate(
-                              'fr',
+                              getAppLanguage(),
                               id === 'date'
                                 ? 'favorites.sort.date'
                                 : 'favorites.sort.recent',
@@ -892,7 +895,7 @@ export function FavoritesScreen() {
             />
           ) : listData.length === 0 ? (
             <Text style={styles.onlyArchivedHint}>
-              {translate('fr', 'favorites.archivedHint')}
+              {translate(getAppLanguage(), 'favorites.archivedHint')}
             </Text>
           ) : null
         }
@@ -924,7 +927,7 @@ export function FavoritesScreen() {
                       archiveOpen && styles.archiveTitleOpen,
                     ]}
                   >
-                    {translate('fr', 'favorites.archivedSectionCount', {
+                    {translate(getAppLanguage(), 'favorites.archivedSectionCount', {
                       n: archivedItems.length,
                     })}
                   </Text>
@@ -948,7 +951,7 @@ export function FavoritesScreen() {
               {archiveOpen ? (
                 <View style={styles.archiveList}>
                   <Text style={styles.archiveHint}>
-                    {translate('fr', 'favorites.archivedHint')}
+                    {translate(getAppLanguage(), 'favorites.archivedHint')}
                   </Text>
                   {archivedItems.map((item) => (
                     <View key={String((item as { id?: string }).id)}>
@@ -995,13 +998,13 @@ function FavoritesGuestLanding({
   loginLoading: boolean
   onLogin: () => void
 }) {
-  const t = (key: string) => translate('fr', key as never)
+  const { t } = useI18n()
 
   return (
     <GuestAuthLanding
       insetsTop={insetsTop}
       insetsBottom={insetsBottom}
-      kicker="FAVORIS"
+      kicker={t('nav.favorites').toUpperCase()}
       title={t('favorites.guest.title')}
       lead={t('favorites.guest.lead')}
       steps={[
