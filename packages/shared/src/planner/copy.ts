@@ -83,6 +83,14 @@ export const PLANNER_FLIGHT_EXPIRED_HINT_HOTEL_FR =
   'Ces dates sont passées. Tu peux mettre à jour le vol — ton hôtel reste en place si tu le gardes.'
 export const PLANNER_FLIGHT_EXPIRED_ACTION_FR = 'Mettre à jour le vol'
 
+/** Empty rescan while previous pending proposals are kept on screen. */
+export const PLANNER_SCAN_KEPT_PENDING_TITLE_BUDGET_FR =
+  'Rien de nouveau sous {budget} €/pers'
+export const PLANNER_SCAN_KEPT_PENDING_TITLE_NONE_FR =
+  'Pas de nouveau vol trouvé'
+export const PLANNER_SCAN_KEPT_PENDING_BODY_FR =
+  'Ta proposition reste affichée — choisis-la ou rescane.'
+
 /** Title with destination when available. */
 export function plannerRelaunchTitleFr(city?: string | null): string {
   const c = String(city || '')

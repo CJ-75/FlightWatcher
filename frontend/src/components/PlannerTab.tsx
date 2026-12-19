@@ -402,12 +402,13 @@ const PHASE_LABEL = PLANNER_PHASE_LABEL_FR
 const PHASE_HINT = PLANNER_PHASE_HINT_FR
 const PHASE_ACTION = PLANNER_PHASE_ACTION_FR
 
+/** Match mobile JourneyCard semantics: neutral in-progress, gray past, green booked. */
 const PHASE_CHIP_CLASS: Record<TravelWorkspace['phase'], string> = {
-  planning: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200',
-  flight_selected: 'bg-amber-50 text-amber-900 ring-1 ring-amber-200',
-  composing: 'bg-amber-50 text-amber-900 ring-1 ring-amber-200',
-  booked: 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200',
-  past: 'bg-slate-100 text-slate-600 ring-1 ring-slate-200',
+  planning: 'bg-white text-ink ring-1 ring-slate-200 shadow-sm',
+  flight_selected: 'bg-white text-ink ring-1 ring-slate-200 shadow-sm',
+  composing: 'bg-white text-ink ring-1 ring-slate-200 shadow-sm',
+  booked: 'bg-[#0F8A5F] text-white',
+  past: 'bg-[#64748B] text-white',
 }
 
 type HubFilter = PlannerHubFilter
@@ -3298,6 +3299,22 @@ function TripDetailView({
       heure_max: x.heure_max || '23:59',
     }))
 
+  const detailPhase =
+    workspace?.phase ||
+    (trip?.status === 'locked' ? 'flight_selected' : 'planning')
+  const acceptedFlightExpired = Boolean(
+    accepted?.trip_data &&
+      !externalFlight &&
+      isProposalFlightPast(accepted.trip_data),
+  )
+  // Same rule as mobile TripDetailScreen: past phase OR expired accepted flight.
+  // Hotel already booked still allows maj vol when the flight date is past.
+  const canRelaunch = Boolean(
+    isOrganizer &&
+      (detailPhase === 'past' || acceptedFlightExpired) &&
+      (acceptedFlightExpired || (!flightBooked && !hotelBooked)),
+  )
+
   const openRelaunch = () => {
     const d = generateDatesFromPreset('next-weekend')
     setRelaunchPreset('next-weekend')
@@ -3427,12 +3444,7 @@ function TripDetailView({
 
   useEffect(() => {
     if (relaunchAutoOpened.current || loading || !trip) return
-    const phase =
-      workspace?.phase ||
-      (trip.status === 'locked' ? 'flight_selected' : 'planning')
-    const ok =
-      isOrganizer && phase === 'past' && !flightBooked && !hotelBooked
-    if (!ok || detailSearchParams.get('relaunch') !== '1') return
+    if (!canRelaunch || detailSearchParams.get('relaunch') !== '1') return
     relaunchAutoOpened.current = true
     openRelaunch()
     const next = new URLSearchParams(detailSearchParams)
@@ -3441,10 +3453,7 @@ function TripDetailView({
   }, [
     loading,
     trip,
-    workspace?.phase,
-    isOrganizer,
-    flightBooked,
-    hotelBooked,
+    canRelaunch,
     detailSearchParams,
     setDetailSearchParams,
   ])
@@ -3612,21 +3621,6 @@ function TripDetailView({
       hotelSeedPhotos.length > 0 ||
       Boolean(hotelPhoto))
 
-  const detailPhase =
-    workspace?.phase ||
-    (trip.status === 'locked' ? 'flight_selected' : 'planning')
-  const acceptedFlightExpired = Boolean(
-    accepted?.trip_data &&
-      !externalFlight &&
-      isProposalFlightPast(accepted.trip_data),
-  )
-  // Dates passées (phase past ou vol choisi expiré) → maj vol / nouvelles dates.
-  // Hôtel déjà booké : on laisse quand même maj le vol (hôtel conservé).
-  const canRelaunch = Boolean(
-    isOrganizer &&
-      (detailPhase === 'past' || acceptedFlightExpired) &&
-      (acceptedFlightExpired || (!flightBooked && !hotelBooked)),
-  )
   const expiredFlightHint = hotelBooked
     ? PLANNER_FLIGHT_EXPIRED_HINT_HOTEL_FR
     : PLANNER_FLIGHT_EXPIRED_HINT_FR
@@ -4127,22 +4121,22 @@ function TripDetailView({
                     </ProposalCarousel>
                     {scanEmpty && !scanning ? (
                       <div
-                        className={`rounded-2xl border px-4 py-3 text-sm ${
+                        className={`rounded-2xl border px-4 py-3 text-sm space-y-1 ${
                           scanEmpty.reason === 'budget'
                             ? 'border-amber-200 bg-amber-50 text-amber-950'
                             : 'border-line bg-canvas text-ink-soft'
                         }`}
                       >
-                        {scanEmpty.reason === 'budget'
-                          ? t('planner.scan.emptyBudget', {
-                              budget: scanEmpty.budget,
-                            })
-                          : t('planner.scan.emptyNone')}
-                        {scanEmpty.cheapest
-                          ? ` · ${t('planner.scan.emptyBudgetHint', {
-                              price: Math.ceil(scanEmpty.cheapest),
-                            })}`
-                          : ''}
+                        <p className="font-bold">
+                          {scanEmpty.reason === 'budget'
+                            ? t('planner.scan.keptPendingBudget', {
+                                budget: scanEmpty.budget,
+                              })
+                            : t('planner.scan.keptPendingNone')}
+                        </p>
+                        <p className="text-ink-soft">
+                          {t('planner.scan.keptPendingBody')}
+                        </p>
                       </div>
                     ) : null}
                   </section>
@@ -5541,6 +5535,26 @@ function TripDetailView({
               </ProposalCarouselSlide>
             ))}
           </ProposalCarousel>
+          {scanEmpty && !scanning ? (
+            <div
+              className={`rounded-2xl border px-4 py-3 text-sm space-y-1 ${
+                scanEmpty.reason === 'budget'
+                  ? 'border-amber-200 bg-amber-50 text-amber-950'
+                  : 'border-line bg-canvas text-ink-soft'
+              }`}
+            >
+              <p className="font-bold">
+                {scanEmpty.reason === 'budget'
+                  ? t('planner.scan.keptPendingBudget', {
+                      budget: scanEmpty.budget,
+                    })
+                  : t('planner.scan.keptPendingNone')}
+              </p>
+              <p className="text-ink-soft">
+                {t('planner.scan.keptPendingBody')}
+              </p>
+            </div>
+          ) : null}
           {canSkipFlight ? (
             <div className="rounded-3xl border border-line bg-white p-5 shadow-soft flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>

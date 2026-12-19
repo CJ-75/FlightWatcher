@@ -66,6 +66,9 @@ import {
   PLANNER_FLIGHT_EXPIRED_ACTION_FR,
   PLANNER_FLIGHT_EXPIRED_HINT_FR,
   PLANNER_FLIGHT_EXPIRED_HINT_HOTEL_FR,
+  PLANNER_SCAN_KEPT_PENDING_BODY_FR,
+  PLANNER_SCAN_KEPT_PENDING_TITLE_BUDGET_FR,
+  PLANNER_SCAN_KEPT_PENDING_TITLE_NONE_FR,
   plannerRelaunchTitleFr,
   type AddTripMemberRequest,
   type EnrichedTripResponse,
@@ -2950,11 +2953,14 @@ export function TripDetailScreen() {
                     >
                       <Text style={styles.emptyTitle}>
                         {scanEmpty.reason === 'budget'
-                          ? `Rien de nouveau sous ${scanEmpty.budget} €/pers`
-                          : 'Pas de nouveau vol trouvé'}
+                          ? PLANNER_SCAN_KEPT_PENDING_TITLE_BUDGET_FR.replace(
+                              '{budget}',
+                              String(scanEmpty.budget),
+                            )
+                          : PLANNER_SCAN_KEPT_PENDING_TITLE_NONE_FR}
                       </Text>
                       <Text style={styles.emptyBody}>
-                        Ta proposition reste affichée — choisis-la ou rescane.
+                        {PLANNER_SCAN_KEPT_PENDING_BODY_FR}
                       </Text>
                     </View>
                   ) : null}
