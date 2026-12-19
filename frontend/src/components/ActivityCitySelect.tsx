@@ -32,7 +32,7 @@ const PLACEHOLDER_CITIES = [
   { city: 'Marseille', country: 'France' },
 ] as const
 
-const FLAG_CLASS = 'w-[18px] h-3 sm:w-5 sm:h-[13px]'
+const FLAG_CLASS = 'w-3.5 h-2.5'
 const SEED = seedPopularAirports()
 
 type MenuPos = { top: number; left: number; width: number; maxHeight: number }
@@ -377,25 +377,25 @@ export function ActivityCitySelect({ valueSlug, valueLabel, onChange }: Props) {
                     setQuery('')
                     setOpen(false)
                   }}
-                  className={`w-full text-left px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-primary-50 transition-colors min-h-[56px] ${
+                  className={`w-full text-left px-3 py-2 hover:bg-primary-50 transition-colors min-h-[40px] ${
                     active ? 'bg-primary-100' : ''
                   }`}
                 >
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2 min-w-0">
                     <CountryFlag
                       country={c.country}
                       iso={c.iso}
-                      className="w-5 h-[13px]"
+                      className={FLAG_CLASS}
                       title={c.country}
                     />
-                    <div className="min-w-0 flex-1">
-                      <div className="font-semibold text-gray-800">{c.label}</div>
-                      {c.country ? (
-                        <div className="text-xs sm:text-sm text-gray-500 mt-0.5">
-                          {c.country}
-                        </div>
-                      ) : null}
-                    </div>
+                    <span className="min-w-0 truncate text-sm font-medium text-ink">
+                      {c.label}
+                    </span>
+                    {c.country ? (
+                      <span className="shrink-0 text-xs font-medium text-muted">
+                        · {c.country}
+                      </span>
+                    ) : null}
                   </div>
                 </button>
               )
@@ -420,47 +420,61 @@ export function ActivityCitySelect({ valueSlug, valueLabel, onChange }: Props) {
             setOpen(true)
             setQuery('')
           }}
+          onClick={() => {
+            setOpen(true)
+          }}
           placeholder=""
           aria-label="Ville"
           aria-expanded={open}
           autoComplete="off"
-          className={`w-full py-2.5 sm:py-3 border-2 border-slate-200 rounded-xl text-sm sm:text-base focus:border-primary-500 focus:ring-2 focus:ring-primary-200 hover:border-slate-300 min-h-[44px] pr-3 sm:pr-4 ${
-            showSelectedFlag || showAnimatedPlaceholder
-              ? 'pl-10 sm:pl-11'
-              : 'pl-3 sm:pl-4'
-          }`}
+          className={`w-full py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-primary-500 focus:ring-2 focus:ring-primary-200 hover:border-slate-300 min-h-[40px] pr-3 ${
+            showSelectedFlag || showAnimatedPlaceholder || (!open && selected)
+              ? 'pl-8'
+              : 'pl-3'
+          } ${!open && selected ? 'text-transparent' : 'text-sm text-ink'}`}
         />
 
-        {showSelectedFlag && selected ? (
+        {!open && selected ? (
           <div
-            className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 sm:pl-3.5"
+            className="pointer-events-none absolute inset-0 flex items-center gap-2 pl-3 pr-3"
             aria-hidden
           >
-            <CountryFlag
-              country={selected.country}
-              iso={selected.iso}
-              className={FLAG_CLASS}
-              title={selected.country}
-            />
+            {selected.country || selected.iso ? (
+              <CountryFlag
+                country={selected.country}
+                iso={selected.iso}
+                className={FLAG_CLASS}
+                title={selected.country}
+              />
+            ) : null}
+            <span className="min-w-0 truncate text-sm font-medium text-ink">
+              {selected.label}
+              {selected.country ? (
+                <span className="font-medium text-muted"> · {selected.country}</span>
+              ) : null}
+            </span>
           </div>
         ) : null}
 
         {showAnimatedPlaceholder ? (
           <div
-            className="pointer-events-none absolute inset-0 flex items-center pl-3 sm:pl-3.5 pr-3"
+            className="pointer-events-none absolute inset-0 flex items-center pl-3 pr-3"
             aria-hidden
           >
             <AnimatePresence mode="wait">
               <motion.span
                 key={placeholder.city}
-                initial={{ opacity: 0, y: 10 }}
+                initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
+                exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                className="inline-flex items-center gap-2 text-sm sm:text-base text-slate-400 font-medium"
+                className="inline-flex items-center gap-2 text-sm text-slate-400 font-medium"
               >
                 <CountryFlag country={placeholder.country} className={FLAG_CLASS} />
                 {placeholder.city}
+                <span className="font-medium text-slate-400">
+                  · {placeholder.country}
+                </span>
               </motion.span>
             </AnimatePresence>
           </div>

@@ -383,14 +383,14 @@ export function ActivityCityPicker({
           <CountryFlag
             country={item.country}
             iso={item.iso}
-            size={{ width: 22, height: 15 }}
+            size={{ width: 16, height: 11 }}
           />
           <View style={styles.rowBody}>
             <Text style={styles.rowCity} numberOfLines={1}>
               {item.label}
-            </Text>
-            <Text style={styles.rowMeta} numberOfLines={1}>
-              {item.country || 'Destination'}
+              {item.country ? (
+                <Text style={styles.rowMetaInline}> · {item.country}</Text>
+              ) : null}
             </Text>
           </View>
           {active ? <Text style={styles.check}>✓</Text> : null}
@@ -414,13 +414,13 @@ export function ActivityCityPicker({
           <CountryFlag
             country={selected.country}
             iso={selected.iso}
-            size={{ width: 28, height: 20 }}
+            size={{ width: 16, height: 11 }}
             style={styles.triggerFlag}
           />
         ) : showPlaceholder ? (
           <CountryFlag
             country={placeholder.country}
-            size={{ width: 28, height: 20 }}
+            size={{ width: 16, height: 11 }}
             style={styles.triggerFlag}
           />
         ) : (
@@ -430,23 +430,17 @@ export function ActivityCityPicker({
         )}
         <View style={styles.triggerBody}>
           {showPlaceholder ? (
-            <>
-              <Text style={styles.triggerPlaceholder} numberOfLines={1}>
-                {placeholder.city}
-              </Text>
-              <Text style={styles.triggerSub} numberOfLines={1}>
-                Choisis une ville
-              </Text>
-            </>
+            <Text style={styles.triggerPlaceholder} numberOfLines={1}>
+              {placeholder.city}
+              <Text style={styles.triggerCountry}> · {placeholder.country}</Text>
+            </Text>
           ) : (
-            <>
-              <Text style={styles.triggerTitle} numberOfLines={1}>
-                {selected?.label}
-              </Text>
-              <Text style={styles.triggerSub} numberOfLines={1}>
-                {selected?.country || 'Destination'}
-              </Text>
-            </>
+            <Text style={styles.triggerTitle} numberOfLines={1}>
+              {selected?.label}
+              {selected?.country ? (
+                <Text style={styles.triggerCountry}> · {selected.country}</Text>
+              ) : null}
+            </Text>
           )}
         </View>
         <Text style={styles.chevron}>›</Text>
@@ -542,8 +536,8 @@ export function ActivityCityPicker({
               windowSize={11}
               renderItem={renderCity}
               getItemLayout={(_data, index) => ({
-                length: 57,
-                offset: 57 * index,
+                length: 48,
+                offset: 48 * index,
                 index,
               })}
               contentContainerStyle={styles.listContent}
@@ -572,39 +566,38 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.line,
     paddingHorizontal: 12,
-    paddingVertical: 12,
-    gap: 12,
+    paddingVertical: 10,
+    gap: 8,
     ...shadow.soft,
   },
-  triggerFlag: { borderRadius: 4 },
+  triggerFlag: { borderRadius: 2 },
   codeBadge: {
-    minWidth: 44,
-    height: 44,
-    borderRadius: 12,
+    minWidth: 28,
+    height: 20,
+    borderRadius: 6,
     backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 8,
+    paddingHorizontal: 4,
   },
-  codeText: { fontFamily: fonts.bold, fontSize: 14, color: colors.primary },
+  codeText: { fontFamily: fonts.bold, fontSize: 11, color: colors.primary },
   triggerBody: { flex: 1, minWidth: 0 },
-  triggerTitle: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
+  triggerTitle: { fontFamily: fonts.medium, fontSize: 14, color: colors.ink },
   triggerPlaceholder: {
-    fontFamily: fonts.bold,
-    fontSize: 16,
+    fontFamily: fonts.medium,
+    fontSize: 14,
     color: colors.faint,
   },
-  triggerSub: {
+  triggerCountry: {
     fontFamily: fonts.medium,
-    fontSize: 12,
+    fontSize: 13,
     color: colors.muted,
-    marginTop: 2,
   },
-  chevron: { fontSize: 22, color: colors.faint, fontFamily: fonts.bold },
+  chevron: { fontSize: 16, color: colors.faint, fontFamily: fonts.semibold },
   sheet: { flex: 1, backgroundColor: colors.canvas, paddingHorizontal: 16 },
   sheetHandle: {
     alignSelf: 'center',
@@ -654,22 +647,21 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 57,
+    height: 48,
     paddingHorizontal: 4,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.line,
-    gap: 10,
+    gap: 8,
   },
   rowActive: { backgroundColor: colors.primarySoft },
   rowBody: { flex: 1, minWidth: 0 },
-  rowCity: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
-  rowMeta: {
+  rowCity: { fontFamily: fonts.medium, fontSize: 14, color: colors.ink },
+  rowMetaInline: {
     fontFamily: fonts.medium,
-    fontSize: 12,
+    fontSize: 13,
     color: colors.muted,
-    marginTop: 2,
   },
-  check: { fontFamily: fonts.bold, fontSize: 16, color: colors.primary },
+  check: { fontFamily: fonts.bold, fontSize: 14, color: colors.primary },
   empty: {
     textAlign: 'center',
     marginTop: 40,
