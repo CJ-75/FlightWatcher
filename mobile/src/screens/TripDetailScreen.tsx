@@ -1324,7 +1324,12 @@ export function TripDetailScreen() {
     }
   }
 
-  const accepted = (trip?.proposals || []).find((p) => p.status === 'accepted')
+  const accepted =
+    (trip?.proposals || []).find((p) => p.status === 'accepted') ||
+    (trip?.accepted_proposal?.status === 'accepted' ||
+    trip?.accepted_proposal?.trip_data
+      ? trip.accepted_proposal
+      : null)
   const pending = (trip?.proposals || []).filter(
     (p) =>
       p.status === 'pending' && !isProposalFlightPast(p.trip_data),
@@ -2679,6 +2684,24 @@ export function TripDetailScreen() {
       popFlightLinkOk === false
     ) {
       return { ...s, state: 'off' as const, statusLabel: 'Sans vol' }
+    }
+    if (s.id === 'flight') {
+      if (reservationFlags.externalFlight) {
+        return { ...s, statusLabel: 'Vol ailleurs' }
+      }
+      if (reservationFlags.flightBooked) {
+        return { ...s, statusLabel: 'Réservé' }
+      }
+      if (
+        accepted ||
+        resolveFlightStepStatus({
+          hasFlightPayload: Boolean(accepted || flightDraft),
+          flightBooked: reservationFlags.flightBooked,
+          externalFlight: reservationFlags.externalFlight,
+        }) === 'selected_fw'
+      ) {
+        return { ...s, statusLabel: 'Choisi' }
+      }
     }
     if (s.id === 'hotel' && !wantHotelOpt) {
       return { ...s, statusLabel: 'Activer' }

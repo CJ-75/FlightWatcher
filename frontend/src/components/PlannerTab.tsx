@@ -892,6 +892,8 @@ function TripListCard({
         Vol
         {workspace.pipeline.flight === 'booked' ? (
           <span className="text-emerald-700">réservé</span>
+        ) : workspace.pipeline.flight === 'selected' ? (
+          <span className="text-[#E85A28]">choisi</span>
         ) : null}
         <span className="w-4 h-px bg-slate-200" />
         <span
@@ -1908,7 +1910,12 @@ function TripDetailView({
     (p) =>
       p.status === 'pending' && !isProposalFlightPast(p.trip_data),
   )
-  const accepted = (trip?.proposals || []).find((p) => p.status === 'accepted')
+  const accepted =
+    (trip?.proposals || []).find((p) => p.status === 'accepted') ||
+    (trip?.accepted_proposal?.status === 'accepted' ||
+    trip?.accepted_proposal?.trip_data
+      ? trip.accepted_proposal
+      : null)
   const pax = Math.max(trip?.passengers || 1, (trip?.members || []).length || 1)
 
   const activityProgress = useMemo(
@@ -3671,6 +3678,17 @@ function TripDetailView({
       popFlightLinkOk === false
     ) {
       return { ...s, state: 'off' as const, statusLabel: 'Sans vol' }
+    }
+    if (s.id === 'flight') {
+      if (externalFlight) {
+        return { ...s, statusLabel: 'Vol ailleurs' }
+      }
+      if (flightBooked) {
+        return { ...s, statusLabel: 'Réservé' }
+      }
+      if (accepted || flightStepStatus === 'selected_fw') {
+        return { ...s, statusLabel: 'Choisi' }
+      }
     }
     if (s.id === 'hotel' && !wantHotelOpt) {
       return { ...s, statusLabel: 'Activer' }
