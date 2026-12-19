@@ -253,7 +253,7 @@ export function ParcoursCatalog({ active, embedded = false }: Props) {
             onClick={() => setCityOpen((v) => !v)}
             aria-haspopup="listbox"
             aria-expanded={cityOpen}
-            className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-2 lg:px-4 lg:py-2.5 text-sm lg:text-[15px] font-bold text-ink shadow-sm"
+            className="inline-flex items-center gap-2 rounded-full border border-[#F0D8C8] bg-white px-3.5 py-2 lg:px-4 lg:py-2.5 text-sm lg:text-[15px] font-bold text-ink shadow-[0_2px_10px_rgba(90,40,10,0.06)]"
           >
             <CountryFlag
               iso={selectedCity?.iso || 'FR'}
