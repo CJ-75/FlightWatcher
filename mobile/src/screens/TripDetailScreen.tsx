@@ -2354,7 +2354,9 @@ export function TripDetailScreen() {
     let cancelled = false
     void (async () => {
       try {
-        await getApi().reopenPlannedTripFlight(tripId)
+        // Clear leftover skip-flight marks without unlocking a chosen flight.
+        await getApi().updatePlannedTrip(tripId, { want_flight: true })
+        invalidateTravelWorkspacesCache()
       } catch {
         /* ignore */
       }

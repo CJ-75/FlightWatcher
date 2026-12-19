@@ -903,15 +903,29 @@ def _best_booking(rows: List[dict]) -> Optional[dict]:
 _FLIGHT_BOOKED_STATUSES = {"user_confirmed", "partner_confirmed"}
 
 
+def _trip_wants_flight(trip: Optional[dict]) -> bool:
+    meta = (trip or {}).get("meta") if isinstance((trip or {}).get("meta"), dict) else {}
+    # Missing want_flight means the planner still includes a WayPop flight.
+    return meta.get("want_flight") is not False
+
+
 def _flight_pipeline_state(
     *,
     accepted: Optional[dict],
     draft: Optional[dict],
+    trip: Optional[dict] = None,
 ) -> str:
     if not draft and not accepted:
         return "none"
     payload = (draft or {}).get("payload") or {}
-    if payload.get("flight_external") or payload.get("external_flight"):
+    flight = payload.get("flight") if isinstance(payload.get("flight"), dict) else {}
+    raw_external = bool(
+        payload.get("flight_external")
+        or payload.get("external_flight")
+        or flight.get("external")
+    )
+    # Leftover skip-flight marks must not hide an accepted WayPop flight.
+    if raw_external and not _trip_wants_flight(trip):
         return "booked"
     status = str(
         (draft or {}).get("flight_booking_status")
@@ -1115,6 +1129,38 @@ def _clear_draft_external_flags(
             except Exception as exc2:
                 print(f"⚠️ clear draft external flags retry {trip_id}: {exc2}")
         return row
+
+
+def _heal_false_flight_external(
+    supabase,
+    *,
+    trip: dict,
+    user_id: str,
+    draft: Optional[dict] = None,
+) -> Optional[dict]:
+    """Drop leftover skip-flight marks when the trip still wants a WayPop flight."""
+    if not _trip_wants_flight(trip):
+        return draft
+    trip_id = str(trip.get("id") or "")
+    row = draft or _user_trip_draft(supabase, trip_id, user_id)
+    if not row:
+        return draft
+    payload = row.get("payload") or {}
+    flight = payload.get("flight") if isinstance(payload.get("flight"), dict) else {}
+    raw_external = bool(
+        payload.get("flight_external")
+        or payload.get("external_flight")
+        or flight.get("external")
+    )
+    if not raw_external:
+        return row
+    cleared = _clear_draft_external_flags(
+        supabase,
+        trip_id=trip_id,
+        user_id=user_id,
+        clear_flight=True,
+    )
+    return cleared or row
 
 
 def _ensure_hotel_compose_draft(supabase, trip: dict, user_id: str) -> dict:
@@ -2056,6 +2102,15 @@ def _load_travel_workspaces_sync(supabase, user_id: str) -> list:
         booking = None
         if draft:
             consumed_drafts.add(str(draft["id"]))
+            try:
+                draft = _heal_false_flight_external(
+                    supabase,
+                    trip=trip,
+                    user_id=str(trip.get("organizer_id") or user_id),
+                    draft=draft,
+                ) or draft
+            except Exception as exc:
+                print(f"⚠️ heal false flight_external {trip_id}: {exc}")
             booking = _draft_booking(
                 draft, bookings_by_draft_id, bookings_by_token
             )
@@ -2180,7 +2235,9 @@ def _load_travel_workspaces_sync(supabase, user_id: str) -> list:
                     ),
                 },
                 "pipeline": {
-                    "flight": _flight_pipeline_state(accepted=accepted, draft=draft),
+                    "flight": _flight_pipeline_state(
+                        accepted=accepted, draft=draft, trip=trip
+                    ),
                     "hotel": _hotel_pipeline_state(
                         draft=draft, booking=booking, phase=phase
                     ),
@@ -3236,6 +3293,12 @@ async def get_trip(trip_id: str, request: Request):
             pass
     elif not meta.get("from_pop"):
         trip["meta"] = {**meta, "from_pop": True}
+    try:
+        _heal_false_flight_external(
+            supabase, trip=row, user_id=user_id
+        )
+    except Exception as exc:
+        print(f"⚠️ heal false flight_external {trip_id}: {exc}")
     return trip
 
 
@@ -3865,7 +3928,9 @@ def _trip_has_active_reservation(supabase, trip_id: str) -> Optional[str]:
     return None
 
 
-def _draft_flight_locked(draft: Optional[dict]) -> bool:
+def _draft_flight_locked(
+    draft: Optional[dict], *, count_external: bool = True
+) -> bool:
     if not draft:
         return False
     payload = draft.get("payload") or {}
@@ -3874,14 +3939,17 @@ def _draft_flight_locked(draft: Optional[dict]) -> bool:
         or payload.get("flight_booking_status")
         or ""
     )
-    return bool(
+    booked = bool(
         draft.get("flight_booked_at")
         or payload.get("flight_booked")
         or payload.get("flight_booked_at")
         or status in _FLIGHT_BOOKED_STATUSES
-        or payload.get("flight_external")
-        or payload.get("external_flight")
     )
+    if booked:
+        return True
+    if not count_external:
+        return False
+    return bool(payload.get("flight_external") or payload.get("external_flight"))
 
 
 def _sync_execution_draft_to_proposal(
@@ -3894,7 +3962,9 @@ def _sync_execution_draft_to_proposal(
     """Point a personal draft at the accepted proposal and refresh flight snapshot."""
     proposal_id = proposal["id"]
     trip_id = trip["id"]
-    if _draft_flight_locked(draft):
+    if _draft_flight_locked(
+        draft, count_external=not _trip_wants_flight(trip)
+    ):
         _persist_draft_trip_link(
             supabase, draft, trip_id, proposal_id=proposal_id
         )
@@ -3909,6 +3979,14 @@ def _sync_execution_draft_to_proposal(
     merged.update(flight_payload)
     if hotel and not flight_payload.get("hotel"):
         merged["hotel"] = hotel
+    if _trip_wants_flight(trip):
+        merged.pop("flight_external", None)
+        merged.pop("external_flight", None)
+        flight = merged.get("flight")
+        if isinstance(flight, dict) and flight.get("external"):
+            flight = dict(flight)
+            flight.pop("external", None)
+            merged["flight"] = flight
 
     dates = flight_payload.get("dates") or {}
     now = datetime.utcnow().isoformat()

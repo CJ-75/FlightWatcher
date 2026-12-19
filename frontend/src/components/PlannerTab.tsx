@@ -2880,7 +2880,9 @@ function TripDetailView({
     let cancelled = false
     void (async () => {
       try {
-        await getApiClient().reopenPlannedTripFlight(tripId)
+        // Clear leftover skip-flight marks without unlocking a chosen flight.
+        await getApiClient().updatePlannedTrip(tripId, { want_flight: true })
+        invalidateTravelWorkspacesCache()
       } catch {
         /* ignore */
       }
