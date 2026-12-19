@@ -921,8 +921,8 @@ function TripListCard({
         onClick={() => onOpen(workspace)}
         className="group w-full text-left bg-white rounded-[28px] border border-orange-100/70 shadow-lg hover:shadow-2xl transition-all overflow-hidden"
       >
-        <div className="grid lg:grid-cols-5">
-          <div className="relative lg:col-span-3 h-44 sm:h-52 lg:h-[220px] overflow-hidden">
+        <div className="grid lg:grid-cols-5 lg:items-stretch">
+          <div className="relative lg:col-span-3 h-44 sm:h-52 lg:h-auto lg:min-h-full overflow-hidden">
             {photo ? (
               <img
                 src={photo}
@@ -969,34 +969,32 @@ function TripListCard({
               </div>
             </div>
           </div>
-          <div className="lg:col-span-2 flex flex-col justify-between p-4 sm:p-5">
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#E85A28] mb-1">
-                Ton voyage
+          <div className="lg:col-span-2 flex flex-col p-4 sm:p-5">
+            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#E85A28] mb-1">
+              Ton voyage
+            </p>
+            <h3 className="font-black text-xl sm:text-2xl text-slate-900 tracking-tight leading-snug group-hover:text-[#E85A28] transition-colors">
+              {workspace.title}
+            </h3>
+            {byLabel ? (
+              <p className="mt-0.5 text-xs font-semibold text-slate-500">
+                {byLabel}
               </p>
-              <h3 className="font-black text-xl sm:text-2xl text-slate-900 tracking-tight leading-snug group-hover:text-[#E85A28] transition-colors">
-                {workspace.title}
-              </h3>
-              {byLabel ? (
-                <p className="mt-0.5 text-xs font-semibold text-slate-500">
-                  {byLabel}
-                </p>
+            ) : null}
+            <p className="hidden lg:block text-base font-bold text-slate-700 mt-1.5 tracking-tight">
+              {cityLabel}
+            </p>
+            <div className="hidden lg:flex items-center gap-2 mt-1 text-slate-500 font-bold text-xs tracking-wide">
+              <span>{departureRouteLabel(originIata)}</span>
+              <span className="w-6 h-0.5 rounded bg-slate-300" />
+              <span>{arrival.isAny ? 'ANY' : codes[0]}</span>
+              {codes.length > 1 ? (
+                <span className="text-slate-400 font-semibold text-[11px]">
+                  +{codes.length - 1}
+                </span>
               ) : null}
-              <p className="hidden lg:block text-base font-bold text-slate-700 mt-1.5 tracking-tight">
-                {cityLabel}
-              </p>
-              <div className="hidden lg:flex items-center gap-2 mt-1 text-slate-500 font-bold text-xs tracking-wide">
-                <span>{departureRouteLabel(originIata)}</span>
-                <span className="w-6 h-0.5 rounded bg-slate-300" />
-                <span>{arrival.isAny ? 'ANY' : codes[0]}</span>
-                {codes.length > 1 ? (
-                  <span className="text-slate-400 font-semibold text-[11px]">
-                    +{codes.length - 1}
-                  </span>
-                ) : null}
-              </div>
-              <div className="mt-3">{meta}</div>
             </div>
+            <div className="mt-3">{meta}</div>
             <div className="mt-3.5 pt-2.5 border-t border-orange-50 flex items-center justify-between">
               <span className="text-sm font-bold text-[#FF6B35]">
                 {workspace.capabilities?.can_relaunch
