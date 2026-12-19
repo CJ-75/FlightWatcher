@@ -1,5 +1,5 @@
-import React from 'react'
-import { Pressable, StyleSheet, Text } from 'react-native'
+import React, { useEffect, useRef } from 'react'
+import { Animated, Easing, Pressable, StyleSheet, Text } from 'react-native'
 import { useI18n } from '../context/I18nContext'
 import { colors, fonts } from '../theme'
 
@@ -12,24 +12,84 @@ export function LanguageSwitcher({ tone = 'light' }: Props) {
   const { language, setLanguage } = useI18n()
   const next = language === 'fr' ? 'en' : 'fr'
   const dark = tone === 'dark'
+  const scale = useRef(new Animated.Value(1)).current
+  const flip = useRef(new Animated.Value(1)).current
+  const fade = useRef(new Animated.Value(1)).current
+  const first = useRef(true)
+
+  useEffect(() => {
+    if (first.current) {
+      first.current = false
+      return
+    }
+    flip.setValue(0.72)
+    fade.setValue(0.2)
+    Animated.parallel([
+      Animated.spring(scale, {
+        toValue: 1,
+        friction: 5,
+        tension: 160,
+        useNativeDriver: true,
+      }),
+      Animated.timing(flip, {
+        toValue: 1,
+        duration: 180,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(fade, {
+        toValue: 1,
+        duration: 160,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+    ]).start()
+  }, [fade, flip, language, scale])
+
+  const onPress = () => {
+    Animated.sequence([
+      Animated.timing(scale, {
+        toValue: 0.88,
+        duration: 80,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.spring(scale, {
+        toValue: 1,
+        friction: 5,
+        tension: 180,
+        useNativeDriver: true,
+      }),
+    ]).start()
+    setLanguage(next)
+  }
 
   return (
     <Pressable
-      onPress={() => setLanguage(next)}
+      onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={
         language === 'fr' ? 'Switch to English' : 'Passer en français'
       }
       hitSlop={8}
-      style={({ pressed }) => [
-        styles.btn,
-        dark && styles.btnDark,
-        pressed && { opacity: 0.82 },
-      ]}
     >
-      <Text style={[styles.label, dark && styles.labelDark]}>
-        {language === 'fr' ? 'FR' : 'EN'}
-      </Text>
+      <Animated.View
+        style={[
+          styles.btn,
+          dark && styles.btnDark,
+          { transform: [{ scale }] },
+        ]}
+      >
+        <Animated.Text
+          style={[
+            styles.label,
+            dark && styles.labelDark,
+            { opacity: fade, transform: [{ scale: flip }] },
+          ]}
+        >
+          {language === 'fr' ? 'FR' : 'EN'}
+        </Animated.Text>
+      </Animated.View>
     </Pressable>
   )
 }

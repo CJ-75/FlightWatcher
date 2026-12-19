@@ -473,6 +473,22 @@
     transform: scale(0.95);
   }
 
+  .lang-switch-label {
+    display: inline-block;
+    animation: lang-switch-pop 180ms ease;
+  }
+
+  @keyframes lang-switch-pop {
+    from {
+      opacity: 0.15;
+      transform: scale(0.72);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
   /* Avatar OAuth / compte — haut droite */
   .fw-avatar-btn {
     @apply relative shrink-0 flex items-center justify-center;

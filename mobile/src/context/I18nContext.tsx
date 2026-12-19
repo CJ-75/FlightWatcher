@@ -9,10 +9,7 @@ import React, {
 } from 'react'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { translate, type Language } from '@waypop/shared'
-import {
-  detectDeviceLanguage,
-  setAppLanguage,
-} from '../lib/i18n'
+import { DEFAULT_LANGUAGE, setAppLanguage } from '../lib/i18n'
 
 const LANGUAGE_KEY = 'language'
 
@@ -30,9 +27,8 @@ function isLanguage(value: string | null): value is Language {
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(() => {
-    const initial = detectDeviceLanguage()
-    setAppLanguage(initial)
-    return initial
+    setAppLanguage(DEFAULT_LANGUAGE)
+    return DEFAULT_LANGUAGE
   })
 
   useEffect(() => {

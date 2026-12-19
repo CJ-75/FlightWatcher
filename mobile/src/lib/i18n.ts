@@ -2,24 +2,17 @@ import { translate, type Language } from '@waypop/shared'
 
 export type { Language }
 
-let currentLanguage: Language | null = null
+export const DEFAULT_LANGUAGE: Language = 'fr'
 
-export function detectDeviceLanguage(): Language {
-  try {
-    const loc = Intl.DateTimeFormat().resolvedOptions().locale || ''
-    return loc.toLowerCase().startsWith('fr') ? 'fr' : 'en'
-  } catch {
-    return 'fr'
-  }
-}
+let currentLanguage: Language | null = null
 
 export function setAppLanguage(lang: Language) {
   currentLanguage = lang
 }
 
-/** In-app language, falling back to the device locale. */
+/** In-app language. Defaults to French until the user switches. */
 export function getAppLanguage(): Language {
-  return currentLanguage ?? detectDeviceLanguage()
+  return currentLanguage ?? DEFAULT_LANGUAGE
 }
 
 export function t(
