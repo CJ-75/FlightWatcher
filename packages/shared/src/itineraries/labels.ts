@@ -1,5 +1,19 @@
+import { translate, type Language } from '../i18n/translations'
 import type { ItineraryDurationKind, ItineraryOccasion } from './types'
 
+const OCCASION_KEYS: Record<ItineraryOccasion, string> = {
+  romantique: 'parcours.occasion.romantique',
+  ferie: 'parcours.occasion.ferie',
+  soleil: 'parcours.occasion.soleil',
+  pluie: 'parcours.occasion.pluie',
+  amis: 'parcours.occasion.amis',
+  petit_budget: 'parcours.occasion.petit_budget',
+  famille: 'parcours.occasion.famille',
+  nuit: 'parcours.occasion.nuit',
+  saison: 'parcours.occasion.saison',
+}
+
+/** @deprecated Prefer itineraryOccasionLabel(lang). Kept as FR map for legacy callers. */
 export const ITINERARY_OCCASION_LABELS: Record<ItineraryOccasion, string> = {
   romantique: 'En amoureux',
   ferie: 'Férié',
@@ -19,15 +33,30 @@ export const ITINERARY_IDEAL_LABELS: Record<string, string> = {
   first_time: 'Première fois',
 }
 
-export function idealLabelFr(raw: string | null | undefined): string {
+export function itineraryOccasionLabel(
+  raw: string | null | undefined,
+  language: Language = 'fr',
+): string {
   const k = String(raw || '').trim()
   if (!k) return ''
-  const mapped =
-    ITINERARY_IDEAL_LABELS[k] ||
-    ITINERARY_OCCASION_LABELS[k as ItineraryOccasion]
-  if (mapped) return mapped
-  // Never surface raw snake_case in UI
+  if (k === 'premiere_fois' || k === 'first_time') {
+    return translate(language, 'parcours.occasion.premiere_fois')
+  }
+  const key = OCCASION_KEYS[k as ItineraryOccasion]
+  if (key) return translate(language, key)
   return k.replace(/_/g, ' ')
+}
+
+export function idealLabel(
+  raw: string | null | undefined,
+  language: Language = 'fr',
+): string {
+  return itineraryOccasionLabel(raw, language)
+}
+
+/** @deprecated use idealLabel */
+export function idealLabelFr(raw: string | null | undefined): string {
+  return idealLabel(raw, 'fr')
 }
 
 /** Transport mode display — capitalize FR labels, never raw english. */
@@ -69,18 +98,18 @@ export function itineraryBadgeLabel(
     occasions?: Array<ItineraryOccasion | string> | null
     ideal_for?: string[] | null
   } | null | undefined,
+  language: Language = 'fr',
 ): string | null {
   const ideals = (it?.ideal_for || []).map(String)
   if (ideals.includes('premiere_fois') || ideals.includes('first_time')) {
-    return 'Première fois'
+    return translate(language, 'parcours.badge.firstTime')
   }
   const first = (it?.occasions || []).map(String).filter(Boolean)[0]
   if (!first || first === 'ferie') return null
-  if (first === 'premiere_fois' || first === 'first_time') return 'Première fois'
-  return (
-    ITINERARY_OCCASION_BADGE_LABELS[first as ItineraryOccasion] ||
-    first.replace(/_/g, ' ')
-  )
+  if (first === 'premiere_fois' || first === 'first_time') {
+    return translate(language, 'parcours.badge.firstTime')
+  }
+  return itineraryOccasionLabel(first, language) || null
 }
 
 /** Emojis chips Envies — alignés look Séjours. */
@@ -113,6 +142,7 @@ export const ITINERARY_EXPLORER_TAGS: ItineraryExplorerTag[] = [
   'saison',
 ]
 
+/** @deprecated Prefer itineraryExplorerLabel(lang). */
 export const ITINERARY_EXPLORER_LABELS: Record<ItineraryExplorerTag, string> = {
   romantique: ITINERARY_OCCASION_LABELS.romantique,
   premiere_fois: 'Première fois',
@@ -125,6 +155,13 @@ export const ITINERARY_EXPLORER_LABELS: Record<ItineraryExplorerTag, string> = {
   saison: ITINERARY_OCCASION_LABELS.saison,
 }
 
+export function itineraryExplorerLabel(
+  tag: ItineraryExplorerTag | string,
+  language: Language = 'fr',
+): string {
+  return itineraryOccasionLabel(tag, language)
+}
+
 export function itineraryOccasionEmoji(
   occasion: ItineraryOccasion | string | null | undefined,
 ): string {
@@ -135,11 +172,29 @@ export function itineraryOccasionEmoji(
   )
 }
 
+/** @deprecated Prefer itineraryDurationLabel(lang). */
 export const ITINERARY_DURATION_LABELS: Record<ItineraryDurationKind, string> = {
   '2h': '2 h',
   half_day: 'Demi-journée',
   day: 'Une journée',
   weekend: 'Week-end',
+}
+
+const DURATION_KEYS: Record<ItineraryDurationKind, string> = {
+  '2h': 'parcours.duration.2h',
+  half_day: 'parcours.duration.half_day',
+  day: 'parcours.duration.day',
+  weekend: 'parcours.duration.weekend',
+}
+
+export function itineraryDurationLabel(
+  kind: ItineraryDurationKind | string | null | undefined,
+  language: Language = 'fr',
+): string {
+  const k = String(kind || '').trim() as ItineraryDurationKind
+  const key = DURATION_KEYS[k]
+  if (key) return translate(language, key)
+  return k ? String(kind) : ''
 }
 
 export const ITINERARY_OCCASIONS = Object.keys(
@@ -162,16 +217,19 @@ export function itineraryMetaLine(opts: {
   cityLabel?: string | null
   durationKind?: ItineraryDurationKind | string | null
   occasion?: string | null
+  language?: Language
 }): string {
+  const language = opts.language || 'fr'
   const parts: string[] = []
   if (opts.cityLabel) parts.push(opts.cityLabel)
   if (opts.durationKind) {
-    const d = ITINERARY_DURATION_LABELS[opts.durationKind as ItineraryDurationKind]
-    parts.push(d || String(opts.durationKind))
+    parts.push(
+      itineraryDurationLabel(opts.durationKind, language) ||
+        String(opts.durationKind),
+    )
   }
   if (opts.occasion) {
-    const o = ITINERARY_OCCASION_LABELS[opts.occasion as ItineraryOccasion]
-    parts.push(o || opts.occasion)
+    parts.push(itineraryOccasionLabel(opts.occasion, language) || opts.occasion)
   }
   return parts.join(' · ')
 }

@@ -39,6 +39,7 @@ import { tabScreenHeaderStyles } from '../components/TabScreenHeader'
 import { ItineraryCard } from '../components/parcours/ItineraryCard'
 import { ScreenBackground } from '../components/ScreenBackground'
 import type { RootStackParamList } from '../navigation/types'
+import { getAppLanguage, t } from '../lib/i18n'
 import { colors, fonts, shadow, spacing } from '../theme'
 
 const CITY_LS = 'fw_parcours_city'
@@ -101,7 +102,7 @@ export function ParcoursCatalogScreen({
     setError(null)
     try {
       const res = await getApi().listParcours({ limit: 80 })
-      if (!res.ok) throw new Error('Catalogue indisponible')
+      if (!res.ok) throw new Error(t('parcours.catalog.error'))
       const next = (res.itineraries || []) as unknown as Itinerary[]
       setItems(next)
       setParcoursCatalogMemory(next)
@@ -113,7 +114,9 @@ export function ParcoursCatalogScreen({
       // Parcours ready → activités next (post-login sequencing).
       kickActivitiesWarm()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Erreur')
+      setError(
+        e instanceof Error ? e.message : t('parcours.catalog.errorShort'),
+      )
       if (!getParcoursCatalogMemory()?.length) setItems([])
       // Still try activities if we already had disk/memory catalogue.
       if (getParcoursCatalogMemory()?.length) kickActivitiesWarm()
@@ -175,9 +178,15 @@ export function ParcoursCatalogScreen({
       .catch(() => {})
   }, [loading, city, items.length, occasion])
 
+  const language = getAppLanguage()
   const rows = useMemo(
-    () => buildParcoursFeed(items, { citySlug: city, occasionFilter: occasion }),
-    [items, city, occasion],
+    () =>
+      buildParcoursFeed(items, {
+        citySlug: city,
+        occasionFilter: occasion,
+        language,
+      }),
+    [items, city, occasion, language],
   )
 
   const warm = (it: Itinerary) => {
@@ -248,11 +257,9 @@ export function ParcoursCatalogScreen({
         {headerExtra}
         {!embedded ? (
           <>
-            <FwKicker>PARCOURS</FwKicker>
-            <Text style={styles.title}>Où aller, quoi faire</Text>
-            <Text style={styles.subtitle}>
-              Balades et idées de trip à explorer.
-            </Text>
+            <FwKicker>{t('parcours.kicker').toUpperCase()}</FwKicker>
+            <Text style={styles.title}>{t('parcours.title')}</Text>
+            <Text style={styles.subtitle}>{t('parcours.subtitle')}</Text>
           </>
         ) : null}
 
@@ -299,7 +306,9 @@ export function ParcoursCatalogScreen({
 
         {occasion ? (
           <Pressable onPress={() => setOccasion(null)} style={{ marginTop: 12 }}>
-            <Text style={styles.backLink}>← Tous les parcours</Text>
+            <Text style={styles.backLink}>
+              {t('parcours.catalog.clearOccasion')}
+            </Text>
           </Pressable>
         ) : null}
 
@@ -327,7 +336,7 @@ export function ParcoursCatalogScreen({
           !rows.some((r) => r.kind === 'near') ? (
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>
-              Pas encore d’idées à {cityLabel}
+              {t('parcours.catalog.emptyIdeas', { city: cityLabel })}
             </Text>
           </View>
         ) : null}
@@ -336,7 +345,9 @@ export function ParcoursCatalogScreen({
           if (row.kind === 'envies') {
             return (
               <View key={row.id} style={styles.section}>
-                <Text style={styles.envieKicker}>INSPIRE-TOI</Text>
+                <Text style={styles.envieKicker}>
+                  {t('parcours.catalog.enviesKicker').toUpperCase()}
+                </Text>
                 <Text style={styles.rowTitle}>{row.title}</Text>
                 <ScrollView
                   horizontal
@@ -387,8 +398,8 @@ export function ParcoursCatalogScreen({
                     itinerary={it}
                     variant={landscape ? 'landscape' : 'portrait'}
                     badge={
-                      itineraryBadgeLabel(it) ||
-                      (isFeaturedToday(it) ? 'Nouveau' : null)
+                      itineraryBadgeLabel(it, language) ||
+                      (isFeaturedToday(it) ? t('deals.newBadge') : null)
                     }
                     onPress={() => open(it)}
                     onPressIn={() => warm(it)}

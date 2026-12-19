@@ -30,8 +30,8 @@ import {
   groupAirportsByCity,
   mergeDealOccasionChips,
   parseAirportCodes,
-  translate,
 } from '@waypop/shared'
+import { t } from '../lib/i18n'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { peekCachedAirports, subscribeAirports } from '../lib/airportsCache'
 import { apiBase, getApi } from '../lib/client'
@@ -110,7 +110,6 @@ export function DealsScreen({
   const insets = useSafeAreaInsets()
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
   const { viewUser, signInWithGoogle } = useAuth()
-  const t = (key: string) => translate('fr', key as never)
   const [loginLoading, setLoginLoading] = useState(false)
   const { isLiked, toggleLike, refresh: refreshLikes } = useLikedDeals()
   const [deals, setDeals] = useState<TravelDeal[]>(() => dealsMemoryCache ?? [])
@@ -530,7 +529,7 @@ export function DealsScreen({
       <GuestAuthLanding
         insetsTop={insets.top}
         insetsBottom={insets.bottom}
-        kicker="SÉJOURS"
+        kicker={t('deals.kicker').toUpperCase()}
         title={t('deals.guest.title')}
         lead={t('deals.guest.lead')}
         steps={[
@@ -583,26 +582,28 @@ export function DealsScreen({
             <View style={styles.header}>
               {!embedded ? (
                 <>
-                  <FwKicker>SÉJOURS</FwKicker>
+                  <FwKicker>{t('deals.kicker').toUpperCase()}</FwKicker>
                   <Text style={styles.title}>{t('deals.titleSell')}</Text>
                   <Text style={styles.subtitle}>{t('deals.subtitleSell')}</Text>
                 </>
               ) : null}
               {!uiEnabled ? (
-                <Text style={styles.subtitle}>Onglet deals désactivé (calibration).</Text>
+                <Text style={styles.subtitle}>
+                  {t('deals.disabledCalibration')}
+                </Text>
               ) : null}
               {readonlyBanner && uiEnabled ? (
                 <Text style={[styles.subtitle, { color: colors.primary }]}>
-                  Lecture seule. Réservation hôtel fermée.
+                  {t('deals.readonlyShort')}
                 </Text>
               ) : null}
 
               <View style={styles.chipRow}>
                 {(
                   [
-                    ['weekend', 'Week-end'],
-                    ['short', 'Court séjour'],
-                    ['week', 'Semaine'],
+                    ['weekend', t('deals.durationWeekend')],
+                    ['short', t('deals.durationShort')],
+                    ['week', t('deals.durationWeek')],
                   ] as const
                 ).map(([id, label]) => (
                   <Pressable
@@ -630,12 +631,18 @@ export function DealsScreen({
               <View style={styles.occasionBlock}>
                 <View style={styles.occasionHeader}>
                   <View>
-                    <Text style={styles.occasionKicker}>INSPIRE-TOI</Text>
-                    <Text style={styles.occasionTitle}>Envies & moments</Text>
+                    <Text style={styles.occasionKicker}>
+                      {t('deals.occasionsKicker').toUpperCase()}
+                    </Text>
+                    <Text style={styles.occasionTitle}>
+                      {t('deals.occasionsTitle')}
+                    </Text>
                   </View>
                   {occasion ? (
                     <Pressable onPress={() => setOccasion(null)} hitSlop={8}>
-                      <Text style={styles.occasionClear}>Tous les séjours</Text>
+                      <Text style={styles.occasionClear}>
+                        {t('deals.occasionsClear')}
+                      </Text>
                     </Pressable>
                   ) : null}
                 </View>
@@ -681,7 +688,10 @@ export function DealsScreen({
                           <Text
                             style={[styles.occasionCount, on && styles.occasionCountOn]}
                           >
-                            {count} séjours
+                            {count}{' '}
+                            {count > 1
+                              ? t('deals.occasionsDeals')
+                              : t('deals.occasionsDeal')}
                           </Text>
                         ) : occasionCountsPending ? (
                           <View
@@ -716,9 +726,11 @@ export function DealsScreen({
                   accessibilityState={{ expanded: filtersOpen }}
                 >
                   <View style={styles.filterToggleText}>
-                    <Text style={styles.filterToggleTitle}>Affiner</Text>
+                    <Text style={styles.filterToggleTitle}>
+                      {t('deals.refine')}
+                    </Text>
                     <Text style={styles.filterToggleHint} numberOfLines={1}>
-                      {filterSummary || 'Tous départs · 2 personnes'}
+                      {filterSummary || t('deals.filterSummaryDefaultMobile')}
                     </Text>
                   </View>
                   <Text
@@ -734,10 +746,12 @@ export function DealsScreen({
                 {filtersOpen ? (
                   <View style={styles.filterBody}>
                     <View style={styles.originRow}>
-                      <Text style={styles.label}>Départ</Text>
+                      <Text style={styles.label}>{t('deals.filterOrigin')}</Text>
                       {origin ? (
                         <Pressable onPress={() => setOriginPersist('')} hitSlop={8}>
-                          <Text style={styles.clearOrigin}>Effacer</Text>
+                          <Text style={styles.clearOrigin}>
+                            {t('deals.clearOrigin')}
+                          </Text>
                         </Pressable>
                       ) : null}
                     </View>
@@ -758,9 +772,11 @@ export function DealsScreen({
                         pressed && { opacity: 0.92 },
                       ]}
                       accessibilityRole="button"
-                      accessibilityLabel="Rechercher"
+                      accessibilityLabel={t('deals.filterSearch')}
                     >
-                      <Text style={styles.searchBtnText}>Rechercher</Text>
+                      <Text style={styles.searchBtnText}>
+                        {t('deals.filterSearch')}
+                      </Text>
                     </Pressable>
                   </View>
                 ) : null}
@@ -775,9 +791,9 @@ export function DealsScreen({
                   <View style={styles.sortRowCompact}>
                     {(
                       [
-                        ['recommended', 'Recommandé'],
-                        ['price_asc', 'Prix ↑'],
-                        ['price_desc', 'Prix ↓'],
+                        ['recommended', t('deals.sortRecommendedShort')],
+                        ['price_asc', t('deals.sortPriceAscShort')],
+                        ['price_desc', t('deals.sortPriceDescShort')],
                       ] as const
                     ).map(([id, label]) => (
                       <Pressable
@@ -808,7 +824,9 @@ export function DealsScreen({
               <View style={[styles.emptyCard, shadow.soft]}>
                 {error ? (
                   <>
-                    <Text style={styles.emptyTitle}>Oups</Text>
+                    <Text style={styles.emptyTitle}>
+                      {t('deals.errorTitle')}
+                    </Text>
                     <Text style={styles.emptyBody} numberOfLines={3}>
                       {error}
                     </Text>
@@ -816,16 +834,18 @@ export function DealsScreen({
                       onPress={() => void load({ force: true, limit: DEALS_PAGE })}
                       style={styles.retryBtn}
                     >
-                      <Text style={styles.retryText}>Réessayer</Text>
+                      <Text style={styles.retryText}>{t('deals.retry')}</Text>
                     </Pressable>
                   </>
                 ) : (
                   <>
-                    <Text style={styles.emptyTitle}>Pas encore de bon plan ici</Text>
+                    <Text style={styles.emptyTitle}>
+                      {t('deals.emptyTitle')}
+                    </Text>
                     <Text style={styles.emptyBody}>
                       {origin
-                        ? `Aucun séjour vol + hôtel pour ces filtres. Change d’aéroport, d’envie, ou lance une recherche.`
-                        : 'Aucun séjour pour l’instant. Choisis un départ dans Affiner, ou lance une recherche.'}
+                        ? t('deals.emptyBody', { origin })
+                        : t('deals.emptyBodyAll')}
                     </Text>
                     <Pressable
                       onPress={() =>
@@ -835,7 +855,9 @@ export function DealsScreen({
                       }
                       style={styles.retryBtn}
                     >
-                      <Text style={styles.retryText}>Lancer une recherche</Text>
+                      <Text style={styles.retryText}>
+                        {t('deals.openSearch')}
+                      </Text>
                     </Pressable>
                   </>
                 )}
@@ -862,13 +884,15 @@ export function DealsScreen({
                 <View style={styles.fillerHeader}>
                   <Text style={styles.fillerTitle}>
                     {originSoftFallback
-                      ? `Pas encore d’offre depuis ${originCityLabel || origin}`
-                      : 'Depuis d’autres aéroports'}
+                      ? t('deals.softFallback.title', {
+                          origin: originCityLabel || origin,
+                        })
+                      : t('deals.filler.otherOrigins')}
                   </Text>
                   <Text style={styles.fillerSub}>
                     {originSoftFallback
-                      ? 'Meilleurs séjours depuis d’autres aéroports — lance une recherche pour ton départ'
-                      : 'Autres départs pour compléter ta sélection'}
+                      ? t('deals.softFallback.body')
+                      : t('deals.filler.hint')}
                   </Text>
                   {originSoftFallback ? (
                     <Pressable
@@ -880,7 +904,9 @@ export function DealsScreen({
                       style={styles.retryBtn}
                     >
                       <Text style={styles.retryText}>
-                        Chercher depuis {originCityLabel || origin}
+                        {t('deals.softFallback.cta', {
+                          origin: originCityLabel || origin,
+                        })}
                       </Text>
                     </Pressable>
                   ) : null}

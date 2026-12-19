@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
+import { useI18n } from '../../contexts/I18nContext'
 import { DealsTab } from '../DealsTab'
 import { FwKicker } from '../ui/FwKicker'
 import { ParcoursCatalog } from './ParcoursCatalog'
@@ -16,6 +17,7 @@ function segmentFromPath(pathname: string): Segment {
  */
 export function ParcoursHub() {
   const { pathname } = useLocation()
+  const { t } = useI18n()
   const segment = segmentFromPath(pathname)
 
   return (
@@ -23,26 +25,30 @@ export function ParcoursHub() {
       <header className="mb-5 lg:mb-7 lg:flex lg:items-end lg:justify-between lg:gap-8">
         <div className="min-w-0">
           <div className="mb-1.5">
-            <FwKicker>Parcours</FwKicker>
+            <FwKicker>{t('parcours.kicker')}</FwKicker>
           </div>
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-ink tracking-tight">
-            Déjà pensé pour toi
+            {t('parcours.title')}
           </h2>
           <p className="app-subtitle mt-1.5 max-w-xl lg:max-w-2xl lg:text-[15px]">
-            Balades et idées de trip à explorer.
+            {t('parcours.subtitle')}
           </p>
         </div>
       </header>
 
       <div
         role="tablist"
-        aria-label="Pops ou séjours"
+        aria-label={t('parcours.segment.aria')}
         className="mb-5 lg:mb-7 flex w-full items-stretch gap-1 rounded-2xl border border-[#F0D8C8] bg-[#FFF3EC] p-1 lg:gap-8 lg:rounded-none lg:border-0 lg:border-b lg:border-[#F0D8C8]/70 lg:bg-transparent lg:p-0"
       >
         {(
           [
-            { id: 'pop' as const, label: 'Pops', to: '/pop' },
-            { id: 'sejours' as const, label: 'Séjours', to: '/sejours' },
+            { id: 'pop' as const, labelKey: 'parcours.segment.pops', to: '/pop' },
+            {
+              id: 'sejours' as const,
+              labelKey: 'parcours.segment.sejours',
+              to: '/sejours',
+            },
           ] as const
         ).map((s) => {
           const on = segment === s.id
@@ -61,7 +67,7 @@ export function ParcoursHub() {
                   : 'text-[#9A6B55] hover:text-ink lg:text-muted'
               }`}
             >
-              {s.label}
+              {t(s.labelKey)}
               {on ? (
                 <span className="absolute inset-x-0 -bottom-px hidden h-[2.5px] rounded-full bg-[#FF6B35] lg:block" />
               ) : null}

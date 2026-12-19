@@ -16,6 +16,7 @@ import {
   prefetchParcoursDetails,
   setParcoursCatalogMemory,
 } from '../../utils/parcoursCache'
+import { useI18n } from '../../contexts/I18nContext'
 import { CountryFlag } from '../CountryFlag'
 import { FwKicker } from '../ui/FwKicker'
 import { ItineraryCard } from './ItineraryCard'
@@ -60,6 +61,7 @@ function cityFromPopPath(pathname: string): string | null {
 }
 
 export function ParcoursCatalog({ active, embedded = false }: Props) {
+  const { t, language } = useI18n()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const urlCity = cityFromPopPath(pathname)
@@ -114,18 +116,20 @@ export function ParcoursCatalog({ active, embedded = false }: Props) {
     try {
       const api = getApiClient()
       const res = await api.listParcours({ limit: 80 })
-      if (!res.ok) throw new Error('Catalogue indisponible')
+      if (!res.ok) throw new Error(t('parcours.catalog.error'))
       const next = (res.itineraries || []) as unknown as Itinerary[]
       setItems(next)
       setParcoursCatalogMemory(next)
       prefetchParcoursDetails(next, { limit: 8 })
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Erreur')
+      setError(
+        e instanceof Error ? e.message : t('parcours.catalog.errorShort'),
+      )
       setItems((prev) => prev)
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     if (!active) return
@@ -192,12 +196,12 @@ export function ParcoursCatalog({ active, embedded = false }: Props) {
   }
 
   const rows = useMemo(() => {
-    const built = buildParcoursFeed(items, { citySlug: city })
+    const built = buildParcoursFeed(items, { citySlug: city, language })
     return WEB_SECTION_KEYS.map(({ match }) => built.find(match)).filter(
       (r): r is ParcoursFeedRow =>
         Boolean(r && 'items' in r && r.items.length > 0),
     )
-  }, [items, city])
+  }, [items, city, language])
 
   const openCard = (it: Itinerary) => {
     void getApiClient()
@@ -230,12 +234,12 @@ export function ParcoursCatalog({ active, embedded = false }: Props) {
     <div className="w-full">
       {!embedded ? (
         <div className="mb-5 sm:mb-6 lg:mb-8">
-          <FwKicker>Parcours</FwKicker>
+          <FwKicker>{t('parcours.kicker')}</FwKicker>
           <h2 className="mt-1.5 text-2xl sm:text-3xl lg:text-4xl font-extrabold text-ink tracking-tight">
-            Déjà pensé pour toi
+            {t('parcours.title')}
           </h2>
           <p className="app-subtitle mt-1 max-w-xl lg:max-w-2xl">
-            Balades et idées de trip à explorer.
+            {t('parcours.subtitle')}
           </p>
         </div>
       ) : null}
@@ -266,7 +270,7 @@ export function ParcoursCatalog({ active, embedded = false }: Props) {
             <div
               className="absolute left-0 z-20 mt-2 max-h-72 w-60 overflow-auto rounded-2xl border border-line bg-white p-2 shadow-lg"
               role="listbox"
-              aria-label="Ville"
+              aria-label={t('parcours.catalog.cityAria')}
             >
               {CITY_CHOICES.map((c) => (
                 <button
@@ -306,16 +310,20 @@ export function ParcoursCatalog({ active, embedded = false }: Props) {
       ) : null}
 
       {!loading && !error && items.length === 0 ? (
-        <EmptyCity cityLabel={cityLabel} />
+        <EmptyCity cityLabel={cityLabel} t={t} />
       ) : null}
 
       {!loading && items.length > 0 && rows.length === 0 ? (
-        <EmptyCity cityLabel={cityLabel} nearby={nearbyCities(items, city)} />
+        <EmptyCity
+          cityLabel={cityLabel}
+          nearby={nearbyCities(items, city)}
+          t={t}
+        />
       ) : null}
 
       {!loading &&
         rows.map((row) => (
-          <FeedRow key={row.id} row={row} onOpen={openCard} />
+          <FeedRow key={row.id} row={row} onOpen={openCard} t={t} />
         ))}
     </div>
   )
@@ -324,9 +332,11 @@ export function ParcoursCatalog({ active, embedded = false }: Props) {
 function FeedRow({
   row,
   onOpen,
+  t,
 }: {
   row: ParcoursFeedRow
   onOpen: (it: Itinerary) => void
+  t: (key: string, params?: Record<string, string | number>) => string
 }) {
   const [expanded, setExpanded] = useState(false)
   if (!('items' in row)) return null
@@ -352,7 +362,7 @@ function FeedRow({
             <ItineraryCard
               itinerary={it}
               variant="portrait"
-              badge={cardBadge(it)}
+              badge={cardBadge(it, t)}
               onOpen={() => onOpen(it)}
               className="lg:hover:scale-[1.015] lg:transition-transform"
             />
@@ -360,13 +370,25 @@ function FeedRow({
         ))}
       </div>
       {hiddenCount > 0 ? (
-        <VoirPlus count={hiddenCount} onClick={() => setExpanded(true)} />
+        <VoirPlus
+          count={hiddenCount}
+          onClick={() => setExpanded(true)}
+          t={t}
+        />
       ) : null}
     </section>
   )
 }
 
-function VoirPlus({ count, onClick }: { count: number; onClick: () => void }) {
+function VoirPlus({
+  count,
+  onClick,
+  t,
+}: {
+  count: number
+  onClick: () => void
+  t: (key: string, params?: Record<string, string | number>) => string
+}) {
   return (
     <div className="mt-4 flex justify-center lg:mt-5">
       <button
@@ -374,14 +396,17 @@ function VoirPlus({ count, onClick }: { count: number; onClick: () => void }) {
         onClick={onClick}
         className="rounded-full border border-line bg-white px-4 py-2 text-sm font-bold text-ink shadow-sm hover:border-[color:var(--fw-accent)]/40"
       >
-        Voir plus ({count})
+        {t('parcours.catalog.seeMore', { count })}
       </button>
     </div>
   )
 }
 
-function cardBadge(it: Itinerary): string | null {
-  if (isFeaturedToday(it)) return 'Nouveau'
+function cardBadge(
+  it: Itinerary,
+  t: (key: string) => string,
+): string | null {
+  if (isFeaturedToday(it)) return t('deals.newBadge')
   return null
 }
 
@@ -401,18 +426,20 @@ function nearbyCities(items: Itinerary[], city: string): string[] {
 function EmptyCity({
   cityLabel,
   nearby,
+  t,
 }: {
   cityLabel: string
   nearby?: string[]
+  t: (key: string, params?: Record<string, string | number>) => string
 }) {
   return (
     <div className="mb-8 rounded-2xl border border-line bg-white px-4 py-5 lg:px-6 lg:py-6">
       <p className="text-sm lg:text-base font-semibold text-ink">
-        Pas encore de parcours à {cityLabel}
+        {t('parcours.catalog.emptyCity', { city: cityLabel })}
       </p>
       {nearby && nearby.length ? (
         <p className="mt-1 text-sm text-muted">
-          À côté : {nearby.join(', ')}
+          {t('parcours.catalog.nearby', { list: nearby.join(', ') })}
         </p>
       ) : null}
     </div>

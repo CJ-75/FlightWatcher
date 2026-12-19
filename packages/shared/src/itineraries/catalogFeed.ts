@@ -1,9 +1,9 @@
+import { translate, type Language } from '../i18n/translations'
 import type { Itinerary, ItineraryOccasion } from './types'
 import {
-  ITINERARY_EXPLORER_LABELS,
   ITINERARY_EXPLORER_TAGS,
-  ITINERARY_OCCASION_LABELS,
   ITINERARY_OCCASIONS,
+  itineraryExplorerLabel,
   type ItineraryExplorerTag,
 } from './labels'
 
@@ -85,45 +85,55 @@ export function isFeaturedToday(it: Itinerary, today = todayIso()): boolean {
   return it.featured_from <= today && today <= it.featured_to
 }
 
-const WEEKDAY_FR = [
-  'dimanche',
-  'lundi',
-  'mardi',
-  'mercredi',
-  'jeudi',
-  'vendredi',
-  'samedi',
-] as const
-
 /** « Pour le férié de mercredi » when featured window is dated. */
 export function featuredRowTitle(
   items: Itinerary[],
   today = todayIso(),
+  language: Language = 'fr',
 ): string {
-  if (!items.length) return 'À la une'
+  if (!items.length) return translate(language, 'parcours.feed.featured')
   const first = items[0]
   const occasions = first.occasions || []
   if (occasions.includes('ferie')) {
     // Prefer featured_to (jour du férié) so the window can open earlier.
-    const dayName = weekdayFrFromIso(
+    const dayName = weekdayFromIso(
       first.featured_to || first.featured_from || today,
+      language,
     )
-    return dayName ? `Pour le férié de ${dayName}` : 'Pour le férié'
+    return dayName
+      ? translate(language, 'parcours.feed.ferieDay', { day: dayName })
+      : translate(language, 'parcours.feed.ferie')
   }
-  if (first.duration_kind === 'weekend') return 'Ce week-end'
-  return 'À la une'
+  if (first.duration_kind === 'weekend') {
+    return translate(language, 'parcours.feed.thisWeekend')
+  }
+  return translate(language, 'parcours.feed.featured')
 }
 
-export function weekdayFrFromIso(iso: string | null | undefined): string | null {
+export function weekdayFromIso(
+  iso: string | null | undefined,
+  language: Language = 'fr',
+): string | null {
   if (!iso) return null
   const d = new Date(`${String(iso).slice(0, 10)}T12:00:00`)
   if (Number.isNaN(d.getTime())) return null
-  return WEEKDAY_FR[d.getDay()] || null
+  try {
+    return new Intl.DateTimeFormat(language === 'fr' ? 'fr-FR' : 'en-US', {
+      weekday: 'long',
+    }).format(d)
+  } catch {
+    return null
+  }
 }
 
-/** « Mercredi 11 novembre » for a dated (featured) parcours. */
-export function itineraryDatedLabelFr(
+/** @deprecated use weekdayFromIso */
+export const weekdayFrFromIso = (iso: string | null | undefined) =>
+  weekdayFromIso(iso, 'fr')
+
+/** Dated featured label — localized. */
+export function itineraryDatedLabel(
   it: Pick<Itinerary, 'featured_from' | 'featured_to' | 'occasions'>,
+  language: Language = 'fr',
 ): string | null {
   const occasions = it.occasions || []
   const iso = occasions.includes('ferie')
@@ -132,36 +142,32 @@ export function itineraryDatedLabelFr(
   if (!iso) return null
   const d = new Date(`${String(iso).slice(0, 10)}T12:00:00`)
   if (Number.isNaN(d.getTime())) return null
-  const weekday = WEEKDAY_FR[d.getDay()]
-  const day = d.getDate()
-  const months = [
-    'janvier',
-    'février',
-    'mars',
-    'avril',
-    'mai',
-    'juin',
-    'juillet',
-    'août',
-    'septembre',
-    'octobre',
-    'novembre',
-    'décembre',
-  ]
-  const month = months[d.getMonth()]
-  const wd = weekday ? weekday.charAt(0).toUpperCase() + weekday.slice(1) : ''
-  return `${wd} ${day} ${month}`.trim()
+  try {
+    const raw = new Intl.DateTimeFormat(language === 'fr' ? 'fr-FR' : 'en-US', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    }).format(d)
+    // Match legacy FR title case: « Mercredi 11 novembre »
+    return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : null
+  } catch {
+    return null
+  }
 }
+
+/** @deprecated use itineraryDatedLabel */
+export const itineraryDatedLabelFr = (
+  it: Pick<Itinerary, 'featured_from' | 'featured_to' | 'occasions'>,
+) => itineraryDatedLabel(it, 'fr')
 
 /** Primary occasion badge for detail hero (e.g. FÉRIÉ). */
 export function itineraryOccasionPhaseLabel(
   it: Pick<Itinerary, 'occasions'>,
+  language: Language = 'fr',
 ): string {
   const first = (it.occasions || [])[0]
-  if (!first) return 'Parcours'
-  return (
-    ITINERARY_OCCASION_LABELS[first as ItineraryOccasion] || String(first)
-  )
+  if (!first) return translate(language, 'parcours.phase.default')
+  return itineraryExplorerLabel(String(first), language)
 }
 
 /** Compose catalogue rows §6.2 — empty rows omitted; featured excluded from later rows. */
@@ -171,8 +177,10 @@ export function buildParcoursFeed(
     citySlug: string
     occasionFilter?: ItineraryExplorerTag | null
     today?: string
+    language?: Language
   },
 ): ParcoursFeedRow[] {
+  const language = opts.language || 'fr'
   const city = (opts.citySlug || 'paris').trim().toLowerCase()
   const filter = opts.occasionFilter || null
   const today = opts.today || todayIso()
@@ -187,7 +195,7 @@ export function buildParcoursFeed(
         id: `occasion_${filter}`,
         kind: 'occasion',
         occasion: filter,
-        title: ITINERARY_EXPLORER_LABELS[filter] || filter,
+        title: itineraryExplorerLabel(filter, language),
         items: sortNearFirst(pool, city),
       },
     ]
@@ -202,7 +210,7 @@ export function buildParcoursFeed(
     rows.push({
       id: 'featured',
       kind: 'featured',
-      title: featuredRowTitle(featured, today),
+      title: featuredRowTitle(featured, today, language),
       items: featured,
     })
   }
@@ -212,7 +220,7 @@ export function buildParcoursFeed(
     rows.push({
       id: 'near',
       kind: 'near',
-      title: 'Près de toi',
+      title: translate(language, 'parcours.feed.near'),
       items: near,
     })
   }
@@ -223,7 +231,7 @@ export function buildParcoursFeed(
     ).length
     return {
       occasion,
-      label: ITINERARY_EXPLORER_LABELS[occasion],
+      label: itineraryExplorerLabel(occasion, language),
       count,
     }
   }).filter((c) => c.count > 0)
@@ -232,7 +240,7 @@ export function buildParcoursFeed(
     rows.push({
       id: 'envies',
       kind: 'envies',
-      title: 'Envies',
+      title: translate(language, 'parcours.feed.envies'),
       chips,
     })
   }
@@ -244,7 +252,7 @@ export function buildParcoursFeed(
     rows.push({
       id: 'weekend',
       kind: 'weekend',
-      title: 'Partir ce week-end',
+      title: translate(language, 'parcours.feed.weekend'),
       items: elsewhere,
     })
   }
@@ -259,7 +267,7 @@ export function buildParcoursFeed(
       id: `occasion_${occasion}`,
       kind: 'occasion',
       occasion,
-      title: ITINERARY_EXPLORER_LABELS[occasion],
+      title: itineraryExplorerLabel(occasion, language),
       items,
     })
   }

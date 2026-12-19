@@ -29,6 +29,7 @@ import {
   subscribeParcoursCreateSession,
 } from '../lib/parcoursCreateSession'
 import type { RootStackParamList } from '../navigation/types'
+import { t } from '../lib/i18n'
 import { colors, fonts, spacing } from '../theme'
 
 const FAB_SIZE = 44
@@ -109,20 +110,20 @@ export function ParcoursHubScreen() {
 
   const tabs = (
     [
-      { id: 'parcours' as const, label: 'Pops' },
+      { id: 'parcours' as const, labelKey: 'parcours.segment.pops' },
       ...(canCreate
-        ? [{ id: 'mes' as const, label: 'Mes pops' }]
+        ? [{ id: 'mes' as const, labelKey: 'parcours.segment.mine' }]
         : []),
-      { id: 'sejours' as const, label: 'Séjours' },
+      { id: 'sejours' as const, labelKey: 'parcours.segment.sejours' },
     ] as const
   )
 
   const header = (
     <View style={{ paddingTop: insets.top + 12 }}>
       <TabScreenHeader
-        kicker="PARCOURS"
-        title="Déjà pensé pour toi"
-        subtitle="Balades et idées de trip à explorer."
+        kicker={t('parcours.kicker').toUpperCase()}
+        title={t('parcours.title')}
+        subtitle={t('parcours.subtitle')}
       >
         <View style={styles.segmentTrack} accessibilityRole="tablist">
           {tabs.map((s) => {
@@ -149,7 +150,7 @@ export function ParcoursHubScreen() {
                   style={[styles.segmentTabText, on && styles.segmentTabTextOn]}
                   numberOfLines={1}
                 >
-                  {s.label}
+                  {t(s.labelKey)}
                 </Text>
               </Pressable>
             )
@@ -208,7 +209,7 @@ export function ParcoursHubScreen() {
           onPress={openCreateOrResume}
           accessibilityRole="button"
           accessibilityLabel={
-            hasDraft ? 'Reprendre le brouillon' : 'Créer un parcours'
+            hasDraft ? t('parcours.fab.resumeDraft') : t('parcours.fab.create')
           }
           style={({ pressed }) => [
             styles.fab,

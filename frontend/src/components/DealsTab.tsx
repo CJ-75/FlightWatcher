@@ -499,7 +499,7 @@ export function DealsTab({ embedded = false }: { embedded?: boolean }) {
       {!embedded ? (
         <div className="mb-5 sm:mb-6 lg:mb-8">
           <div className="mb-1.5">
-            <FwKicker>Séjours</FwKicker>
+            <FwKicker>{t('deals.kicker')}</FwKicker>
           </div>
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-ink tracking-tight">
             {t('deals.titleSell')}
@@ -549,7 +549,7 @@ export function DealsTab({ embedded = false }: { embedded?: boolean }) {
           <ActivitySurfaceBanner
             surface="occasions"
             title={ACTIVITY_OCCASIONS_CTA_FR}
-            subtitle="Explore les activités liées à ta sélection."
+            subtitle={t('deals.promo.activitiesSubtitle')}
           />
         </div>
       ) : null}
@@ -566,9 +566,9 @@ export function DealsTab({ embedded = false }: { embedded?: boolean }) {
           className="w-full flex items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-3.5 text-left hover:bg-canvas/60 transition-colors"
         >
           <div className="min-w-0">
-            <p className="text-sm font-bold text-ink">Affiner</p>
+            <p className="text-sm font-bold text-ink">{t('deals.refine')}</p>
             <p className="text-xs text-muted truncate mt-0.5">
-              {filterLabel || 'Tous trajets · 2 personnes'}
+              {filterLabel || t('deals.filterSummaryDefault')}
             </p>
           </div>
           <span
@@ -666,9 +666,9 @@ export function DealsTab({ embedded = false }: { embedded?: boolean }) {
           <div className="flex flex-wrap gap-1.5">
             {(
               [
-                ['recommended', t('deals.sortRecommended')],
-                ['price_asc', 'Prix ↑'],
-                ['price_desc', 'Prix ↓'],
+                ['recommended', t('deals.sortRecommendedShort')],
+                ['price_asc', t('deals.sortPriceAscShort')],
+                ['price_desc', t('deals.sortPriceDescShort')],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -723,7 +723,7 @@ export function DealsTab({ embedded = false }: { embedded?: boolean }) {
           <p className="font-bold text-ink mb-2">{t('deals.emptyTitle')}</p>
           <p className="text-sm text-muted mb-4">
             {deals.length > 0
-              ? 'Aucun séjour pour cette durée. Essaie un autre onglet.'
+              ? t('deals.emptyDuration')
               : destination || origin
                 ? t('deals.emptyBody', {
                     origin: filterLabel || origin || destination,
@@ -743,18 +743,21 @@ export function DealsTab({ embedded = false }: { embedded?: boolean }) {
           {originSoftFallback ? (
             <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
               <p className="text-sm font-bold text-amber-950">
-                Pas encore d’offre depuis {originCityLabel || origin}
+                {t('deals.softFallback.title', {
+                  origin: originCityLabel || origin,
+                })}
               </p>
               <p className="text-xs text-amber-900/80 mt-1">
-                Voici les meilleurs séjours depuis d’autres aéroports. Tu peux aussi
-                lancer une recherche live depuis ton départ.
+                {t('deals.softFallback.body')}
               </p>
               <button
                 type="button"
                 onClick={() => goSearch()}
                 className="mt-2 text-xs font-bold text-[#FF385C] underline-offset-2 hover:underline"
               >
-                Chercher des vols depuis {originCityLabel || origin}
+                {t('deals.softFallback.cta', {
+                  origin: originCityLabel || origin,
+                })}
               </button>
             </div>
           ) : null}
@@ -789,13 +792,13 @@ export function DealsTab({ embedded = false }: { embedded?: boolean }) {
             <div>
               <p className="text-sm font-bold text-ink mb-1">
                 {queryDestination && !queryOrigin
-                  ? 'Autres villes d’arrivée'
+                  ? t('deals.filler.otherDestinations')
                   : queryOrigin && !queryDestination
-                    ? 'Depuis d’autres aéroports'
-                    : 'Autres correspondances'}
+                    ? t('deals.filler.otherOrigins')
+                    : t('deals.filler.otherRoutes')}
               </p>
               <p className="text-xs text-muted mb-4">
-                Hors de ton filtre, triés à part
+                {t('deals.filler.hint')}
               </p>
               <motion.div
                 layout
@@ -820,7 +823,9 @@ export function DealsTab({ embedded = false }: { embedded?: boolean }) {
               aria-hidden
             >
               {loadingMore ? (
-                <span className="text-sm font-semibold text-muted">Chargement…</span>
+                <span className="text-sm font-semibold text-muted">
+                  {t('app.loading')}
+                </span>
               ) : null}
             </div>
           ) : null}
