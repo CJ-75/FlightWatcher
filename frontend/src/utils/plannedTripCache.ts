@@ -78,20 +78,21 @@ export function getPlannedTripCached(
   if (!force) {
     const mem = memory.get(key) || hydratePlannedTrip(key)
     if (mem?.id && mem.invite_token) return Promise.resolve(mem)
+    const pending = inflight.get(key)
+    if (pending) return pending
   }
-
-  const pending = inflight.get(key)
-  if (pending) return pending
 
   const req = getApiClient()
     .getPlannedTrip(key)
     .then((detail) => {
       if (!detail?.id) throw new Error('Voyage introuvable')
+      // Ignore stale responses superseded by a newer force refresh.
+      if (inflight.get(key) !== req) return detail
       setPlannedTripMemory(detail)
       return detail
     })
     .finally(() => {
-      inflight.delete(key)
+      if (inflight.get(key) === req) inflight.delete(key)
     })
 
   inflight.set(key, req)

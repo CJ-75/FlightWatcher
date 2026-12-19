@@ -1019,6 +1019,7 @@ export function TripDetailScreen() {
       } else {
         await getApi().acceptProposal(id)
         // Show boarding pass immediately — chosen flight is locked in DB.
+        // Seed cache so a silent reload cannot paint pre-accept proposals.
         setTrip((prev) => {
           if (!prev) return prev
           const proposals = (prev.proposals || []).map((p) =>
@@ -1030,12 +1031,14 @@ export function TripDetailScreen() {
           )
           const chosen =
             proposals.find((p) => p.id === id) || prev.accepted_proposal || null
-          return {
+          const next = {
             ...prev,
-            status: 'locked',
+            status: 'locked' as const,
             accepted_proposal: chosen,
             proposals,
           }
+          setPlannedTripMemory(next)
+          return next
         })
         setShowModalities(false)
         // Persist séjour draft + turn Vol green in parcours immediately.

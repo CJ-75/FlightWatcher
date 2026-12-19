@@ -3115,6 +3115,7 @@ function TripDetailView({
     try {
       await getApiClient().acceptProposal(id)
       // Show boarding pass immediately — chosen flight is locked in DB.
+      // Seed cache so a silent reload cannot paint pre-accept proposals.
       setTrip((prev) => {
         if (!prev) return prev
         const proposals = (prev.proposals || []).map((p) =>
@@ -3126,12 +3127,14 @@ function TripDetailView({
         )
         const chosen =
           proposals.find((p) => p.id === id) || prev.accepted_proposal || null
-        return {
+        const next = {
           ...prev,
-          status: 'locked',
+          status: 'locked' as const,
           accepted_proposal: chosen,
           proposals,
         }
+        setPlannedTripMemory(next)
+        return next
       })
       setShowModalities(false)
       // Persist séjour draft + turn Vol green in parcours immediately.
@@ -3178,10 +3181,10 @@ function TripDetailView({
       } catch (draftErr) {
         console.warn('[planner] execution draft after accept', draftErr)
       }
-      await load({ silent: true })
+      await load({ silent: true, force: true })
     } catch (e) {
       setError(e instanceof Error ? e.message : t('app.error'))
-      void load({ silent: true })
+      void load({ silent: true, force: true })
     } finally {
       setActing(null)
     }

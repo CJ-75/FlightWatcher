@@ -125,10 +125,9 @@ export function getPlannedTripCached(
     const mem = memory.get(key)
     // Prefer real fetches (invite_token) over hub stubs.
     if (mem?.id && mem.invite_token) return Promise.resolve(mem)
+    const pending = inflight.get(key)
+    if (pending) return pending
   }
-
-  const pending = inflight.get(key)
-  if (pending) return pending
 
   const run =
     fetchFn ||
@@ -137,11 +136,13 @@ export function getPlannedTripCached(
   const req = run()
     .then((detail) => {
       if (!detail?.id) throw new Error('Voyage introuvable')
+      // Ignore stale responses superseded by a newer force refresh.
+      if (inflight.get(key) !== req) return detail
       setPlannedTripMemory(detail)
       return detail
     })
     .finally(() => {
-      inflight.delete(key)
+      if (inflight.get(key) === req) inflight.delete(key)
     })
 
   inflight.set(key, req)
