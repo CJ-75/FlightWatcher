@@ -1291,14 +1291,14 @@ export function PlannerTab() {
 
   useEffect(() => {
     if (!shellReady) return
-    void load()
+    void load({ force: true })
   }, [shellReady, load])
 
-  // Soft refresh when tab becomes visible again (respects 60s cache).
+  // Soft refresh when tab becomes visible again — pick up choices from the app.
   useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return
-      void load({ silent: true })
+      void load({ silent: true, force: true })
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => {
@@ -1775,7 +1775,8 @@ function TripDetailView({
       }
 
       // First paint: trip only — don't wait for workspaces / draft.
-      const detail = await getPlannedTripCached(tripId, { force })
+      // Force by default so a flight chosen on the other client shows up.
+      const detail = await getPlannedTripCached(tripId, { force: true })
       setTrip(detail)
       syncEditFromTrip(detail)
       if (!silent) setLoading(false)
@@ -1790,7 +1791,7 @@ function TripDetailView({
       // flight_external also yield booked and would look « réservé »).
       void (async () => {
         try {
-          const workspaces = await listTravelWorkspacesCached({ force: false })
+          const workspaces = await listTravelWorkspacesCached({ force: true })
           const matched =
             workspaces.find((item) => item.planned_trip_id === tripId) || null
           setWorkspace(matched)
@@ -1831,7 +1832,7 @@ function TripDetailView({
   useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return
-      void load({ silent: true })
+      void load({ silent: true, force: true })
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => {

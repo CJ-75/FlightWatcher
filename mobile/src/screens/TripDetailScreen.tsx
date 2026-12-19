@@ -564,12 +564,11 @@ export function TripDetailScreen() {
         setLoading(false)
       }
 
-      // Heavy trip (all proposals+members) off the hero critical path.
-      const cachedReal = Boolean(peekPlannedTrip(tripId)?.invite_token)
+      // Always refetch — web/app must see the same accepted flight from DB.
       void getPlannedTripCached(
         tripId,
         () => getApi().getPlannedTrip(tripId),
-        { force: silent || !cachedReal },
+        { force: true },
       )
         .then((detail) => {
           setTrip(detail)
@@ -593,7 +592,7 @@ export function TripDetailScreen() {
           void (async () => {
             try {
               const workspaces = await listTravelWorkspacesCached({
-                force: false,
+                force: true,
               })
               const matched =
                 workspaces.find((item) => item.planned_trip_id === tripId) ||

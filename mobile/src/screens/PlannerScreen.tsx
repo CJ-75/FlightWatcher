@@ -278,13 +278,9 @@ export function PlannerScreen() {
         })
         return
       }
-      const fresh =
-        lastFetchAtRef.current > 0 &&
-        Date.now() - lastFetchAtRef.current < TRIPS_STALE_MS
-      if (fresh && workspacesLenRef.current > 0) return
       void load({
         silent: workspacesLenRef.current > 0 || Boolean(cached),
-        force: false,
+        force: true,
       })
     }, [load, applyWorkspaceList]),
   )
