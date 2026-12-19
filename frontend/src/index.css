@@ -473,6 +473,18 @@
     transform: scale(0.95);
   }
 
+  .app-icon-btn.lang-switch-btn,
+  .app-icon-btn.lang-switch-btn:hover,
+  .app-icon-btn.lang-switch-btn:focus,
+  .app-icon-btn.lang-switch-btn:focus-visible,
+  .app-icon-btn.lang-switch-btn:active {
+    outline: none;
+    border-color: transparent;
+    background-color: #fff;
+    box-shadow: 0 6px 18px rgba(92, 46, 24, 0.07);
+    transform: none;
+  }
+
   .lang-switch-label {
     display: inline-block;
     animation: lang-switch-pop 180ms ease;
