@@ -124,16 +124,14 @@ export function ParcoursHubScreen() {
         title="Déjà pensé pour toi"
         subtitle="Balades et idées de trip à explorer."
       >
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.tabs}
-        >
+        <View style={styles.segmentTrack} accessibilityRole="tablist">
           {tabs.map((s) => {
             const on = segment === s.id
             return (
               <Pressable
                 key={s.id}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
                 onPress={() => {
                   if (segment === s.id) {
                     scrollActiveToTop()
@@ -141,16 +139,22 @@ export function ParcoursHubScreen() {
                   }
                   setSegment(s.id)
                 }}
-                style={styles.tab}
+                style={({ pressed }) => [
+                  styles.segmentTab,
+                  on && styles.segmentTabOn,
+                  pressed && !on && { opacity: 0.85 },
+                ]}
               >
-                <Text style={[styles.tabText, on && styles.tabTextOn]}>
+                <Text
+                  style={[styles.segmentTabText, on && styles.segmentTabTextOn]}
+                  numberOfLines={1}
+                >
                   {s.label}
                 </Text>
-                {on ? <View style={styles.tabUnderline} /> : null}
               </Pressable>
             )
           })}
-        </ScrollView>
+        </View>
       </TabScreenHeader>
     </View>
   )
@@ -249,26 +253,47 @@ const styles = StyleSheet.create({
     opacity: 0.88,
     transform: [{ scale: 0.96 }],
   },
-  tabs: {
+  segmentTrack: {
     flexDirection: 'row',
-    gap: 20,
-    marginTop: 10,
-    paddingRight: 8,
+    alignItems: 'stretch',
+    gap: 4,
+    marginTop: 12,
+    padding: 4,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#F0D8C8',
+    backgroundColor: '#FFF3EC',
   },
-  tab: { paddingBottom: 8 },
-  tabText: {
-    fontFamily: fonts.semibold,
-    fontSize: 14,
-    color: colors.muted,
+  segmentTab: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderRadius: 12,
   },
-  tabTextOn: { color: colors.ink },
-  tabUnderline: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: 2,
-    borderRadius: 1,
-    backgroundColor: colors.primary,
+  segmentTabOn: {
+    backgroundColor: colors.white,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 216, 196, 0.9)',
+    ...Platform.select({
+      ios: {
+        shadowColor: 'rgba(90,40,10,0.18)',
+        shadowOpacity: 1,
+        shadowRadius: 8,
+        shadowOffset: { width: 0, height: 2 },
+      },
+      android: { elevation: 2 },
+      default: {},
+    }),
+  },
+  segmentTabText: {
+    fontFamily: fonts.bold,
+    fontSize: 13,
+    color: '#9A6B55',
+    letterSpacing: -0.2,
+  },
+  segmentTabTextOn: {
+    color: colors.ink,
   },
 })
