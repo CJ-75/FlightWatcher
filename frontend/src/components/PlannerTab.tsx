@@ -667,7 +667,7 @@ function TripsGallery({
       ) : density === 'duo' ? (
         <motion.div
           layout
-          className="grid min-h-[min(70vh,640px)] grid-cols-1 gap-5 sm:gap-6 md:grid-cols-2 md:items-stretch"
+          className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 md:items-start"
         >
           {cards.map((workspace, index) => (
             <TripListCard
@@ -788,18 +788,18 @@ function TripListCard({
   const travelersBlock =
     shownMembers.length > 0 ? (
       <div
-        className={`flex items-center gap-2.5 min-w-0 ${
-          density === 'solo' ? 'mt-5' : 'mt-3'
+        className={`flex items-center gap-2 min-w-0 ${
+          density === 'solo' ? 'mt-2.5' : 'mt-2'
         }`}
       >
-        <div className="flex -space-x-2 shrink-0">
+        <div className="flex -space-x-1.5 shrink-0">
           {shownMembers.map((name, i) => {
             const isOrganizerChip =
               i === 0 && !!organizerAvatar && !orgAvatarBroken
             return (
               <span
                 key={`${name}-${i}`}
-                className={`relative w-7 h-7 rounded-full border-2 border-white text-white text-[10px] font-black flex items-center justify-center shadow-sm overflow-hidden ${
+                className={`relative w-6 h-6 rounded-full border-2 border-white text-white text-[9px] font-black flex items-center justify-center shadow-sm overflow-hidden ${
                   isOrganizerChip
                     ? 'bg-slate-100'
                     : MEMBER_CHIP_COLORS[i % MEMBER_CHIP_COLORS.length]
@@ -821,16 +821,12 @@ function TripListCard({
             )
           })}
           {extraMembers > 0 ? (
-            <span className="w-7 h-7 rounded-full border-2 border-white bg-slate-200 text-slate-600 text-[10px] font-black flex items-center justify-center">
+            <span className="w-6 h-6 rounded-full border-2 border-white bg-slate-200 text-slate-600 text-[9px] font-black flex items-center justify-center">
               +{extraMembers}
             </span>
           ) : null}
         </div>
-        <p
-          className={`min-w-0 truncate font-semibold text-slate-600 ${
-            density === 'solo' ? 'text-[15px]' : 'text-sm'
-          }`}
-        >
+        <p className="min-w-0 truncate font-semibold text-slate-600 text-xs sm:text-[13px]">
           {t('planner.card.with', {
             names: withLabel + (extraMembers > 0 ? ` +${extraMembers}` : ''),
           })}
@@ -840,24 +836,24 @@ function TripListCard({
 
   const meta = (
     <>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-1.5">
         {trip?.passengers ? (
-          <span className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#FFF3EC] text-[#8B2E0E]">
+          <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#FFF3EC] text-[#8B2E0E]">
             {trip.passengers} voy.
           </span>
         ) : null}
         {trip?.route_ok === false ? (
-          <span className="text-xs font-semibold px-3 py-1.5 rounded-full bg-amber-50 text-amber-800">
+          <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800">
             Route à mettre à jour
           </span>
         ) : null}
         {(trip?.proposals_count ?? 0) > 0 ? (
-          <span className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#FFE8DC] text-[#E85A28]">
+          <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#FFE8DC] text-[#E85A28]">
             {trip?.proposals_count} prop.
           </span>
         ) : null}
         <span
-          className={`text-xs font-semibold px-3 py-1.5 rounded-full ${
+          className={`text-[11px] font-semibold px-2.5 py-1 rounded-full ${
             workspace.capabilities?.can_relaunch
               ? 'bg-[#FF6B35] text-white'
               : PHASE_CHIP_CLASS[workspace.phase]
@@ -868,22 +864,22 @@ function TripListCard({
             : PHASE_LABEL[workspace.phase]}
         </span>
         {fromPop ? (
-          <span className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#FFF3EC] text-[#E85A28] ring-1 ring-[#FFD8C4]">
+          <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#FFF3EC] text-[#E85A28] ring-1 ring-[#FFD8C4]">
             Pop
           </span>
         ) : null}
         {workspace.is_invitee ? (
-          <span className="text-xs font-semibold px-3 py-1.5 rounded-full bg-violet-50 text-violet-800 ring-1 ring-violet-200">
+          <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-violet-50 text-violet-800 ring-1 ring-violet-200">
             {t('planner.tag.invitee')}
           </span>
         ) : null}
       </div>
       {outDate && retDate ? (
-        <p className="text-sm font-semibold text-slate-600 mt-3">
+        <p className="text-xs font-semibold text-slate-600 mt-1.5">
           {formatTripDateRangeFr(outDate, retDate)}
         </p>
       ) : null}
-      <div className="mt-2 flex items-center gap-2 text-[11px] font-semibold text-slate-500">
+      <div className="mt-1 flex items-center gap-2 text-[11px] font-semibold text-slate-500">
         <span
           className={`inline-block w-2 h-2 rounded-full ${
             workspace.pipeline.flight === 'booked'
@@ -923,10 +919,10 @@ function TripListCard({
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         onClick={() => onOpen(workspace)}
-        className="group w-full text-left bg-white rounded-[32px] border border-orange-100/70 shadow-lg hover:shadow-2xl transition-all overflow-hidden"
+        className="group w-full text-left bg-white rounded-[28px] border border-orange-100/70 shadow-lg hover:shadow-2xl transition-all overflow-hidden"
       >
-        <div className="grid lg:grid-cols-5 min-h-[min(72vh,560px)]">
-          <div className="relative lg:col-span-3 h-64 sm:h-80 lg:h-auto min-h-[280px] overflow-hidden">
+        <div className="grid lg:grid-cols-5">
+          <div className="relative lg:col-span-3 h-44 sm:h-52 lg:h-[220px] overflow-hidden">
             {photo ? (
               <img
                 src={photo}
@@ -937,10 +933,10 @@ function TripListCard({
               <div className="absolute inset-0 bg-gradient-to-br from-primary-100 to-slate-200" />
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-black/10 lg:to-black/40" />
-            <div className="absolute top-5 right-5 flex flex-col items-end gap-1.5">
-              <div className="flex flex-wrap items-center justify-end gap-1.5">
+            <div className="absolute top-3 right-3 flex flex-col items-end gap-1">
+              <div className="flex flex-wrap items-center justify-end gap-1">
                 <span
-                  className={`text-[11px] font-bold px-3 py-1.5 rounded-full backdrop-blur-sm ${
+                  className={`text-[10px] font-bold px-2.5 py-1 rounded-full backdrop-blur-sm ${
                     workspace.capabilities?.can_relaunch
                       ? 'bg-[#FF6B35] text-white'
                       : PHASE_CHIP_CLASS[workspace.phase]
@@ -951,63 +947,63 @@ function TripListCard({
                     : PHASE_LABEL[workspace.phase]}
                 </span>
                 {fromPop ? (
-                  <span className="text-[11px] font-bold px-3 py-1.5 rounded-full backdrop-blur-sm bg-[#FF6B35]/95 text-white">
+                  <span className="text-[10px] font-bold px-2.5 py-1 rounded-full backdrop-blur-sm bg-[#FF6B35]/95 text-white">
                     Pop
                   </span>
                 ) : null}
               </div>
               {workspace.is_invitee ? (
-                <span className="text-[11px] font-bold px-3 py-1.5 rounded-full backdrop-blur-sm bg-violet-500/90 text-white">
+                <span className="text-[10px] font-bold px-2.5 py-1 rounded-full backdrop-blur-sm bg-violet-500/90 text-white">
                   {t('planner.tag.invitee')}
                 </span>
               ) : null}
             </div>
-            <div className="absolute bottom-6 left-6 right-6 lg:hidden">
-              <p className="text-white text-4xl font-black tracking-tight">
+            <div className="absolute bottom-4 left-4 right-4 lg:hidden">
+              <p className="text-white text-2xl font-black tracking-tight leading-none">
                 {cityLabel}
               </p>
-              <div className="flex items-center gap-2 mt-2 text-white font-bold text-sm tracking-wide">
+              <div className="flex items-center gap-2 mt-1 text-white font-bold text-xs tracking-wide">
                 <span>{departureRouteLabel(originIata)}</span>
-                <span className="w-8 h-0.5 rounded bg-white/55" />
+                <span className="w-6 h-0.5 rounded bg-white/55" />
                 <span>{arrival.isAny ? 'ANY' : codes[0]}</span>
               </div>
             </div>
           </div>
-          <div className="lg:col-span-2 flex flex-col justify-between p-6 sm:p-8 lg:p-10">
+          <div className="lg:col-span-2 flex flex-col justify-between p-4 sm:p-5">
             <div>
-              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#E85A28] mb-2">
+              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#E85A28] mb-1">
                 Ton voyage
               </p>
-              <h3 className="font-black text-3xl sm:text-4xl text-slate-900 tracking-tight leading-tight group-hover:text-[#E85A28] transition-colors">
+              <h3 className="font-black text-xl sm:text-2xl text-slate-900 tracking-tight leading-snug group-hover:text-[#E85A28] transition-colors">
                 {workspace.title}
               </h3>
               {byLabel ? (
-                <p className="mt-1.5 text-sm font-semibold text-slate-500">
+                <p className="mt-0.5 text-xs font-semibold text-slate-500">
                   {byLabel}
                 </p>
               ) : null}
-              <p className="hidden lg:block text-2xl font-bold text-slate-700 mt-3 tracking-tight">
+              <p className="hidden lg:block text-base font-bold text-slate-700 mt-1.5 tracking-tight">
                 {cityLabel}
               </p>
-              <div className="hidden lg:flex items-center gap-2 mt-2 text-slate-500 font-bold text-sm tracking-wide">
+              <div className="hidden lg:flex items-center gap-2 mt-1 text-slate-500 font-bold text-xs tracking-wide">
                 <span>{departureRouteLabel(originIata)}</span>
-                <span className="w-7 h-0.5 rounded bg-slate-300" />
+                <span className="w-6 h-0.5 rounded bg-slate-300" />
                 <span>{arrival.isAny ? 'ANY' : codes[0]}</span>
                 {codes.length > 1 ? (
-                  <span className="text-slate-400 font-semibold text-xs">
+                  <span className="text-slate-400 font-semibold text-[11px]">
                     +{codes.length - 1}
                   </span>
                 ) : null}
               </div>
-              <div className="mt-6">{meta}</div>
+              <div className="mt-3">{meta}</div>
             </div>
-            <div className="mt-8 pt-5 border-t border-orange-50 flex items-center justify-between">
-              <span className="text-base font-bold text-[#FF6B35]">
+            <div className="mt-3.5 pt-2.5 border-t border-orange-50 flex items-center justify-between">
+              <span className="text-sm font-bold text-[#FF6B35]">
                 {workspace.capabilities?.can_relaunch
                   ? PLANNER_RELAUNCH_ACTION_FR
                   : PHASE_ACTION[workspace.phase]}
               </span>
-              <span className="w-11 h-11 rounded-2xl bg-[#FFF3EC] text-[#FF6B35] font-black text-xl flex items-center justify-center group-hover:translate-x-0.5 transition-transform">
+              <span className="w-9 h-9 rounded-xl bg-[#FFF3EC] text-[#FF6B35] font-black text-lg flex items-center justify-center group-hover:translate-x-0.5 transition-transform">
                 ›
               </span>
             </div>
@@ -1018,7 +1014,7 @@ function TripListCard({
   }
 
   const imageH =
-    density === 'duo' ? 'h-56 sm:h-72 md:h-[min(46vh,360px)]' : 'h-44 sm:h-52'
+    density === 'duo' ? 'h-36 sm:h-44' : 'h-32 sm:h-40'
 
   return (
     <motion.button
@@ -1027,9 +1023,7 @@ function TripListCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.05 }}
       onClick={() => onOpen(workspace)}
-      className={`group w-full text-left bg-white rounded-[28px] border border-orange-100/70 shadow-md hover:shadow-2xl hover:-translate-y-0.5 transition-all overflow-hidden h-full flex flex-col ${
-        density === 'duo' ? 'min-h-[420px]' : ''
-      }`}
+      className="group w-full text-left bg-white rounded-[24px] border border-orange-100/70 shadow-md hover:shadow-2xl hover:-translate-y-0.5 transition-all overflow-hidden flex flex-col"
     >
       <div className={`relative ${imageH} shrink-0 overflow-hidden`}>
         {photo ? (
@@ -1042,10 +1036,10 @@ function TripListCard({
           <div className="absolute inset-0 bg-gradient-to-br from-primary-100 to-slate-200" />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-black/20" />
-        <div className="absolute top-4 right-4 flex flex-col items-end gap-1.5">
-          <div className="flex flex-wrap items-center justify-end gap-1.5">
+        <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1">
+          <div className="flex flex-wrap items-center justify-end gap-1">
             <span
-              className={`text-[11px] font-bold px-3 py-1.5 rounded-full backdrop-blur-sm ${
+              className={`text-[10px] font-bold px-2.5 py-1 rounded-full backdrop-blur-sm ${
                 workspace.capabilities?.can_relaunch
                   ? 'bg-[#FF6B35] text-white'
                   : PHASE_CHIP_CLASS[workspace.phase]
@@ -1056,60 +1050,56 @@ function TripListCard({
                 : PHASE_LABEL[workspace.phase]}
             </span>
             {fromPop ? (
-              <span className="text-[11px] font-bold px-3 py-1.5 rounded-full backdrop-blur-sm bg-[#FF6B35]/95 text-white">
+              <span className="text-[10px] font-bold px-2.5 py-1 rounded-full backdrop-blur-sm bg-[#FF6B35]/95 text-white">
                 Pop
               </span>
             ) : null}
           </div>
           {workspace.is_invitee ? (
-            <span className="text-[11px] font-bold px-3 py-1.5 rounded-full backdrop-blur-sm bg-violet-500/90 text-white">
+            <span className="text-[10px] font-bold px-2.5 py-1 rounded-full backdrop-blur-sm bg-violet-500/90 text-white">
               {t('planner.tag.invitee')}
             </span>
           ) : null}
         </div>
-        <div className="absolute bottom-4 left-5 right-5">
+        <div className="absolute bottom-3 left-3.5 right-3.5">
           <p
-            className={`text-white font-black tracking-tight ${
-              density === 'duo' ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-3xl'
+            className={`text-white font-black tracking-tight leading-none ${
+              density === 'duo' ? 'text-xl sm:text-2xl' : 'text-lg sm:text-xl'
             }`}
           >
             {cityLabel}
           </p>
-          <div className="flex items-center gap-2 mt-2 text-white font-bold text-sm tracking-wide">
+          <div className="flex items-center gap-1.5 mt-1 text-white font-bold text-xs tracking-wide">
             <span>{departureRouteLabel(originIata)}</span>
-            <span className="w-7 h-0.5 rounded bg-white/55" />
+            <span className="w-5 h-0.5 rounded bg-white/55" />
             <span>{arrival.isAny ? 'ANY' : codes[0]}</span>
             {codes.length > 1 ? (
-              <span className="text-white/75 font-semibold text-xs">
+              <span className="text-white/75 font-semibold text-[11px]">
                 +{codes.length - 1}
               </span>
             ) : null}
           </div>
         </div>
       </div>
-      <div
-        className={`flex-1 flex flex-col ${
-          density === 'duo' ? 'p-6 sm:p-7' : 'p-5'
-        }`}
-      >
+      <div className="flex flex-col p-3.5 sm:p-4">
         <h3
-          className={`font-bold text-slate-900 tracking-tight group-hover:text-[#E85A28] transition-colors ${
-            density === 'duo' ? 'text-2xl' : 'text-xl'
+          className={`font-bold text-slate-900 tracking-tight leading-snug group-hover:text-[#E85A28] transition-colors ${
+            density === 'duo' ? 'text-base sm:text-lg' : 'text-[15px] sm:text-base'
           }`}
         >
           {workspace.title}
         </h3>
         {byLabel ? (
-          <p className="mt-1 text-sm font-semibold text-slate-500">{byLabel}</p>
+          <p className="mt-0.5 text-xs font-semibold text-slate-500">{byLabel}</p>
         ) : null}
-        <div className="mt-3 flex-1">{meta}</div>
-        <div className="mt-4 pt-3 border-t border-orange-50 flex items-center justify-between">
-          <span className="text-sm font-semibold text-[#FF6B35]">
+        <div className="mt-2">{meta}</div>
+        <div className="mt-2.5 pt-2 border-t border-orange-50 flex items-center justify-between">
+          <span className="text-xs sm:text-sm font-semibold text-[#FF6B35]">
             {workspace.capabilities?.can_relaunch
               ? PLANNER_RELAUNCH_ACTION_FR
               : PHASE_ACTION[workspace.phase]}
           </span>
-          <span className="text-[#FF6B35] text-xl leading-none group-hover:translate-x-0.5 transition-transform">
+          <span className="text-[#FF6B35] text-lg leading-none group-hover:translate-x-0.5 transition-transform">
             ›
           </span>
         </div>
