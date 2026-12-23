@@ -4,10 +4,9 @@ import { generateDatesFromPreset } from '@waypop/shared';
 import { BudgetSlider } from './BudgetSlider';
 import { PassengerStepper } from './PassengerStepper';
 import { DatePresets, DatePreset } from './DatePresets';
-import { AdvancedOptions } from './AdvancedOptions';
 import { DateWithTimes } from './DateWithTimes';
 import { FlexibleDatesSelector } from './FlexibleDatesSelector';
-import { InspireRequest, EnrichedTripResponse, DateAvecHoraire, Destination } from '../types';
+import { InspireRequest, EnrichedTripResponse, DateAvecHoraire } from '../types';
 import { Airport } from '../types';
 import { LoadingSkeleton } from './LoadingSkeleton';
 import { getApiClient } from '../utils/apiClient';
@@ -92,12 +91,7 @@ interface SimpleSearchProps {
   flexibleDates: { dates_depart: DateAvecHoraire[]; dates_retour: DateAvecHoraire[] };
   onFlexibleDatesChange: (dates: { dates_depart: DateAvecHoraire[]; dates_retour: DateAvecHoraire[] }) => void;
   excludedDestinations: string[];
-  onExcludedDestinationsChange: (codes: string[]) => void;
-  destinations: Record<string, Destination[]>;
-  loadingDestinations: boolean;
-  onLoadDestinations: () => void;
   limiteAllers: number;
-  onLimiteAllersChange: (value: number) => void;
   formatDateFr: (dateStr: string) => string;
   budget?: number;
   onBudgetChange?: (budget: number) => void;
@@ -133,12 +127,7 @@ export function SimpleSearch({
   flexibleDates,
   onFlexibleDatesChange,
   excludedDestinations,
-  onExcludedDestinationsChange,
-  destinations,
-  loadingDestinations,
-  onLoadDestinations,
   limiteAllers,
-  onLimiteAllersChange,
   formatDateFr,
   onSearchEventId,
   budget: externalBudget,
@@ -745,21 +734,6 @@ export function SimpleSearch({
           />
         </motion.div>
       )}
-
-      <AdvancedOptions
-        datePreset={hasParentDates || effectivePreset === 'flexible' ? 'flexible' : effectivePreset}
-        flexibleDates={flexibleDates}
-        onFlexibleDatesChange={onFlexibleDatesChange}
-        excludedDestinations={excludedDestinations}
-        onExcludedDestinationsChange={onExcludedDestinationsChange}
-        destinations={destinations}
-        loadingDestinations={loadingDestinations}
-        onLoadDestinations={onLoadDestinations}
-        limiteAllers={limiteAllers}
-        onLimiteAllersChange={onLimiteAllersChange}
-        formatDateFr={formatDateFr}
-        hideFlexibleDates
-      />
 
       {localError && (
         <div className="mt-4 mb-2 p-3 sm:p-4 rounded-2xl border bg-red-50 border-red-200 text-red-700 text-sm sm:text-base">

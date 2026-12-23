@@ -1597,12 +1597,7 @@ function Dashboard() {
                   setDatesRetour(dates.dates_retour)
                 }}
                 excludedDestinations={destinationsExclues}
-                onExcludedDestinationsChange={setDestinationsExclues}
-                destinations={destinations}
-                loadingDestinations={loadingDestinations}
-                onLoadDestinations={() => loadDestinations()}
                 limiteAllers={limiteAllers}
-                onLimiteAllersChange={setLimiteAllers}
                 formatDateFr={formatDateFr}
                 onSearchEventId={setCurrentSearchEventId}
                 budget={budgetMax}
