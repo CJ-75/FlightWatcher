@@ -16,6 +16,7 @@ import {
   loadOnboardingPrefs,
   markOnboardingCompleted,
   parseAirportCodes,
+  sanitizeDepartureAirports,
   setDepartureCity,
   setTravelPreference,
   suggestCityFromLocale,
@@ -329,7 +330,9 @@ export default function UserOnboarding() {
         navigate('/vols', { replace: true })
         return
       }
-      if (prefs.departureAirportCodes) setAirport(prefs.departureAirportCodes)
+      if (prefs.departureAirportCodes) {
+        setAirport(sanitizeDepartureAirports(prefs.departureAirportCodes))
+      }
       if (prefs.travelPreference) setPref(prefs.travelPreference)
       track('onboarding_started')
       setReady(true)

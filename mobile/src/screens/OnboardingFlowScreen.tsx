@@ -33,6 +33,7 @@ import {
   loadOnboardingPrefs,
   markOnboardingCompleted,
   parseAirportCodes,
+  sanitizeDepartureAirports,
   setDepartureCity,
   setTravelPreference,
   suggestCityFromLocale,
@@ -274,7 +275,9 @@ export function OnboardingFlowScreen({ onDone }: Props) {
 
   useEffect(() => {
     void loadOnboardingPrefs().then((p) => {
-      if (p.departureAirportCodes) setAirport(p.departureAirportCodes)
+      if (p.departureAirportCodes) {
+        setAirport(sanitizeDepartureAirports(p.departureAirportCodes))
+      }
     })
   }, [])
 

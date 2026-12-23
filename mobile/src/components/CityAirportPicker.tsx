@@ -214,7 +214,7 @@ export function CityAirportPicker({
 
   const selectAllInGroup = () => {
     if (!selectedGroup) return
-    // « Tous » = tous les aéroports de la ville (XCR inclus). Défaut ville = hubs seuls.
+    // « Tous » = tous les aéroports de la ville. Paris = CDG, ORY, BVA.
     const encoded = encodeAirportCodes(
       selectedGroup.airports.map((a) => a.code.toUpperCase()),
     )

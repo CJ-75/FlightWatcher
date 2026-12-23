@@ -129,6 +129,8 @@ def _airports_from_csv(country_names: dict) -> List[dict]:
                 airport_name = (row.get("name") or "").strip()
                 if not iata_code or len(iata_code) != 3:
                     continue
+                if iata_code.upper() == "XCR":
+                    continue
                 # Search / picker: drop aerodromes & airfields.
                 if _is_aerodrome_label(airport_name, municipality):
                     continue
@@ -168,7 +170,7 @@ def _enrich_airports_background(base: List[dict]) -> None:
             print(f"travelpayouts airports skip: {e}")
             common = []
         # Keep CSV/base hubs (CDG, ORY, …) — Ryanair-only lists miss them
-        # (Paris would otherwise collapse to BVA + XCR).
+        # (Paris would otherwise collapse to BVA only).
         merged = (
             merge_airport_lists(base, ryanair, common)
             or list(base)
@@ -228,7 +230,11 @@ def warm_airports_cache() -> None:
 def get_airports(query: Optional[str] = None):
     """Ryanair actives (+ TP enrich async), labels FR."""
     try:
-        airports = _merged_airports_cached()
+        airports = [
+            a
+            for a in _merged_airports_cached()
+            if str(a.get("code") or "").strip().upper() != "XCR"
+        ]
 
         if query:
             query_lower = query.lower()

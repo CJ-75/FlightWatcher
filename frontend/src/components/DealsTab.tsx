@@ -13,6 +13,7 @@ import {
   groupAirportsByCity,
   mergeDealOccasionChips,
   parseAirportCodes,
+  sanitizeDepartureAirports,
   type Airport,
 } from '@waypop/shared'
 import type { DealOccasionChip, TravelDeal } from '../types'
@@ -61,7 +62,9 @@ function writeDealsCache(list: TravelDeal[]) {
 
 function readStoredOrigin(): string {
   try {
-    return (localStorage.getItem(ORIGIN_LS_KEY) || '').trim()
+    return sanitizeDepartureAirports(
+      (localStorage.getItem(ORIGIN_LS_KEY) || '').trim(),
+    )
   } catch {
     return ''
   }
@@ -84,9 +87,9 @@ function shortOriginLabel(encoded: string, airports: Airport[]): string {
   return full.split(' · ')[0] || full
 }
 
-/** Prefer city metro hubs (CDG/ORY/BVA) over a single stored IATA like BVA — never XCR. */
+/** Prefer city metro hubs (CDG/ORY/BVA) over a single stored IATA like BVA. */
 function expandOriginToCity(encoded: string, airports: Airport[]): string {
-  const codes = parseAirportCodes(encoded)
+  const codes = parseAirportCodes(sanitizeDepartureAirports(encoded))
   if (!codes.length || !airports.length) return encoded
   const groups = groupAirportsByCity(airports)
   const group = findCityGroupByCodes(groups, codes)
@@ -97,7 +100,7 @@ function expandOriginToCity(encoded: string, airports: Airport[]): string {
   if (codes.length === 1) {
     return encodeAirportCodes(defaults) || encoded
   }
-  // Legacy « tous » incluait XCR — retomber sur CDG/ORY/BVA.
+  // Legacy lists may still include removed airports — keep city hubs only.
   const withoutFar = codes.filter((c) => defaults.includes(c) || !defaults.length)
   const hadFarOnlyExtra =
     codes.some((c) => !defaults.includes(c)) &&

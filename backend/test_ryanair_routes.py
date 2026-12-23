@@ -5,7 +5,7 @@ def test_mixed_provider_origins_do_not_reject_valid_route(monkeypatch):
     routes = {
         "CDG": set(),
         "ORY": set(),
-        "XCR": {"OPO"},
+        "BVA": {"OPO"},
     }
     monkeypatch.setattr(
         ryanair_routes,
@@ -15,7 +15,7 @@ def test_mixed_provider_origins_do_not_reject_valid_route(monkeypatch):
 
     assert (
         ryanair_routes.invalid_arrival_codes(
-            "CDG,ORY,XCR",
+            "CDG,ORY,BVA",
             "LTN,STN,LHR,LCY,SEN,LGW",
         )
         == []

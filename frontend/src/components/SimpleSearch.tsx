@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { generateDatesFromPreset } from '@waypop/shared';
+import { generateDatesFromPreset, sanitizeDepartureAirports } from '@waypop/shared';
 import { BudgetSlider } from './BudgetSlider';
 import { PassengerStepper } from './PassengerStepper';
 import { DatePresets, DatePreset } from './DatePresets';
@@ -276,7 +276,8 @@ export function SimpleSearch({
   };
 
   const activePreset = (effectivePreset || datePreset) as DatePreset | null;
-  const isButtonDisabled = isSearching || !activePreset || !isValidAirportCode(selectedAirport);
+  const departureAirports = sanitizeDepartureAirports(selectedAirport)
+  const isButtonDisabled = isSearching || !activePreset || !isValidAirportCode(departureAirports);
 
   useEffect(() => {
     if (showAirportError) {
@@ -302,7 +303,7 @@ export function SimpleSearch({
         onError(msg);
         return;
       }
-      if (!isValidAirportCode(selectedAirport)) {
+      if (!isValidAirportCode(departureAirports)) {
         setShowAirportError(true);
         setHasInteractedWithAirport(true);
         const msg = t('search.error.invalidAirport');
@@ -320,14 +321,14 @@ export function SimpleSearch({
   const handleSearch = async () => {
     const presetForSearch: DatePreset = activePreset || 'flexible';
 
-    if (!selectedAirport || selectedAirport.trim() === '') {
+    if (!departureAirports || departureAirports.trim() === '') {
       const msg = t('search.error.noAirport');
       setLocalError(msg);
       onError(msg);
       return;
     }
 
-    if (!isValidAirportCode(selectedAirport)) {
+    if (!isValidAirportCode(departureAirports)) {
       const msg = t('search.error.invalidAirport');
       setLocalError(msg);
       onError(msg);
@@ -360,7 +361,7 @@ export function SimpleSearch({
         JSON.stringify({
           budget,
           passengers,
-          airport: selectedAirport.trim().toUpperCase(),
+          airport: sanitizeDepartureAirports(selectedAirport).toUpperCase(),
           savedAt: Date.now(),
         }),
       )
@@ -376,7 +377,7 @@ export function SimpleSearch({
       const request: InspireRequest = {
         budget,
         date_preset: presetForSearch === 'flexible' ? 'flexible' : presetForSearch,
-        departure: selectedAirport.trim().toUpperCase(),
+        departure: sanitizeDepartureAirports(selectedAirport).toUpperCase(),
         passengers,
         direct: directOnly,
         flexible_dates: {
@@ -392,7 +393,7 @@ export function SimpleSearch({
 
       const searchInfo = {
         datePreset: request.date_preset,
-        airport: selectedAirport.trim().toUpperCase(),
+        airport: sanitizeDepartureAirports(selectedAirport).toUpperCase(),
         budget,
         passengers,
         datesDepart: resolvedDates.dates_depart,
@@ -479,7 +480,7 @@ export function SimpleSearch({
 
       void getApiClient()
         .trackSearchEvent({
-          departure_airport: selectedAirport.trim().toUpperCase(),
+          departure_airport: sanitizeDepartureAirports(selectedAirport).toUpperCase(),
           date_preset: request.date_preset,
           budget,
           dates_depart: resolvedDates.dates_depart,
@@ -521,7 +522,7 @@ export function SimpleSearch({
   // Affiner dates → inspire automatique une fois hydraté
   useEffect(() => {
     if (!autoSearchOnHydrate || autoSearchRanRef.current) return;
-    if (!isValidAirportCode(selectedAirport)) return;
+    if (!isValidAirportCode(departureAirports)) return;
     if (
       flexibleDates.dates_depart.length === 0 ||
       flexibleDates.dates_retour.length === 0

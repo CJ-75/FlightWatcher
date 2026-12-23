@@ -593,12 +593,32 @@ export function isAerodromeAirport(airport: {
   )
 }
 
+/** Airports never offered in search / onboarding / city pickers. Paris = CDG, ORY, BVA. */
+export const EXCLUDED_SEARCH_IATA = new Set(['XCR'])
+
+export function isExcludedSearchIata(code?: string | null): boolean {
+  return EXCLUDED_SEARCH_IATA.has(String(code || '').trim().toUpperCase())
+}
+
+/** Drop excluded IATA from a departure list. Legacy XCR-only → Paris hubs. */
+export function sanitizeDepartureAirports(
+  value: string | null | undefined,
+): string {
+  const codes = parseArrivalCodes(value).filter((c) => !isExcludedSearchIata(c))
+  if (codes.length) return codes.join(',')
+  if (parseArrivalCodes(value).some((c) => isExcludedSearchIata(c))) {
+    return 'CDG,ORY,BVA'
+  }
+  return String(value || '').trim()
+}
+
 /** Keep commercial / passenger airports for Search city pickers. */
 export function filterSearchAirports<T extends { name?: string | null; city?: string | null; code?: string | null }>(
   airports: T[],
 ): T[] {
   return (airports || []).filter((a) => {
     if (!a?.code || String(a.code).trim().length !== 3) return false
+    if (isExcludedSearchIata(a.code)) return false
     if (isAerodromeAirport(a)) return false
     return true
   })
@@ -1056,6 +1076,7 @@ export function ensureHubAirports(airports: Airport[]): Airport[] {
       .trim()
       .toUpperCase()
     if (code.length !== 3) continue
+    if (isExcludedSearchIata(code)) continue
     if (!byCode.has(code)) byCode.set(code, { ...a, code })
   }
   return [...byCode.values()]
@@ -1122,7 +1143,7 @@ export function groupAirportsByCity(airports: Airport[]): CityAirportGroup[] {
       map.set(key, { key, city, country, airports: [a] })
     }
   }
-  // Stable order inside a city: hubs first (CDG, ORY, BVA), far fields last (XCR)
+  // Stable order inside a city: hubs first (CDG, ORY, BVA)
   const hubRank: Record<string, number> = {}
   POPULAR_AIRPORT_CODES.forEach((c, i) => {
     hubRank[c] = i
@@ -1147,7 +1168,6 @@ function distanceKmForCitySort(code: string): number {
     ORY: 18,
     CDG: 25,
     BVA: 85,
-    XCR: 165,
   }
   return known[code] ?? 80
 }
@@ -1303,8 +1323,13 @@ export function encodeArrivalCodes(codes: string[]): string | null {
   return unique.length ? unique.join(',') : null
 }
 
-/** Alias — encode departure selection as "CDG,ORY,BVA". */
-export const encodeAirportCodes = encodeArrivalCodes
+/** Encode departure selection as "CDG,ORY,BVA" — never XCR. */
+export function encodeAirportCodes(codes: string[]): string | null {
+  const cleaned = (codes || [])
+    .map((c) => String(c || '').trim().toUpperCase())
+    .filter((c) => c && !isExcludedSearchIata(c))
+  return encodeArrivalCodes(cleaned)
+}
 
 /** True if every IATA in value exists in the catalog (or format-ok when catalog empty). */
 export function isValidAirportSelection(

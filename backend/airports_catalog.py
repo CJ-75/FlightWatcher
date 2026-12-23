@@ -37,7 +37,7 @@ PRIORITY_IATA: Set[str] = {
     "CDG", "ORY", "BVA", "LYS", "MRS", "NCE", "TLS", "NTE", "BOD", "LIL",
     "SXB", "MPL", "PGF", "BIQ", "BIA", "AJA", "FSC", "CLY", "EGC", "BZR",
     "CCF", "RDZ", "CFE", "GNB", "CMF", "ETZ", "MLH", "BES", "RNS", "PUF",
-    "LRH", "TLN", "FNI", "LDE", "PIS", "TUF", "XCR",
+    "LRH", "TLN", "FNI", "LDE", "PIS", "TUF",
     # Neighbors / hubs
     "BRU", "CRL", "AMS", "EIN", "RTM", "LUX",
     "FRA", "MUC", "BER", "HAM", "CGN", "DUS", "STR", "HHN", "FMM", "NRN",
@@ -244,6 +244,25 @@ def common_airports_from_travelpayouts(
     return out
 
 
+# Paris search uses CDG / ORY / BVA only — Vatry stays out of catalogs.
+EXCLUDED_SEARCH_IATA = {"XCR"}
+
+
+def strip_excluded_departure(raw: Optional[str]) -> str:
+    """Drop XCR from a departure list. Legacy XCR-only → Paris hubs."""
+    codes = [
+        c.strip().upper()
+        for c in str(raw or "").replace(";", ",").split(",")
+        if c.strip()
+    ]
+    kept = [c for c in codes if c not in EXCLUDED_SEARCH_IATA]
+    if kept:
+        return ",".join(kept)
+    if any(c in EXCLUDED_SEARCH_IATA for c in codes):
+        return "CDG,ORY,BVA"
+    return str(raw or "").strip()
+
+
 def merge_airport_lists(*lists: List[dict]) -> List[dict]:
     """Dedupe by IATA; prefer first occurrence (Ryanair labels first if passed first)."""
     by_code: Dict[str, dict] = {}
@@ -251,6 +270,8 @@ def merge_airport_lists(*lists: List[dict]) -> List[dict]:
         for a in lst or []:
             code = (a.get("code") or "").strip().upper()
             if len(code) != 3:
+                continue
+            if code in EXCLUDED_SEARCH_IATA:
                 continue
             if code not in by_code:
                 by_code[code] = {**a, "code": code}

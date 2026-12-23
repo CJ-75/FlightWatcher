@@ -138,6 +138,10 @@ async def list_deals(
 ):
     """List deals. Cache-only when DEALS_PROVIDER=liteapi; community when DEALS_SOURCE=community."""
     try:
+        from airports_catalog import strip_excluded_departure
+
+        if origin:
+            origin = strip_excluded_departure(origin) or origin
         provider = get_deal_provider()
         return provider.list_deals(
             origin=origin,
@@ -166,7 +170,11 @@ async def list_deal_occasions(
 ):
     """v4 Occasions Lot C — chips with ≥3 deals (main ≤6 + more)."""
     try:
+        from airports_catalog import strip_excluded_departure
         from deals.occasions_api import list_active_occasions
+
+        if origin:
+            origin = strip_excluded_departure(origin) or origin
 
         supabase = None
         if SUPABASE_AVAILABLE:
@@ -201,6 +209,7 @@ class OriginAlertSignupRequest(BaseModel):
 async def signup_origin_alert(body: OriginAlertSignupRequest):
     """v4 Lot E — weekly deals from origin city (no account). Apply SQL migration first."""
     try:
+        from airports_catalog import strip_excluded_departure
         from deals.origin_alerts import signup_origin_alert as do_signup
 
         supabase = None
@@ -208,10 +217,11 @@ async def signup_origin_alert(body: OriginAlertSignupRequest):
             supabase = _svc()
         except HTTPException:
             raise
+        origin_iata = strip_excluded_departure(body.origin_iata) or body.origin_iata
         result = do_signup(
             supabase,
             email=body.email,
-            origin_iata=body.origin_iata,
+            origin_iata=origin_iata,
             origin_label=body.origin_label,
             locale=body.locale or "fr",
         )

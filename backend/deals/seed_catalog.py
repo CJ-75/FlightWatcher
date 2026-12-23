@@ -542,7 +542,7 @@ def _seed_ryanair_origins() -> List[str]:
     # Main FR Ryanair bases (not every regional strip in airports.csv)
     raw = (
         os.getenv("SEED_RYANAIR_ORIGINS")
-        or "BVA,MRS,NTE,TLS,NCE,LIL,BIQ,BZR,XCR,GNB"
+        or "BVA,MRS,NTE,TLS,NCE,LIL,BIQ,BZR,GNB"
     ).strip()
     return _parse_iata_list(raw) or [
         "BVA",
@@ -553,7 +553,6 @@ def _seed_ryanair_origins() -> List[str]:
         "LIL",
         "BIQ",
         "BZR",
-        "XCR",
         "GNB",
     ]
 

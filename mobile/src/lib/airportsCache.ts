@@ -71,7 +71,7 @@ function writeDisk(list: Airport[]) {
 }
 
 function applyFull(list: Airport[], source: 'network' | 'disk' | 'bundle') {
-  // Always keep CDG/ORY/… hubs even if API returned Ryanair-only (BVA+XCR).
+  // Always keep CDG/ORY/… hubs even if API returned Ryanair-only (BVA).
   const next = ensureHubAirports(list)
   cached = next
   fromDisk = source === 'disk'
@@ -117,7 +117,7 @@ function fetchNetwork(): Promise<Airport[]> {
           return
         }
         applyFull(list, 'network')
-        resolve(list)
+        resolve(cached || list)
       } catch (e) {
         reject(e instanceof Error ? e : new Error(String(e)))
       }
@@ -188,7 +188,7 @@ export function getCachedAirports(opts?: { force?: boolean }): Promise<Airport[]
     cached = INSTANT
     applyFull(INSTANT, 'bundle')
     refreshQuiet()
-    return Promise.resolve(INSTANT)
+    return Promise.resolve(cached || INSTANT)
   }
 
   if (inflight) return inflight
@@ -205,7 +205,7 @@ export function getCachedAirports(opts?: { force?: boolean }): Promise<Airport[]
           if (__DEV__) {
             console.log('[airports] disk', fromLs.length, 'in', Date.now() - t0, 'ms')
           }
-          return fromLs
+          return cached || fromLs
         }
       }
       const list = await fetchNetwork()
@@ -231,8 +231,8 @@ export function getCachedAirports(opts?: { force?: boolean }): Promise<Airport[]
 export function peekCachedAirports(): Airport[] {
   ensureHydrate()
   if (isFullCatalog(cached)) return cached!
-  cached = INSTANT
-  return INSTANT
+  applyFull(INSTANT, 'bundle')
+  return cached || INSTANT
 }
 
 export function subscribeAirports(fn: Listener): () => void {

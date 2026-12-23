@@ -89,7 +89,9 @@ def _normalize_arrival(raw: Optional[str]) -> Optional[str]:
 
 
 def _normalize_departure(raw: Optional[str]) -> str:
-    dep = _normalize_airport_list(raw, kind="departure")
+    from airports_catalog import strip_excluded_departure
+
+    dep = _normalize_airport_list(strip_excluded_departure(raw), kind="departure")
     if not dep:
         raise HTTPException(status_code=400, detail="Aéroport de départ invalide")
     return dep

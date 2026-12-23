@@ -95,6 +95,7 @@ import {
   isPastFavoriteFlight,
   looksLikeIataTrigram,
   parseAirportCodes,
+  sanitizeDepartureAirports,
   partitionFavoritesByPast,
   pickTripItemOwner,
   resolvePopularAirports,
@@ -561,7 +562,7 @@ function Dashboard() {
 
     // flushSync: le formulaire Recherche monte avec les dates déjà en state
     flushSync(() => {
-      setAeroportDepart(airport)
+      setAeroportDepart(sanitizeDepartureAirports(airport))
       setDatesDepart(datesDepartLoaded)
       setDatesRetour(datesRetourLoaded)
       setBudgetMax(budgetLoaded)
@@ -717,7 +718,7 @@ function Dashboard() {
       const origin = prefill.origin
         ? String(prefill.origin).trim().toUpperCase()
         : ''
-      if (origin) setAeroportDepart(origin)
+      if (origin) setAeroportDepart(sanitizeDepartureAirports(origin))
 
       const pax =
         prefill.adults && prefill.adults >= 1

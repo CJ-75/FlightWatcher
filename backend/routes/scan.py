@@ -85,6 +85,13 @@ def generate_cache_key(request: ScanRequest) -> str:
 @optional_auth
 async def scan_flights(request: ScanRequest, http_request: Request = None):
     """Scan les vols avec paramètres personnalisés et cache"""
+    from airports_catalog import strip_excluded_departure
+
+    if request.aeroport_depart:
+        request.aeroport_depart = (
+            strip_excluded_departure(request.aeroport_depart)
+            or request.aeroport_depart
+        )
     slog_banner("🔍 POST /api/scan — requête reçue")
     slog(f"  origine     : {request.aeroport_depart or 'BVA'}")
     slog(f"  budget      : {request.budget_max or 200} €/pers")
@@ -230,6 +237,9 @@ async def scan_flights(request: ScanRequest, http_request: Request = None):
 @optional_auth
 async def inspire_trip(request: InspireRequest, http_request: Request = None):
     """Endpoint simplifié pour mode découverte avec enrichissement"""
+    from airports_catalog import strip_excluded_departure
+
+    request.departure = strip_excluded_departure(request.departure) or request.departure
     slog_banner("POST /api/inspire")
     slog(f"  origine     : {request.departure}")
     slog(f"  preset      : {request.date_preset}")
@@ -377,9 +387,11 @@ async def inspire_trip_stream(request: InspireRequest, http_request: Request = N
     Progressive inspire (NDJSON): serve whichever provider finishes first
     (Ryanair, Travelpayouts, …), then append others in chunks of 3.
     """
+    from airports_catalog import strip_excluded_departure
     from providers.orchestrator import search_roundtrips_stream
     from search_priority import search_active
 
+    request.departure = strip_excluded_departure(request.departure) or request.departure
     slog_banner("POST /api/inspire/stream")
     # Vols/Search = world destinations (uncapped). Séjours/Deals stay separate.
     inspire_limite = 0

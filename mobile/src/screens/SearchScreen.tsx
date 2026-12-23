@@ -34,6 +34,7 @@ import {
   mergeStreamTrips,
   normalizeDestinations,
   parseAirportCodes,
+  sanitizeDepartureAirports,
   translate,
   type DatePresetId,
   type FlexibleDates,
@@ -117,7 +118,9 @@ export function SearchScreen() {
     if (!p) return
     let consumed = false
     if (p.origin) {
-      pendingOriginRef.current = String(p.origin).toUpperCase()
+      pendingOriginRef.current = sanitizeDepartureAirports(
+        String(p.origin).toUpperCase(),
+      )
       defaultedOriginRef.current = false // re-apply city expansion once catalog ready
       consumed = true
     }
@@ -233,7 +236,10 @@ export function SearchScreen() {
     return () => clearInterval(id)
   }, [loading])
 
-  const originCodes = useMemo(() => parseAirportCodes(airport), [airport])
+  const originCodes = useMemo(
+    () => parseAirportCodes(sanitizeDepartureAirports(airport)),
+    [airport],
+  )
   const cityGroups = useMemo(() => groupAirportsByCity(airports), [airports])
   const departureLabel = useMemo(
     () => airportSelectionLabel(airport, cityGroups) || 'Paris',
@@ -277,7 +283,7 @@ export function SearchScreen() {
 
   const activeDates = preset === 'flexible' ? flexibleDates : presetDates
   const isValidAirport = useMemo(
-    () => isValidAirportSelection(airport, airports),
+    () => isValidAirportSelection(sanitizeDepartureAirports(airport), airports),
     [airports, airport],
   )
 
@@ -342,7 +348,7 @@ export function SearchScreen() {
       const request = {
         budget,
         date_preset: preset,
-        departure: airport.trim().toUpperCase(),
+        departure: sanitizeDepartureAirports(airport).toUpperCase(),
         passengers,
         direct: directOnly,
         flexible_dates: {
@@ -445,7 +451,7 @@ export function SearchScreen() {
 
       void getApi()
         .trackSearchEvent({
-          departure_airport: airport,
+          departure_airport: sanitizeDepartureAirports(airport),
           date_preset: preset,
           budget,
           dates_depart: activeDates.dates_depart,
@@ -483,7 +489,7 @@ export function SearchScreen() {
     ) {
       return
     }
-    if (!isValidAirportSelection(airport, airports)) return
+    if (!isValidAirportSelection(sanitizeDepartureAirports(airport), airports)) return
     autoSearchPendingRef.current = false
     const t = setTimeout(() => {
       void onSearch()

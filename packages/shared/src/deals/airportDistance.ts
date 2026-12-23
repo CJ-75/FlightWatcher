@@ -19,8 +19,6 @@ export const AIRPORT_DISTANCE_SEED: Record<
   FCO: { km: 30, place: 'Fiumicino' },
   ORY: { km: 18, place: 'Orly' },
   CDG: { km: 25, place: 'Roissy' },
-  /** Vatry — trop loin de Paris pour sélection ville par défaut (>150 km). */
-  XCR: { km: 165, place: 'Vatry' },
   HHN: { km: 120, place: 'Hahn' },
   NRN: { km: 70, place: 'Weeze' },
   EIN: { km: 110, place: 'Eindhoven' },
@@ -44,13 +42,12 @@ export const CITY_AIRPORT_DEFAULT_MAX_KM = 150
 
 /**
  * Always opt-in only — never in city default (even if km missing).
- * Explicit « Tous » may still include these. Paris → Vatry XCR.
  */
-export const CITY_AIRPORT_OPT_IN_ONLY = new Set(['XCR'])
+export const CITY_AIRPORT_OPT_IN_ONLY = new Set<string>()
 
 /**
  * Default IATA list when the user picks a city.
- * Paris → CDG, ORY, BVA (XCR stays opt-in until « Tous » or chip).
+ * Paris → CDG, ORY, BVA.
  */
 export function defaultAirportCodesForCity(codes: string[]): string[] {
   const unique = [

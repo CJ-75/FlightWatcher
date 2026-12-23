@@ -12,6 +12,7 @@ import {
   generateDatesFromPreset,
   groupAirportsByCity,
   parseAirportCodes,
+  sanitizeDepartureAirports,
   partyModeDefaultPassengers,
   partyModeFromCount,
   seedPopularAirports,
@@ -78,7 +79,9 @@ export function MakeTripSheet({
 
   useEffect(() => {
     void loadOnboardingPrefs().then((p) => {
-      if (p.departureAirportCodes) setDeparture(p.departureAirportCodes)
+      if (p.departureAirportCodes) {
+        setDeparture(sanitizeDepartureAirports(p.departureAirportCodes))
+      }
     })
   }, [])
 

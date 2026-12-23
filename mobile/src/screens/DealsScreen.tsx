@@ -30,6 +30,7 @@ import {
   groupAirportsByCity,
   mergeDealOccasionChips,
   parseAirportCodes,
+  sanitizeDepartureAirports,
 } from '@waypop/shared'
 import { useI18n } from '../context/I18nContext'
 import AsyncStorage from '@react-native-async-storage/async-storage'
@@ -231,7 +232,9 @@ export function DealsScreen({
     }
     void (async () => {
       try {
-        const stored = ((await AsyncStorage.getItem(ORIGIN_LS_KEY)) || '').trim()
+        const stored = sanitizeDepartureAirports(
+          ((await AsyncStorage.getItem(ORIGIN_LS_KEY)) || '').trim(),
+        )
         if (stored) {
           const expanded = expandToCity(stored)
           setOrigin(expanded)
