@@ -18,7 +18,7 @@ function sample(
 }
 
 describe('buildParcoursFeed', () => {
-  it('excludes À la une items from Près de toi', () => {
+  it('lists city pops first, including featured items of that city', () => {
     const featured = sample({
       id: 'f1',
       title: 'Férié',
@@ -39,10 +39,11 @@ describe('buildParcoursFeed', () => {
       citySlug: 'paris',
       today: '2026-11-08',
     })
+    expect(rows[0]?.kind).toBe('near')
     const feat = rows.find((r) => r.kind === 'featured')
     const nearRow = rows.find((r) => r.kind === 'near')
     expect(feat?.items.map((x) => x.id)).toEqual(['f1'])
-    expect(nearRow?.items.map((x) => x.id)).toEqual(['n1'])
+    expect(nearRow?.items.map((x) => x.id)).toEqual(['f1', 'n1'])
   })
 
   it('titles férié row with weekday from featured_to', () => {

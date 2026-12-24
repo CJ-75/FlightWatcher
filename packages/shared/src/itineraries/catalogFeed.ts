@@ -206,22 +206,23 @@ export function buildParcoursFeed(
   const featuredIds = new Set(featured.map((it) => it.id))
   const rest = pool.filter((it) => !featuredIds.has(it.id))
 
+  // City pops sit right under the city picker, before weekend / occasion rows.
+  const near = pool.filter((it) => (it.city_slug || '').toLowerCase() === city)
+  if (near.length) {
+    rows.push({
+      id: 'near',
+      kind: 'near',
+      title: translate(language, 'parcours.feed.near'),
+      items: sortNearFirst(near, city),
+    })
+  }
+
   if (featured.length) {
     rows.push({
       id: 'featured',
       kind: 'featured',
       title: featuredRowTitle(featured, today, language),
       items: featured,
-    })
-  }
-
-  const near = rest.filter((it) => (it.city_slug || '').toLowerCase() === city)
-  if (near.length) {
-    rows.push({
-      id: 'near',
-      kind: 'near',
-      title: translate(language, 'parcours.feed.near'),
-      items: near,
     })
   }
 

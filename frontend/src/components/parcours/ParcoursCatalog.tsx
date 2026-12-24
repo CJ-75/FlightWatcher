@@ -31,6 +31,7 @@ const PER_ROW = 4
 
 /** Fixed web sections (order matters). */
 const WEB_SECTION_KEYS = [
+  { id: 'near', match: (r: ParcoursFeedRow) => r.kind === 'near' },
   { id: 'weekend', match: (r: ParcoursFeedRow) => r.kind === 'weekend' },
   {
     id: 'premiere_fois',
@@ -313,7 +314,9 @@ export function ParcoursCatalog({ active, embedded = false }: Props) {
         <EmptyCity cityLabel={cityLabel} t={t} />
       ) : null}
 
-      {!loading && items.length > 0 && rows.length === 0 ? (
+      {!loading &&
+      items.length > 0 &&
+      !rows.some((r) => r.kind === 'near') ? (
         <EmptyCity
           cityLabel={cityLabel}
           nearby={nearbyCities(items, city)}
