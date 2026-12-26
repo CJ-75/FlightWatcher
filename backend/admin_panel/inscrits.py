@@ -11,8 +11,35 @@ from admin_panel.cache import swr
 _SELECT = (
     "id,email,full_name,display_name,created_at,"
     "onboarding_completed,onboarding_completed_at,last_onboarding_step,"
-    "home_airport,home_city_slug"
+    "home_airport,home_city_slug,metadata"
 )
+_SELECT_FALLBACKS = (
+    _SELECT,
+    (
+        "id,email,full_name,display_name,created_at,"
+        "onboarding_completed,last_onboarding_step,home_airport,home_city_slug,metadata"
+    ),
+    (
+        "id,email,full_name,display_name,created_at,"
+        "onboarding_completed,last_onboarding_step,home_airport,metadata"
+    ),
+    (
+        "id,email,full_name,display_name,created_at,"
+        "onboarding_completed,last_onboarding_step,home_airport"
+    ),
+)
+
+
+def _ville_from_row(row: Dict[str, Any]) -> Optional[str]:
+    slug = str(row.get("home_city_slug") or "").strip()
+    if slug:
+        return slug
+    meta = row.get("metadata")
+    if isinstance(meta, dict):
+        slug = str(meta.get("home_city_slug") or meta.get("ville") or "").strip()
+        if slug:
+            return slug
+    return None
 
 # Pool réutilisé pour fan-out PostgREST (évite séquentiel RTT×N)
 _POOL = ThreadPoolExecutor(max_workers=8, thread_name_prefix="admin-sb")
@@ -280,29 +307,28 @@ def list_inscrits(
         offset = (page - 1) * page_size
         return query.order("created_at", desc=True).range(offset, offset + page_size - 1).execute()
 
-    try:
-        result = _query(_SELECT)
-        rows = result.data or []
-        total_filtered = int(result.count or len(rows))
-    except Exception as e:
+    result = None
+    last_err: Optional[Exception] = None
+    for cols in _SELECT_FALLBACKS:
         try:
-            result = _query(
-                "id,email,full_name,display_name,created_at,"
-                "onboarding_completed,last_onboarding_step,home_airport,home_city_slug"
-            )
-            rows = result.data or []
-            total_filtered = int(result.count or len(rows))
-        except Exception as e2:
-            return {
-                "ok": False,
-                "error": str(e2) or str(e),
-                "users": [],
-                "total": 0,
-                "page": page,
-                "page_size": page_size,
-                **{k: stats.get(k) for k in ("onboarded", "pending", "onboarded_pct")},
-                "inscrits_total": stats.get("total", 0),
-            }
+            result = _query(cols)
+            last_err = None
+            break
+        except Exception as e:
+            last_err = e
+    if result is None:
+        return {
+            "ok": False,
+            "error": str(last_err) if last_err else "Lecture inscrits impossible",
+            "users": [],
+            "total": 0,
+            "page": page,
+            "page_size": page_size,
+            **{k: stats.get(k) for k in ("onboarded", "pending", "onboarded_pct")},
+            "inscrits_total": stats.get("total", 0),
+        }
+    rows = result.data or []
+    total_filtered = int(result.count or len(rows))
 
     users = []
     for r in rows:
@@ -317,7 +343,7 @@ def list_inscrits(
                 "inscrit_le": r.get("created_at"),
                 "onboarding_fait": done,
                 "onboarding_le": r.get("onboarding_completed_at"),
-                "ville": r.get("home_city_slug"),
+                "ville": _ville_from_row(r),
                 "aeroport": r.get("home_airport"),
             }
         )
@@ -389,7 +415,28 @@ def update_inscrit(user_id: str, patch: Dict[str, Any]) -> Dict[str, Any]:
         res = sb.table("user_profiles").update(body).eq("id", user_id).execute()
         row = (res.data or [None])[0]
     except Exception as e:
-        return {"ok": False, "error": str(e)}
+        msg = str(e)
+        if "home_city_slug" in msg and "home_city_slug" in body:
+            city = body.pop("home_city_slug")
+            try:
+                current = (
+                    sb.table("user_profiles")
+                    .select("metadata")
+                    .eq("id", user_id)
+                    .limit(1)
+                    .execute()
+                )
+                meta = ((current.data or [{}])[0] or {}).get("metadata") or {}
+                if not isinstance(meta, dict):
+                    meta = {}
+                meta = {**meta, "home_city_slug": city}
+                body["metadata"] = meta
+                res = sb.table("user_profiles").update(body).eq("id", user_id).execute()
+                row = (res.data or [None])[0]
+            except Exception as e2:
+                return {"ok": False, "error": str(e2) or msg}
+        else:
+            return {"ok": False, "error": msg}
 
     clear_cached("admin_inscrits")
     clear_cached("admin_dashboard")
@@ -404,7 +451,7 @@ def update_inscrit(user_id: str, patch: Dict[str, Any]) -> Dict[str, Any]:
             "inscrit_le": row.get("created_at"),
             "onboarding_fait": bool(row.get("onboarding_completed")),
             "onboarding_le": row.get("onboarding_completed_at"),
-            "ville": row.get("home_city_slug"),
+            "ville": _ville_from_row(row if isinstance(row, dict) else {}),
             "aeroport": row.get("home_airport"),
         },
     }

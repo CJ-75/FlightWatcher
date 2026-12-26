@@ -161,6 +161,7 @@ export const adminApi = {
       onboarded: number
       pending: number
       onboarded_pct: number
+      error?: string
     }>('/api/admin/inscrits', {
       query: {
         page: opts.page ?? 1,

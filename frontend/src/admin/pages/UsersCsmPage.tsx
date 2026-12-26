@@ -86,6 +86,11 @@ export function UsersCsmPage() {
             onboarding: 'all',
           }),
       })
+      if (res.ok === false) {
+        throw new Error(
+          (res as { error?: string }).error || 'Impossible de lire les inscrits',
+        )
+      }
       setUsers(res.users || [])
       setTotal(res.total || 0)
       setInscritsTotal(res.inscrits_total || 0)

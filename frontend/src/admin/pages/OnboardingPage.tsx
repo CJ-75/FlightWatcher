@@ -43,6 +43,11 @@ export function OnboardingPage() {
         page_size: 50,
         onboarding: filter,
       })
+      if (res.ok === false) {
+        throw new Error(
+          (res as { error?: string }).error || 'Impossible de lire l’onboarding',
+        )
+      }
       setUsers(res.users || [])
       setTotal(res.total || 0)
       setStats({
