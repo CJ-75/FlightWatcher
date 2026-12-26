@@ -30,6 +30,104 @@ _SELECT_FALLBACKS = (
 )
 
 
+def _auth_user_fields(user: Any) -> Dict[str, Any]:
+    if isinstance(user, dict):
+        meta = user.get("user_metadata") or user.get("raw_user_meta_data") or {}
+        return {
+            "id": str(user.get("id") or ""),
+            "email": str(user.get("email") or "").strip() or None,
+            "full_name": str(
+                (meta or {}).get("full_name") or (meta or {}).get("name") or ""
+            ).strip()
+            or None,
+            "avatar_url": str((meta or {}).get("avatar_url") or "").strip() or None,
+            "created_at": user.get("created_at"),
+        }
+    meta = getattr(user, "user_metadata", None) or {}
+    if not isinstance(meta, dict):
+        meta = {}
+    return {
+        "id": str(getattr(user, "id", "") or ""),
+        "email": str(getattr(user, "email", "") or "").strip() or None,
+        "full_name": str(meta.get("full_name") or meta.get("name") or "").strip() or None,
+        "avatar_url": str(meta.get("avatar_url") or "").strip() or None,
+        "created_at": getattr(user, "created_at", None),
+    }
+
+
+def _list_auth_users(sb) -> List[Any]:
+    try:
+        res = sb.auth.admin.list_users()
+    except TypeError:
+        res = sb.auth.admin.list_users(page=1, per_page=200)
+    except Exception:
+        return []
+    if isinstance(res, list):
+        return res
+    if hasattr(res, "users"):
+        return list(res.users or [])
+    if isinstance(res, dict):
+        return list(res.get("users") or [])
+    return []
+
+
+def _auth_index(sb) -> Dict[str, Dict[str, Any]]:
+    out: Dict[str, Dict[str, Any]] = {}
+    for user in _list_auth_users(sb):
+        fields = _auth_user_fields(user)
+        uid = fields.get("id")
+        if uid:
+            out[str(uid)] = fields
+    return out
+
+
+def _hydrate_profile_row(row: Dict[str, Any], auth: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    hydrated = dict(row)
+    if not auth:
+        return hydrated
+    if not str(hydrated.get("email") or "").strip() and auth.get("email"):
+        hydrated["email"] = auth["email"]
+    if not str(hydrated.get("full_name") or "").strip() and auth.get("full_name"):
+        hydrated["full_name"] = auth["full_name"]
+    if not hydrated.get("created_at") and auth.get("created_at"):
+        hydrated["created_at"] = auth["created_at"]
+    if not str(hydrated.get("avatar_url") or "").strip() and auth.get("avatar_url"):
+        hydrated["avatar_url"] = auth["avatar_url"]
+    return hydrated
+
+
+def _backfill_profile_from_auth(sb, row: Dict[str, Any], hydrated: Dict[str, Any]) -> None:
+    patch: Dict[str, Any] = {}
+    if not str(row.get("email") or "").strip() and hydrated.get("email"):
+        patch["email"] = hydrated["email"]
+    if not str(row.get("full_name") or "").strip() and hydrated.get("full_name"):
+        patch["full_name"] = hydrated["full_name"]
+    if not str(row.get("avatar_url") or "").strip() and hydrated.get("avatar_url"):
+        patch["avatar_url"] = hydrated["avatar_url"]
+    if not patch:
+        return
+    uid = str(row.get("id") or "").strip()
+    if not uid:
+        return
+    try:
+        sb.table("user_profiles").update(patch).eq("id", uid).execute()
+    except Exception:
+        pass
+
+
+def _aeroport_from_row(row: Dict[str, Any]) -> Optional[str]:
+    home = str(row.get("home_airport") or "").strip().upper()
+    if home:
+        return home
+    preferred = row.get("preferred_airports")
+    if isinstance(preferred, list):
+        for code in preferred:
+            val = str(code or "").strip().upper()
+            if val:
+                return val
+    return None
+
+
 def _ville_from_row(row: Dict[str, Any]) -> Optional[str]:
     slug = str(row.get("home_city_slug") or "").strip()
     if slug:
@@ -290,6 +388,22 @@ def list_inscrits(
         onboarding = "all"
 
     sb = _svc()
+    # Profiles parfois créés sans email/nom — recopier depuis auth.users
+    try:
+        auth_by_id = _auth_index(sb)
+        existing = (
+            sb.table("user_profiles")
+            .select("id,email,full_name,avatar_url")
+            .limit(500)
+            .execute()
+            .data
+            or []
+        )
+        for raw in existing:
+            hydrated = _hydrate_profile_row(raw, auth_by_id.get(str(raw.get("id") or "")))
+            _backfill_profile_from_auth(sb, raw, hydrated)
+    except Exception:
+        auth_by_id = {}
     # Stats from cache only — never block list on fresh counts
     stats = stats_inscrits(force=False)
 
@@ -329,9 +443,14 @@ def list_inscrits(
         }
     rows = result.data or []
     total_filtered = int(result.count or len(rows))
+    if not auth_by_id:
+        auth_by_id = _auth_index(sb)
 
     users = []
-    for r in rows:
+    for raw in rows:
+        auth = auth_by_id.get(str(raw.get("id") or ""))
+        r = _hydrate_profile_row(raw, auth)
+        _backfill_profile_from_auth(sb, raw, r)
         done = bool(r.get("onboarding_completed")) or str(
             r.get("last_onboarding_step") or ""
         ).lower() in ("done", "completed")
@@ -344,7 +463,7 @@ def list_inscrits(
                 "onboarding_fait": done,
                 "onboarding_le": r.get("onboarding_completed_at"),
                 "ville": _ville_from_row(r),
-                "aeroport": r.get("home_airport"),
+                "aeroport": _aeroport_from_row(r),
             }
         )
 
