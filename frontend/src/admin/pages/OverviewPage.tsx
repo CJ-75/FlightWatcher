@@ -85,8 +85,19 @@ export function OverviewPage() {
       <div className="fw-grid fw-grid-3" style={{ marginBottom: '1.15rem' }}>
         <Kpi
           label="Inscrits"
-          value={k?.total ?? '—'}
-          hint={`+${k?.new_24h ?? 0} / 24h · +${k?.new_7d ?? 0} / 7j`}
+          value={
+            k?.total == null ? (
+              '—'
+            ) : (
+              <>
+                {k.total}
+                <sup className="fw-kpi-exp" title="Nouveaux sur 24 h">
+                  +{k.new_24h ?? 0}
+                </sup>
+              </>
+            )
+          }
+          hint={`+${k?.new_7d ?? 0} / 7j`}
         />
         <Kpi
           label="Onboarding terminé"
@@ -102,16 +113,6 @@ export function OverviewPage() {
           label="Search"
           value={k?.searches ?? '—'}
           hint={`+${k?.searches_7d ?? 0} / 7j`}
-        />
-        <Kpi
-          label="Villes"
-          value={k?.with_city ?? '—'}
-          hint={`${Math.max(0, (k?.total ?? 0) - (k?.with_city ?? 0))} sans ville`}
-        />
-        <Kpi
-          label="Aéroports"
-          value={k?.with_airport ?? '—'}
-          hint={`${Math.max(0, (k?.total ?? 0) - (k?.with_airport ?? 0))} sans aéroport`}
         />
       </div>
 

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 export function PageTitle({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <div className="fw-page-head">
@@ -37,7 +39,7 @@ export function Kpi({
   hint,
 }: {
   label: string
-  value: string | number
+  value: ReactNode
   hint?: string
 }) {
   return (

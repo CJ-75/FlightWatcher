@@ -242,6 +242,16 @@
   color: var(--fw-ink);
 }
 
+.fw-kpi .value .fw-kpi-exp {
+  margin-left: 0.12em;
+  font-family: var(--fw-font-body);
+  font-size: 0.42em;
+  font-weight: 700;
+  letter-spacing: 0;
+  vertical-align: super;
+  color: var(--fw-accent, #ff6b35);
+}
+
 .fw-kpi .hint {
   font-size: 0.8rem;
   color: var(--fw-muted);
