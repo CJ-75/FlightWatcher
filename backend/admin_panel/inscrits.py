@@ -11,7 +11,7 @@ from admin_panel.cache import swr
 _SELECT = (
     "id,email,full_name,display_name,created_at,"
     "onboarding_completed,onboarding_completed_at,last_onboarding_step,"
-    "home_airport,home_city_slug,metadata"
+    "home_airport,home_city_slug,preferred_airports,metadata"
 )
 _SELECT_FALLBACKS = (
     _SELECT,
@@ -128,16 +128,128 @@ def _aeroport_from_row(row: Dict[str, Any]) -> Optional[str]:
     return None
 
 
+def _slugify_city(value: str) -> str:
+    import re
+    import unicodedata
+
+    text = unicodedata.normalize("NFKD", str(value or ""))
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    text = re.sub(r"[^a-zA-Z0-9]+", "-", text.lower()).strip("-")
+    return text
+
+
+def _city_label_from_slug_or_iata(value: Optional[str]) -> Optional[str]:
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    if len(raw) == 3 and raw.isalpha():
+        try:
+            from city_names_fr import city_for_code
+
+            label = city_for_code(raw.upper(), raw.upper())
+            if label:
+                return label
+        except Exception:
+            return raw.upper()
+    return raw.replace("-", " ").title() if "-" in raw or raw.islower() else raw
+
+
+def _first_iata(origin: Optional[str]) -> Optional[str]:
+    raw = str(origin or "").strip().upper()
+    if not raw:
+        return None
+    for part in raw.replace(";", ",").split(","):
+        code = part.strip()
+        if len(code) == 3 and code.isalpha():
+            return code
+    return None
+
+
 def _ville_from_row(row: Dict[str, Any]) -> Optional[str]:
     slug = str(row.get("home_city_slug") or "").strip()
     if slug:
-        return slug
+        return _city_label_from_slug_or_iata(slug)
     meta = row.get("metadata")
     if isinstance(meta, dict):
         slug = str(meta.get("home_city_slug") or meta.get("ville") or "").strip()
         if slug:
-            return slug
+            return _city_label_from_slug_or_iata(slug)
+    airport = _aeroport_from_row(row)
+    first = _first_iata(airport)
+    if first:
+        return _city_label_from_slug_or_iata(first)
     return None
+
+
+def _normalize_origin(value: Any) -> Optional[str]:
+    raw = str(value or "").strip().upper()
+    if not raw:
+        return None
+    codes = []
+    for part in raw.replace(";", ",").split(","):
+        code = part.strip()
+        if code and code not in codes:
+            codes.append(code)
+    return ",".join(codes) if codes else None
+
+
+def _latest_origins_by_user(sb, user_ids: List[str]) -> Dict[str, str]:
+    """Best-effort origin from planner / searches / drafts when profile is empty."""
+    wanted = [uid for uid in user_ids if uid]
+    found: Dict[str, tuple] = {}
+    if not wanted:
+        return {}
+
+    sources = (
+        ("planned_trips", "organizer_id", "departure_airport"),
+        ("saved_searches", "user_id", "departure_airport"),
+        ("my_trip_drafts", "user_id", "origin_iata"),
+        ("search_events", "user_id", "departure_airport"),
+    )
+    for table, uid_col, origin_col in sources:
+        try:
+            rows = (
+                sb.table(table)
+                .select(f"{uid_col},{origin_col},created_at")
+                .in_(uid_col, wanted)
+                .order("created_at", desc=True)
+                .limit(500)
+                .execute()
+                .data
+                or []
+            )
+        except Exception:
+            continue
+        for row in rows:
+            uid = str(row.get(uid_col) or "")
+            origin = _normalize_origin(row.get(origin_col))
+            created = str(row.get("created_at") or "")
+            if not uid or not origin:
+                continue
+            prev = found.get(uid)
+            if prev is None or created > prev[0]:
+                found[uid] = (created, origin)
+    return {uid: origin for uid, (_created, origin) in found.items()}
+
+
+def _persist_inferred_base(sb, row: Dict[str, Any], origin: str) -> None:
+    uid = str(row.get("id") or "").strip()
+    if not uid or not origin:
+        return
+    patch: Dict[str, Any] = {}
+    if not str(row.get("home_airport") or "").strip():
+        patch["home_airport"] = origin
+    first = _first_iata(origin)
+    city = _city_label_from_slug_or_iata(first) if first else None
+    if city and not str(row.get("home_city_slug") or "").strip():
+        patch["home_city_slug"] = _slugify_city(city)
+    if not patch:
+        return
+    try:
+        sb.table("user_profiles").update(patch).eq("id", uid).execute()
+        row.update(patch)
+    except Exception:
+        pass
 
 # Pool réutilisé pour fan-out PostgREST (évite séquentiel RTT×N)
 _POOL = ThreadPoolExecutor(max_workers=8, thread_name_prefix="admin-sb")
@@ -445,12 +557,18 @@ def list_inscrits(
     total_filtered = int(result.count or len(rows))
     if not auth_by_id:
         auth_by_id = _auth_index(sb)
+    inferred_origins = _latest_origins_by_user(
+        sb, [str(r.get("id") or "") for r in rows]
+    )
 
     users = []
     for raw in rows:
         auth = auth_by_id.get(str(raw.get("id") or ""))
         r = _hydrate_profile_row(raw, auth)
         _backfill_profile_from_auth(sb, raw, r)
+        inferred = inferred_origins.get(str(r.get("id") or ""))
+        if inferred and not _aeroport_from_row(r):
+            _persist_inferred_base(sb, r, inferred)
         done = bool(r.get("onboarding_completed")) or str(
             r.get("last_onboarding_step") or ""
         ).lower() in ("done", "completed")
