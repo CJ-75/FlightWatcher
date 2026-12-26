@@ -28,7 +28,7 @@ def conversion_cohorts(days: int = 28) -> Dict[str, Any]:
     signups_by_day: Dict[str, int] = {}
     try:
         res = (
-            sb.table("profiles")
+            sb.table("user_profiles")
             .select("id,created_at")
             .gte("created_at", since)
             .limit(5000)
@@ -44,15 +44,15 @@ def conversion_cohorts(days: int = 28) -> Dict[str, Any]:
     activated = 0
     try:
         eres = (
-            sb.table("activity_events")
-            .select("user_id,event_name,event_type,created_at")
+            sb.table("events")
+            .select("user_id,event,created_at")
             .gte("created_at", since)
             .limit(3000)
             .execute()
         )
         users = set()
         for row in eres.data or []:
-            name = str(row.get("event_name") or row.get("event_type") or "")
+            name = str(row.get("event") or "")
             if any(x in name for x in ("book", "save", "invite", "itinerary_open", "deal_view")):
                 if row.get("user_id"):
                     users.add(row["user_id"])
@@ -76,48 +76,79 @@ def conversion_cohorts(days: int = 28) -> Dict[str, Any]:
     return out
 
 
+def _collect_users_and_loops(sb, since: str, day_cut: str) -> tuple:
+    wau_users = set()
+    dau_users = set()
+    invites = 0
+    shares = 0
+
+    def _ingest(rows, name_keys):
+        nonlocal invites, shares
+        for row in rows or []:
+            uid = row.get("user_id")
+            created = str(row.get("created_at") or "")
+            if uid:
+                wau_users.add(str(uid))
+                if created >= day_cut:
+                    dau_users.add(str(uid))
+            name = ""
+            for key in name_keys:
+                name = str(row.get(key) or "")
+                if name:
+                    break
+            low = name.lower()
+            if "invite" in low:
+                invites += 1
+            if "share" in low or "viral" in low:
+                shares += 1
+
+    try:
+        res = (
+            sb.table("search_events")
+            .select("user_id,created_at")
+            .gte("created_at", since)
+            .limit(5000)
+            .execute()
+        )
+        _ingest(res.data, ())
+    except Exception:
+        pass
+    try:
+        res = (
+            sb.table("events")
+            .select("user_id,event,created_at")
+            .gte("created_at", since)
+            .limit(5000)
+            .execute()
+        )
+        _ingest(res.data, ("event",))
+    except Exception:
+        pass
+    return wau_users, dau_users, invites, shares
+
+
 def growth_kpis() -> Dict[str, Any]:
-    cache_key = "growth_kpis_v2"
+    cache_key = "growth_kpis_v3"
     cached = get_cached(cache_key)
     if cached:
         return cached
 
     sb = _svc()
     now = datetime.now(timezone.utc)
-    wau_users = set()
-    dau_users = set()
-    invites = 0
-    shares = 0
-    try:
-        res = (
-            sb.table("activity_events")
-            .select("user_id,event_name,event_type,created_at")
-            .gte("created_at", (now - timedelta(days=7)).isoformat())
-            .limit(800)
-            .execute()
-        )
-        day_cut = (now - timedelta(days=1)).isoformat()
-        for row in res.data or []:
-            uid = row.get("user_id")
-            if uid:
-                wau_users.add(uid)
-                if str(row.get("created_at") or "") >= day_cut:
-                    dau_users.add(uid)
-            name = str(row.get("event_name") or row.get("event_type") or "").lower()
-            if "invite" in name:
-                invites += 1
-            if "share" in name or "viral" in name:
-                shares += 1
-    except Exception:
-        pass
+    wau_users, dau_users, invites, shares = _collect_users_and_loops(
+        sb,
+        (now - timedelta(days=7)).isoformat(),
+        (now - timedelta(days=1)).isoformat(),
+    )
 
     wau = len(wau_users)
     dau = len(dau_users)
+    stickiness = round(100.0 * dau / wau, 1) if wau else 0.0
     out = {
         "ok": True,
         "wau": wau,
         "dau": dau,
-        "stickiness": round(dau / max(1, wau), 3),
+        "stickiness": stickiness,
         "invites_7d": invites,
         "shares_7d": shares,
         "virality_proxy": round((invites + shares) / max(1, wau), 3),
@@ -132,31 +163,57 @@ def growth_kpis() -> Dict[str, Any]:
 
 def digests_health() -> Dict[str, Any]:
     sb = _svc()
-    out: Dict[str, Any] = {"ok": True, "queued": 0, "sent_7d": 0, "failed_7d": 0}
+    out: Dict[str, Any] = {
+        "ok": True,
+        "queued": 0,
+        "sent_7d": 0,
+        "failed_7d": 0,
+        "source_table": None,
+    }
     since = _iso_days_ago(7)
-    for table in ("email_digests", "digest_logs", "notification_logs"):
-        try:
-            res = (
-                sb.table(table)
-                .select("id,status,created_at")
-                .gte("created_at", since)
-                .limit(500)
-                .execute()
-            )
-            rows = res.data or []
-            out["source_table"] = table
-            out["sent_7d"] = sum(
-                1 for r in rows if str(r.get("status") or "").lower() in ("sent", "ok", "delivered")
-            )
-            out["failed_7d"] = sum(
-                1 for r in rows if str(r.get("status") or "").lower() in ("failed", "error", "bounced")
-            )
-            out["queued"] = sum(
-                1 for r in rows if str(r.get("status") or "").lower() in ("queued", "pending")
-            )
-            break
-        except Exception:
-            continue
+    sources: List[str] = []
+    sent = 0
+    queued = 0
+    failed = 0
+
+    try:
+        res = (
+            sb.table("deal_occasion_alert_sends")
+            .select("sent_at,channel")
+            .gte("sent_at", since)
+            .limit(500)
+            .execute()
+        )
+        sent += len(res.data or [])
+        sources.append("deal_occasion_alert_sends")
+    except Exception:
+        pass
+
+    try:
+        res = (
+            sb.table("deal_origin_alerts")
+            .select("status,last_sent_at")
+            .limit(500)
+            .execute()
+        )
+        rows = res.data or []
+        sources.append("deal_origin_alerts")
+        for row in rows:
+            last = str(row.get("last_sent_at") or "")
+            status = str(row.get("status") or "").lower()
+            if last and last >= since:
+                sent += 1
+            if status == "active" and not last:
+                queued += 1
+            if status in ("failed", "error", "bounced"):
+                failed += 1
+    except Exception:
+        pass
+
+    out["sent_7d"] = sent
+    out["queued"] = queued
+    out["failed_7d"] = failed
+    out["source_table"] = " + ".join(sources) if sources else None
     return out
 
 

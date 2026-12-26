@@ -17,7 +17,7 @@ _TRIP_SELECT = (
 )
 _DRAFT_SELECT = (
     "source_planned_trip_id,flight_booked_at,hotel_booked_at,"
-    "flight_booking_status,hotel,payload,draft_token"
+    "flight_booking_status,payload,draft_token"
 )
 
 _ISSUE_LABELS = {
@@ -84,7 +84,7 @@ def _hotel_state(*, draft: Optional[dict], booking_status: Optional[str]) -> str
     st = str(booking_status or "")
     if (draft or {}).get("hotel_booked_at") or st in _HOTEL_BOOKED:
         return "booked"
-    hotel = (draft or {}).get("hotel")
+    hotel = (draft or {}).get("hotel") or _draft_payload(draft).get("hotel")
     if hotel or st in _HOTEL_SELECTED:
         return "selected"
     return "none"
@@ -386,7 +386,7 @@ def planners_ops(*, sample: int = 80) -> Dict[str, Any]:
                 sb.table("my_trip_drafts")
                 .select(
                     "id,source_planned_trip_id,flight_booked_at,hotel_booked_at,"
-                    "flight_booking_status,hotel,payload"
+                    "flight_booking_status,payload"
                 )
                 .in_("source_planned_trip_id", trip_ids)
                 .neq("status", "archived")
@@ -397,7 +397,22 @@ def planners_ops(*, sample: int = 80) -> Dict[str, Any]:
                 if tid and tid not in drafts_by_trip:
                     drafts_by_trip[tid] = d
         except Exception:
-            pass
+            try:
+                dres = (
+                    sb.table("my_trip_drafts")
+                    .select(
+                        "id,source_planned_trip_id,flight_booked_at,"
+                        "hotel_booked_at,flight_booking_status"
+                    )
+                    .in_("source_planned_trip_id", trip_ids)
+                    .execute()
+                )
+                for d in dres.data or []:
+                    tid = str(d.get("source_planned_trip_id") or "")
+                    if tid and tid not in drafts_by_trip:
+                        drafts_by_trip[tid] = d
+            except Exception:
+                pass
 
     accepted: Set[str] = set()
     if trip_ids:

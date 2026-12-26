@@ -24,20 +24,31 @@ def status_probe() -> Dict[str, Any]:
     """Fast status — one DB probe + env checks, cached 45s."""
     from admin_panel.cache import get_cached, set_cached
 
-    cached = get_cached("status_probe_v2")
+    cached = get_cached("status_probe_v3")
     if cached:
         return {**cached, "cached": True}
 
     checks = [{"id": "api", "ok": True, "detail": "up"}]
     try:
         sb = _svc()
-        res = sb.table("deals_active").select("id").limit(1).execute()
+        sb.table("deals_active").select("deal_key").limit(1).execute()
         checks.append({"id": "supabase", "ok": True, "detail": "reachable"})
+        try:
+            active = (
+                sb.table("deals_active")
+                .select("deal_key", count="exact")
+                .eq("status", "active")
+                .limit(1)
+                .execute()
+            )
+            n_active = int(active.count or 0)
+        except Exception:
+            n_active = 0
         checks.append(
             {
                 "id": "deals_wall",
-                "ok": bool(res.data),
-                "detail": "has deals" if res.data else "empty wall",
+                "ok": n_active > 0,
+                "detail": f"{n_active} deals actifs" if n_active else "mur vide",
             }
         )
     except Exception as e:
@@ -65,7 +76,7 @@ def status_probe() -> Dict[str, Any]:
         "env": os.getenv("APP_ENV") or os.getenv("ENVIRONMENT") or "unknown",
         "cached": False,
     }
-    set_cached("status_probe_v2", out, 45)
+    set_cached("status_probe_v3", out, 45)
     return out
 
 
