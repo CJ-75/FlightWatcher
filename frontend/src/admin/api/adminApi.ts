@@ -97,6 +97,10 @@ export type AdminDashboard = {
     conversion_7d_pct: number | null
     signups_7d: number
     onboarded_7d: number
+    searches?: number
+    searches_7d?: number
+    with_city?: number
+    with_airport?: number
   }
   series: Array<{
     day: string
@@ -153,6 +157,7 @@ export const adminApi = {
         onboarding_le?: string
         ville?: string
         aeroport?: string
+        searches?: number
       }>
       total: number
       page: number

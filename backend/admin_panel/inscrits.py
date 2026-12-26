@@ -193,6 +193,45 @@ def _normalize_origin(value: Any) -> Optional[str]:
     return ",".join(codes) if codes else None
 
 
+def _search_counts_by_user(sb, user_ids: List[str]) -> Dict[str, int]:
+    """Nombre de search_events par inscrit."""
+    wanted = [uid for uid in user_ids if uid]
+    counts = {uid: 0 for uid in wanted}
+    if not wanted:
+        return counts
+    try:
+        rows = (
+            sb.table("search_events")
+            .select("user_id")
+            .in_("user_id", wanted)
+            .limit(5000)
+            .execute()
+            .data
+            or []
+        )
+    except Exception:
+        return counts
+    for row in rows:
+        uid = str(row.get("user_id") or "")
+        if uid in counts:
+            counts[uid] += 1
+    # Si un user dépasse la limite, retomber sur un count exact
+    if len(rows) >= 5000:
+        for uid in wanted:
+            try:
+                res = (
+                    sb.table("search_events")
+                    .select("id", count="exact")
+                    .eq("user_id", uid)
+                    .limit(1)
+                    .execute()
+                )
+                counts[uid] = int(res.count or 0)
+            except Exception:
+                pass
+    return counts
+
+
 def _latest_origins_by_user(sb, user_ids: List[str]) -> Dict[str, str]:
     """Best-effort origin from planner / searches / drafts when profile is empty."""
     wanted = [uid for uid in user_ids if uid]
@@ -279,6 +318,77 @@ def _count_head(sb, table: str = "user_profiles", **filters) -> int:
             return 0
     except Exception:
         return 0
+
+
+def _profile_rows(sb) -> List[Dict[str, Any]]:
+    for cols in _SELECT_FALLBACKS:
+        try:
+            return (
+                sb.table("user_profiles")
+                .select(cols)
+                .limit(2000)
+                .execute()
+                .data
+                or []
+            )
+        except Exception:
+            continue
+    return []
+
+
+def _inscrits_search_total(sb) -> int:
+    rows = _profile_rows(sb)
+    ids = [str(r.get("id") or "") for r in rows if r.get("id")]
+    return sum(_search_counts_by_user(sb, ids).values())
+
+
+def _origin_coverage(sb) -> Dict[str, int]:
+    """Aligné sur la liste Users : ville / aéroport profil ou inférés."""
+    rows = _profile_rows(sb)
+    ids = [str(r.get("id") or "") for r in rows if r.get("id")]
+    inferred = _latest_origins_by_user(sb, ids)
+    with_city = 0
+    with_airport = 0
+    for raw in rows:
+        r = dict(raw)
+        origin = inferred.get(str(r.get("id") or ""))
+        if origin and not _aeroport_from_row(r):
+            r["home_airport"] = origin
+            first = _first_iata(origin)
+            city = _city_label_from_slug_or_iata(first) if first else None
+            if city and not str(r.get("home_city_slug") or "").strip():
+                r["home_city_slug"] = _slugify_city(city)
+            _persist_inferred_base(sb, raw, origin)
+        if _ville_from_row(r):
+            with_city += 1
+        if _aeroport_from_row(r):
+            with_airport += 1
+    return {"with_city": with_city, "with_airport": with_airport}
+
+
+def _count_user_searches_since(sb, since: str) -> int:
+    try:
+        res = (
+            sb.table("search_events")
+            .select("id", count="exact", head=True)
+            .not_.is_("user_id", "null")
+            .gte("created_at", since)
+            .execute()
+        )
+        return int(res.count or 0)
+    except Exception:
+        try:
+            res = (
+                sb.table("search_events")
+                .select("id", count="exact")
+                .not_.is_("user_id", "null")
+                .gte("created_at", since)
+                .limit(1)
+                .execute()
+            )
+            return int(res.count or 0)
+        except Exception:
+            return 0
 
 
 def _count_gte(sb, table: str, col: str, since: str, **eq) -> int:
@@ -414,6 +524,9 @@ def _build_dashboard(days: int) -> Dict[str, Any]:
             "new_7d": lambda: _count_gte(sb, "user_profiles", "created_at", since7),
             "new_24h": lambda: _count_gte(sb, "user_profiles", "created_at", since1),
             "contenu": lambda: _parcours_contenu(sb),
+            "searches": lambda: _inscrits_search_total(sb),
+            "searches_7d": lambda: _count_user_searches_since(sb, since7),
+            "origins": lambda: _origin_coverage(sb),
         }
     )
 
@@ -427,6 +540,13 @@ def _build_dashboard(days: int) -> Dict[str, Any]:
     pending = int(base.get("pending") or 0)
     new_7d = int(_ok("new_7d", 0) or 0)
     new_24h = int(_ok("new_24h", 0) or 0)
+    searches = int(_ok("searches", 0) or 0)
+    searches_7d = int(_ok("searches_7d", 0) or 0)
+    origins = _ok("origins", {"with_city": 0, "with_airport": 0})
+    if not isinstance(origins, dict):
+        origins = {"with_city": 0, "with_airport": 0}
+    with_city = int(origins.get("with_city") or 0)
+    with_airport = int(origins.get("with_airport") or 0)
     contenu = _ok(
         "contenu",
         {
@@ -460,6 +580,10 @@ def _build_dashboard(days: int) -> Dict[str, Any]:
             "conversion_7d_pct": None,
             "signups_7d": new_7d,
             "onboarded_7d": 0,
+            "searches": searches,
+            "searches_7d": searches_7d,
+            "with_city": with_city,
+            "with_airport": with_airport,
         },
         "series": [],
         "top_cities": [],
@@ -478,7 +602,7 @@ def dashboard(days: int = 30, force: bool = False) -> Dict[str, Any]:
     """KPIs Accueil — counts only + SWR (fresh 60s / stale 5min)."""
     days = max(7, min(int(days or 30), 90))
     return swr(
-        f"admin_dashboard_v4_parcours_{days}",
+        f"admin_dashboard_v5_kpis_{days}",
         lambda: _build_dashboard(days),
         ttl_sec=60,
         stale_sec=300,
@@ -557,9 +681,9 @@ def list_inscrits(
     total_filtered = int(result.count or len(rows))
     if not auth_by_id:
         auth_by_id = _auth_index(sb)
-    inferred_origins = _latest_origins_by_user(
-        sb, [str(r.get("id") or "") for r in rows]
-    )
+    user_ids = [str(r.get("id") or "") for r in rows]
+    inferred_origins = _latest_origins_by_user(sb, user_ids)
+    search_counts = _search_counts_by_user(sb, user_ids)
 
     users = []
     for raw in rows:
@@ -582,6 +706,7 @@ def list_inscrits(
                 "onboarding_le": r.get("onboarding_completed_at"),
                 "ville": _ville_from_row(r),
                 "aeroport": _aeroport_from_row(r),
+                "searches": int(search_counts.get(str(r.get("id") or ""), 0)),
             }
         )
 

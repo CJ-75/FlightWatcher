@@ -14,6 +14,7 @@ type UserRow = {
   onboarding_fait?: boolean
   ville?: string
   aeroport?: string
+  searches?: number
 }
 
 function formatDate(iso?: string | null) {
@@ -56,7 +57,7 @@ export function UsersCsmPage() {
   const { startImpersonation } = useImpersonationContext()
 
   const load = useCallback(async (force = false) => {
-    const key = adminCacheKey(['inscrits', page, 50, q || '', 'all'])
+    const key = adminCacheKey(['inscrits', page, 50, q || '', 'all', 'v2'])
     const cached = peekAdminCache<{
       users: UserRow[]
       total: number
@@ -267,6 +268,7 @@ export function UsersCsmPage() {
                   <th>Inscrit le</th>
                   <th>Ville</th>
                   <th>Aéroport</th>
+                  <th>Search</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -278,6 +280,7 @@ export function UsersCsmPage() {
                     <td style={{ whiteSpace: 'nowrap' }}>{formatDate(u.inscrit_le)}</td>
                     <td className="fw-muted">{u.ville || '—'}</td>
                     <td className="fw-muted">{u.aeroport || '—'}</td>
+                    <td>{typeof u.searches === 'number' ? u.searches : '—'}</td>
                     <td>
                       <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
                         <button

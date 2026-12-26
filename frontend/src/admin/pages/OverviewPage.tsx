@@ -12,8 +12,8 @@ function cityLabel(slug: string): string {
 
 export function OverviewPage() {
   const { data, error, loading, stale, fromCache, refresh } = useAdminQuery({
-    key: ['dashboard', 30, 'v4'],
-    fetcher: () => adminApi.dashboard(30, false),
+    key: ['dashboard', 30, 'v5'],
+    fetcher: () => adminApi.dashboard(30, true),
     ttlMs: 60_000,
     staleMs: 300_000,
   })
@@ -27,6 +27,7 @@ export function OverviewPage() {
     const bits: string[] = []
     if (k.new_7d > 0) bits.push(`${k.new_7d} nouveaux / 7 j`)
     if (k.pending > 0) bits.push(`${k.pending} onboarding en attente`)
+    if ((k.searches ?? 0) > 0) bits.push(`${k.searches} recherches`)
     if (contenu?.parcours_total != null) {
       bits.push(`${contenu.parcours_total} parcours`)
     }
@@ -97,6 +98,21 @@ export function OverviewPage() {
           value={contenu?.parcours_total ?? '—'}
           hint={`${contenu?.parcours_published ?? 0} publiés · ${contenu?.parcours_draft ?? 0} brouillons`}
         />
+        <Kpi
+          label="Search"
+          value={k?.searches ?? '—'}
+          hint={`+${k?.searches_7d ?? 0} / 7j`}
+        />
+        <Kpi
+          label="Villes"
+          value={k?.with_city ?? '—'}
+          hint={`${Math.max(0, (k?.total ?? 0) - (k?.with_city ?? 0))} sans ville`}
+        />
+        <Kpi
+          label="Aéroports"
+          value={k?.with_airport ?? '—'}
+          hint={`${Math.max(0, (k?.total ?? 0) - (k?.with_airport ?? 0))} sans aéroport`}
+        />
       </div>
 
       <div className="fw-card" style={{ marginBottom: '1.15rem' }}>
@@ -156,7 +172,7 @@ export function OverviewPage() {
         <div className="fw-card">
           <h2 className="fw-section-title">Utilisateurs</h2>
           <p className="fw-muted" style={{ margin: '0 0 1rem', fontSize: '0.9rem' }}>
-            Fiches : email, nom, inscription, ville.
+            Fiches : email, nom, inscription, ville, aéroport, search.
           </p>
           <Link to="/admin/users" className="fw-btn fw-btn-primary" style={{ textDecoration: 'none' }}>
             Ouvrir

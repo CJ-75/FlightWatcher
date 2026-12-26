@@ -42,7 +42,7 @@ export function ParcoursAdminPage() {
   const [busyId, setBusyId] = useState<string | null>(null)
 
   const { data: dash } = useAdminQuery({
-    key: ['dashboard', 30, 'v4'],
+    key: ['dashboard', 30, 'v5'],
     fetcher: () => adminApi.dashboard(30, false),
     ttlMs: 60_000,
     staleMs: 300_000,
